@@ -26,51 +26,102 @@ pub fn render(
 ) -> Option<(u16, u16)> {
     let doc = editor.docs.get(&view.doc)?;
     let opts = &editor.config.options;
-    let theme = &editor.config.theme;
     let text_area = view.text_area();
     let (gutter, body) = text_area.split_left(View::gutter_width(&doc.text, opts.number));
     let cursor_line = doc
         .text
         .char_to_line(view.cursors.primary().pos.min(doc.text.len_chars()));
+    let ctx = ViewCtx {
+        editor,
+        view,
+        text: &doc.text,
+        text_area,
+        gutter,
+        body,
+        cursor_line,
+        focused,
+    };
     for row in 0..text_area.h {
-        let line = view.top_line + usize::from(row);
-        let y = text_area.y + row;
-        if line > last_line(&doc.text) {
-            surface.set_str(body.x, y, "~", theme.tilde, body.right());
-            continue;
-        }
-        let number_style = if line == cursor_line {
-            theme.gutter_current
-        } else {
-            theme.gutter
-        };
-        draw_number(surface, gutter, y, line + 1, number_style);
-        draw_line(
-            surface,
-            &doc.text,
-            line,
-            Rect::new(body.x, y, body.w, 1),
-            view.left_col,
-            opts.tab_width,
-        );
-        if focused && opts.cursorline && line == cursor_line {
-            surface.set_style(Rect::new(text_area.x, y, text_area.w, 1), theme.cursorline);
-        }
-        if let Some(search) = &editor.search {
-            highlight_matches(
-                surface,
-                &doc.text,
-                line,
-                Rect::new(body.x, y, body.w, 1),
-                view.left_col,
-                opts.tab_width,
-                &search.needle,
-                theme.search_match,
-            );
-        }
+        draw_row(&ctx, surface, row);
     }
     statusline::render(editor, view, doc, surface, focused);
     cursor_cell(&doc.text, view, body, opts.tab_width)
+}
+
+/// The inputs that each row of a view needs.
+struct ViewCtx<'a> {
+    editor: &'a Editor,
+    view: &'a View,
+    text: &'a Rope,
+    text_area: Rect,
+    gutter: Rect,
+    body: Rect,
+    cursor_line: usize,
+    focused: bool,
+}
+
+/// Draw one row: a `~` after the end of the file, else the line number,
+/// the text, the cursor-line background and the search matches.
+fn draw_row(ctx: &ViewCtx<'_>, surface: &mut Surface, row: u16) {
+    let theme = &ctx.editor.config.theme;
+    let opts = &ctx.editor.config.options;
+    let (line, y) = (ctx.view.top_line + usize::from(row), ctx.text_area.y + row);
+    let body_row = Rect::new(ctx.body.x, y, ctx.body.w, 1);
+    if line > last_line(ctx.text) {
+        surface.set_str(ctx.body.x, y, "~", theme.tilde, ctx.body.right());
+        return;
+    }
+    let number_style = if line == ctx.cursor_line {
+        theme.gutter_current
+    } else {
+        theme.gutter
+    };
+    draw_number(surface, ctx.gutter, y, line + 1, number_style);
+    draw_line(
+        surface,
+        ctx.text,
+        line,
+        body_row,
+        ctx.view.left_col,
+        opts.tab_width,
+    );
+    if ctx.focused && opts.cursorline && line == ctx.cursor_line {
+        surface.set_style(
+            Rect::new(ctx.text_area.x, y, ctx.text_area.w, 1),
+            theme.cursorline,
+        );
+    }
+    if let Some(search) = &ctx.editor.search {
+        for (start, end) in matches_in_line(ctx.text, line, &search.needle) {
+            style_span(ctx, surface, body_row, (start, end), theme.search_match);
+        }
+    }
+}
+
+/// Give the chars `start..end` of the row's line the style `style`, if
+/// they are visible.
+fn style_span(
+    ctx: &ViewCtx<'_>,
+    surface: &mut Surface,
+    row: Rect,
+    (start, end): (usize, usize),
+    style: Style,
+) {
+    let tab = ctx.editor.config.options.tab_width;
+    let line = ctx.text.char_to_line(start);
+    let line_start = ctx.text.line_to_char(line);
+    let left = ctx.view.left_col;
+    let from = display_col(ctx.text, line, start - line_start, tab).max(left) - left;
+    let to = display_col(ctx.text, line, end - line_start, tab)
+        .saturating_sub(left)
+        .min(usize::from(row.w));
+    if to > from {
+        let (x, w) = (
+            u16::try_from(from).unwrap_or(0),
+            u16::try_from(to - from).unwrap_or(0),
+        );
+        surface.set_style(Rect::new(row.x + x, row.y, w, 1), style);
+    }
 }
 
 /// Draw a line number right-aligned in the gutter, with one space after it.
@@ -108,40 +159,6 @@ fn draw_line(
         col += w;
         if x >= row.right() {
             break;
-        }
-    }
-}
-
-/// Give each match of `needle` on `line` the style `style`. `row` is the
-/// one-row rect of the text body, and `left_col` the horizontal scroll.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "plain drawing inputs; a struct would only rename them"
-)]
-fn highlight_matches(
-    surface: &mut Surface,
-    text: &Rope,
-    line: usize,
-    row: Rect,
-    left_col: usize,
-    tab: usize,
-    needle: &str,
-    style: Style,
-) {
-    let line_start = text.line_to_char(line);
-    for (start, end) in matches_in_line(text, line, needle) {
-        let from = display_col(text, line, start - line_start, tab);
-        let to = display_col(text, line, end - line_start, tab);
-        let (from, to) = (
-            from.max(left_col) - left_col,
-            to.saturating_sub(left_col).min(usize::from(row.w)),
-        );
-        if to > from {
-            let (x, w) = (
-                u16::try_from(from).unwrap_or(0),
-                u16::try_from(to - from).unwrap_or(0),
-            );
-            surface.set_style(Rect::new(row.x + x, row.y, w, 1), style);
         }
     }
 }

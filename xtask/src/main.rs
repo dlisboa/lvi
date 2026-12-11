@@ -1,21 +1,35 @@
 //! Developer tasks for lvi. Run them with `cargo xtask <task>`.
 //!
 //! The `xtask` pattern keeps build scripts in Rust, so the project needs no
-//! Makefile and no shell scripts. Each task is one function.
+//! Makefile and no shell scripts. Each task is one module.
 //!
-//! Tasks:
-//! - `check`: run `cargo fmt --check`, `cargo clippy` and `cargo test`.
+//! | Task | What it does |
+//! |---|---|
+//! | `check` | fmt, clippy, tests, doc references, generated docs up to date |
+//! | `docs` | regenerate `docs/reference/` |
+//! | `shot <script.keys> [--out DIR]` | run a script in a pty, write SVG and PNG pictures |
+//! | `gallery` | run every `shots/*.keys` into `docs/screenshots/` |
+//! | `bench` | binary size, start-up time, memory for a 10 MB file |
+//! | `install` | `cargo install --path .` |
 
+mod bench;
+mod check;
+mod docs;
+mod shot;
+
+use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 fn main() -> ExitCode {
-    let task = std::env::args().nth(1);
-    let result = match task.as_deref() {
-        Some("check") => check(),
-        _ => {
-            eprintln!("usage: cargo xtask <check>");
-            return ExitCode::from(2);
-        }
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let result = match args.first().map(String::as_str) {
+        Some("check") => check::run(),
+        Some("docs") => docs::write_all(),
+        Some("shot") => shot::run(&args[1..]),
+        Some("gallery") => shot::gallery(),
+        Some("bench") => bench::run(),
+        Some("install") => cargo(&["install", "--path", "."]),
+        _ => Err("usage: cargo xtask <check|docs|shot|gallery|bench|install>".to_string()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -26,24 +40,20 @@ fn main() -> ExitCode {
     }
 }
 
-/// Run the formatter check, the linter and all tests. Stop at the first failure.
-fn check() -> Result<(), String> {
-    cargo(&["fmt", "--all", "--check"])?;
-    cargo(&[
-        "clippy",
-        "--workspace",
-        "--all-targets",
-        "--",
-        "-D",
-        "warnings",
-    ])?;
-    cargo(&["test", "--workspace", "--quiet"])
+/// The workspace root.
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("xtask is in the workspace")
+        .to_path_buf()
 }
 
-/// Run one `cargo` command and turn a non-zero exit status into an error.
+/// Run one `cargo` command in the workspace root. A non-zero exit status
+/// is an error.
 fn cargo(args: &[&str]) -> Result<(), String> {
     let status = Command::new(env!("CARGO"))
         .args(args)
+        .current_dir(root())
         .status()
         .map_err(|e| format!("cannot start cargo: {e}"))?;
     if status.success() {

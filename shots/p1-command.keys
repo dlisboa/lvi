@@ -1,0 +1,3 @@
+# size 72x20 file=tests/fixtures/sample.rs
+:write-qu
+@snap p1-command

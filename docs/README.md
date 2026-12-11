@@ -16,7 +16,7 @@ this codebase. They do not explain Rust, terminals or vi in general.
 6. [vi-grammar.md](vi-grammar.md): motions, motion kinds, operators and the pending-key machine.
 7. [rendering.md](rendering.md): the `Surface`, the frame diff and synchronized output.
 8. [terminal.md](terminal.md): raw mode, input decoding and every escape sequence lvi writes or reads.
-9. [testing.md](testing.md): the three test layers and the screenshots. *(Task 1.12)*
+9. [testing.md](testing.md): the three test layers and the screenshots.
 10. [configuration.md](configuration.md): how to edit `user_config.rs`.
 
 A page marked with a task number does not exist yet. That task writes it.
@@ -26,4 +26,6 @@ A page marked with a task number does not exist yet. That task writes it.
 - [glossary.md](glossary.md): the terms these docs use. Each term has one meaning.
 - [style.md](style.md): the writing rules (STE) and the commit format.
 - [adr/](adr/): architecture decision records, one file per decision.
-- `reference/`: generated from the code with `cargo xtask docs`. Do not edit by hand. *(Task 1.12)*
+- [reference/ex-commands.md](reference/ex-commands.md) and [reference/keys.md](reference/keys.md): generated from the code with `cargo xtask docs`. Do not edit by hand.
+- [screenshots/](screenshots/README.md): pictures of the real editor, from `cargo xtask gallery`.
+- [benchmarks.md](benchmarks.md): size, start-up time and memory.

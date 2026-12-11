@@ -116,6 +116,35 @@ pub enum Motion {
     },
 }
 
+impl Motion {
+    /// A one-line description, for which-key and the reference docs.
+    pub fn doc(self) -> &'static str {
+        match self {
+            Motion::Left => "Left",
+            Motion::Right => "Right",
+            Motion::Up => "Up a line",
+            Motion::Down => "Down a line",
+            Motion::WordStart { big: false } => "Next word start",
+            Motion::WordStart { big: true } => "Next WORD start",
+            Motion::WordEnd { big: false } => "Next word end",
+            Motion::WordEnd { big: true } => "Next WORD end",
+            Motion::WordBack { big: false } => "Previous word start",
+            Motion::WordBack { big: true } => "Previous WORD start",
+            Motion::LineStart => "Start of line",
+            Motion::FirstNonBlank => "First non-blank char of line",
+            Motion::LineEnd => "End of line",
+            Motion::FileStart => "First line (or line N)",
+            Motion::FileEnd => "Last line (or line N)",
+            Motion::FindChar(_) => "Find char",
+            Motion::RepeatFind { reverse: false } => "Repeat f/t/F/T",
+            Motion::RepeatFind { reverse: true } => "Repeat f/t/F/T backward",
+            Motion::MatchPair => "Matching bracket (or N% of file)",
+            Motion::SearchNext { reverse: false } => "Next search match",
+            Motion::SearchNext { reverse: true } => "Previous search match",
+        }
+    }
+}
+
 /// The editor state that some motions need.
 #[derive(Debug, Clone, Copy)]
 pub struct MotionCtx<'a> {

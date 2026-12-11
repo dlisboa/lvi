@@ -2,9 +2,9 @@
 //!
 //! Tests and `cargo xtask shot` use this to make pictures of a screen.
 //! Each cell is `CELL_W` × `CELL_H` pixels. Runs of cells with the same
-//! background become one `<rect>`. Runs of text with the same style
-//! become one `<text>`. A wide char gets its own `<text>`, because its
-//! glyph width in the font is not always exactly two cells.
+//! background become one `<rect>`. Each non-blank cell gets its own
+//! `<text>` at its exact position, because the glyph widths of the font
+//! are not exactly one cell.
 
 use std::fmt::Write;
 
@@ -98,40 +98,29 @@ fn push_backgrounds(out: &mut String, s: &Surface, y: u16, colors: SvgColors) {
     }
 }
 
-/// One `<text>` for each run of narrow cells in row `y` with the same
-/// style, and one for each wide char.
+/// One `<text>` for each non-blank cell in row `y`. A run of cells in
+/// one `<text>` would be simpler, but SVG renderers use the font's own
+/// glyph width, which is not exactly `CELL_W`, and the text then drifts
+/// off the grid.
 fn push_texts(out: &mut String, s: &Surface, y: u16, colors: SvgColors) {
-    let mut x = s.area.x;
-    while x < s.area.right() {
-        let first = cell(s, x, y);
-        if first.is_continuation() || first.symbol == " " {
-            x += 1;
-            continue;
+    for x in s.area.x..s.area.right() {
+        let c = cell(s, x, y);
+        if !c.is_continuation() && c.symbol != " " {
+            push_text(
+                out,
+                f32::from(x - s.area.x) * CELL_W,
+                y - s.area.y,
+                &c.symbol,
+                &c.style,
+                colors,
+            );
         }
-        let start = x;
-        let mut text = String::new();
-        loop {
-            let c = cell(s, x, y);
-            text.push_str(&c.symbol);
-            x += c.width().max(1);
-            let next = s.get(x, y);
-            if first.width() == 2 || next.is_none_or(|n| n.style != first.style || n.width() != 1) {
-                break;
-            }
-        }
-        push_text(
-            out,
-            start - s.area.x,
-            y - s.area.y,
-            &text,
-            &first.style,
-            colors,
-        );
     }
 }
 
-fn push_text(out: &mut String, x: u16, y: u16, text: &str, style: &Style, colors: SvgColors) {
-    let (tx, ty) = (f32::from(x) * CELL_W, f32::from(y) * CELL_H + 13.5);
+/// One `<text>` at pixel column `tx` of row `y`.
+fn push_text(out: &mut String, tx: f32, y: u16, text: &str, style: &Style, colors: SvgColors) {
+    let ty = f32::from(y) * CELL_H + 13.5;
     let fg = cell_colors(style, colors).0;
     let mut attrs = String::new();
     if style.mods.contains(Modifiers::BOLD) {
@@ -178,7 +167,7 @@ mod tests {
         s.set_str(0, 1, "日", Style::new().bg(Color::hex(0x00_00_ff)), 6);
         let svg = surface_to_svg(&s, Some((1, 0)), SvgColors::default());
         assert!(svg.starts_with("<svg"));
-        assert!(svg.contains("a&lt;b"), "text is escaped");
+        assert!(svg.contains(">&lt;</text>"), "text is escaped");
         assert!(svg.contains("#ff0000") && svg.contains("#0000ff"));
         assert!(svg.contains(">日</text>"));
         assert!(svg.contains("class=\"cursor\""));

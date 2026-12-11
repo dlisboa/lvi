@@ -1,0 +1,4 @@
+# size 72x20 file=tests/fixtures/sample.rs
+/counts<CR>
+n
+@snap p1-search

@@ -4,8 +4,10 @@
 
 pub mod harness;
 pub mod markup;
+pub mod pty;
 pub mod snapshot;
 pub mod svg;
+pub mod vt;
 
 use crate::core::rect::Rect;
 use crate::editor::Editor;

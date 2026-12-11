@@ -53,6 +53,37 @@ pub enum Action {
     },
 }
 
+impl Action {
+    /// A one-line description, for which-key and the reference docs.
+    pub fn doc(&self) -> &'static str {
+        match self {
+            Action::Command(c) | Action::AwaitChar(CharTarget::Command(c)) => c.doc,
+            Action::Motion(m) => m.doc(),
+            Action::Operator(Operator::Delete) => "Delete (operator)",
+            Action::Operator(Operator::Change) => "Change (operator)",
+            Action::Operator(Operator::Yank) => "Yank (operator)",
+            Action::AwaitChar(CharTarget::Find {
+                forward: true,
+                till: false,
+            }) => "Find char forward (f)",
+            Action::AwaitChar(CharTarget::Find {
+                forward: true,
+                till: true,
+            }) => "Till char forward (t)",
+            Action::AwaitChar(CharTarget::Find {
+                forward: false,
+                till: false,
+            }) => "Find char backward (F)",
+            Action::AwaitChar(CharTarget::Find {
+                forward: false,
+                till: true,
+            }) => "Till char backward (T)",
+            Action::Search { forward: true } => "Search forward",
+            Action::Search { forward: false } => "Search backward",
+        }
+    }
+}
+
 /// One node of the trie.
 #[derive(Debug, Clone)]
 pub enum Node {

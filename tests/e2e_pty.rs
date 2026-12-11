@@ -1,0 +1,177 @@
+//! End-to-end tests: the real `lvi` binary in a pseudo-terminal.
+//!
+//! Each test starts the binary on a pty, types keys, and replays the
+//! output with `testing::vt::Screen`. The VT parser accepts only the
+//! sequences in `docs/terminal.md`.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use lvi::testing::pty::Pty;
+use lvi::testing::vt::Screen;
+
+const QUIET: Duration = Duration::from_millis(250);
+
+fn binary() -> &'static Path {
+    Path::new(env!("CARGO_BIN_EXE_lvi"))
+}
+
+fn tmp_copy(name: &str) -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("target/test-tmp/e2e")
+        .join(name);
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("create dir");
+    let path = dir.join("hello.txt");
+    fs::copy("tests/fixtures/hello.txt", &path).expect("copy fixture");
+    path
+}
+
+/// Start lvi on `file`, wait for the first frame, and return the pty and
+/// the screen.
+fn start(file: &Path, size: (u16, u16)) -> (Pty, Screen) {
+    let mut pty =
+        Pty::spawn(binary(), &[file.to_str().expect("utf-8 path")], size, &[]).expect("spawn lvi");
+    let mut screen = Screen::new(size.0, size.1);
+    screen.feed(
+        &pty.read_until_quiet(Duration::from_millis(600))
+            .expect("read"),
+    );
+    (pty, screen)
+}
+
+fn rows(screen: &Screen) -> Vec<String> {
+    screen
+        .surface
+        .to_text()
+        .split('\n')
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn opens_file_and_quits() {
+    let path = tmp_copy("open_quit");
+    let (mut pty, mut screen) = start(&path, (40, 8));
+    assert!(screen.alt_screen);
+    let rows = rows(&screen);
+    assert_eq!(rows[0], "  1 hello from lvi");
+    assert!(
+        rows[6].contains("NOR") && rows[6].contains("hello.txt"),
+        "{rows:?}"
+    );
+    assert_eq!(screen.visible_cursor(), Some((4, 0)));
+    pty.write_keys(":q<CR>").expect("keys");
+    screen.feed(&pty.read_until_quiet(QUIET).expect("read"));
+    assert!(pty.wait(Duration::from_secs(2)).expect("wait").success());
+    assert!(!screen.alt_screen, "lvi leaves the alternate screen");
+    assert!(screen.cursor_visible);
+}
+
+#[test]
+fn edits_and_saves() {
+    let path = tmp_copy("edit_save");
+    let (mut pty, _) = start(&path, (40, 8));
+    pty.write_keys("ccbye<Esc>jdd:wq<CR>").expect("keys");
+    assert!(pty.wait(Duration::from_secs(2)).expect("wait").success());
+    assert_eq!(
+        fs::read_to_string(&path).expect("read"),
+        "bye\nthird line\n"
+    );
+}
+
+#[test]
+fn resize_redraws() {
+    let path = tmp_copy("resize");
+    let (mut pty, _) = start(&path, (40, 8));
+    pty.resize(30, 5).expect("resize");
+    let mut screen = Screen::new(30, 5);
+    screen.feed(
+        &pty.read_until_quiet(Duration::from_millis(500))
+            .expect("read"),
+    );
+    let rows = rows(&screen);
+    assert!(
+        rows.get(3).is_some_and(|r| r.contains("NOR")),
+        "status on the last-but-one row: {rows:?}"
+    );
+    pty.write_keys(":q<CR>").expect("keys");
+    assert!(pty.wait(Duration::from_secs(2)).expect("wait").success());
+}
+
+#[test]
+fn panic_restores_terminal() {
+    let path = tmp_copy("panic");
+    let mut pty = Pty::spawn(
+        binary(),
+        &[path.to_str().expect("utf-8")],
+        (40, 8),
+        &[("LVI_DEBUG_PANIC", "1")],
+    )
+    .expect("spawn");
+    let out = pty
+        .read_until_quiet(Duration::from_millis(800))
+        .expect("read");
+    let status = pty.wait(Duration::from_secs(2)).expect("wait");
+    assert!(!status.success());
+    let text = String::from_utf8_lossy(&out);
+    let restore_at = text
+        .rfind("\x1b[?1049l")
+        .expect("leaves the alternate screen");
+    let message_at = text
+        .find("LVI_DEBUG_PANIC")
+        .expect("the panic message is printed");
+    assert!(
+        restore_at < message_at,
+        "the terminal is restored before the message"
+    );
+    assert!(
+        text[..message_at].contains("\x1b[?25h"),
+        "the cursor is shown"
+    );
+}
+
+#[test]
+fn only_documented_escapes() {
+    let path = tmp_copy("escapes");
+    let (mut pty, mut screen) = start(&path, (50, 10));
+    pty.write_keys("jwcwnew<Esc>/line<CR>nGgg<C-d>ixyz<Esc>u:w<CR>:q<CR>")
+        .expect("keys");
+    screen.feed(&pty.read_until_quiet(QUIET).expect("read"));
+    assert!(pty.wait(Duration::from_secs(2)).expect("wait").success());
+    assert_eq!(screen.unsupported, Vec::<String>::new());
+}
+
+#[test]
+fn headless_prints_screen_and_text() {
+    let out = std::process::Command::new(binary())
+        .args([
+            "--headless",
+            "--size",
+            "30x5",
+            "--keys",
+            "ddp",
+            "--print-screen",
+            "--print-text",
+            "tests/fixtures/hello.txt",
+        ])
+        .output()
+        .expect("run headless");
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("  1 second line"), "{stdout}");
+    assert!(
+        stdout.ends_with("second line\nhello from lvi\nthird line\n"),
+        "{stdout}"
+    );
+}
+
+#[test]
+fn headless_error_exit_status() {
+    let out = std::process::Command::new(binary())
+        .args(["--headless", "--keys", ":nope<CR>"])
+        .output()
+        .expect("run headless");
+    assert_eq!(out.status.code(), Some(1));
+}

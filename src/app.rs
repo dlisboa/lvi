@@ -22,8 +22,9 @@ use crate::editor::mode::Mode;
 use crate::event::{Event, spawn_input_thread};
 use crate::input::key::{KeyCode, KeyEvent};
 use crate::input::keymap::{Action, Lookup};
+use crate::input::notation::parse_keys;
 use crate::input::pending::{Pending, Resolution, Resolved, Step};
-use crate::term::backend::{Backend, TerminalBackend};
+use crate::term::backend::{Backend, TerminalBackend, TestBackend};
 use crate::term::escape::{ENABLE_BRACKETED_PASTE, ENTER_ALT_SCREEN};
 use crate::term::raw::{self, RawMode};
 use crate::term::sys;
@@ -164,12 +165,21 @@ impl<B: Backend> App<B> {
     /// # Errors
     ///
     /// Returns a backend write error.
+    ///
+    /// # Panics
+    ///
+    /// Panics after the first frame if `LVI_DEBUG_PANIC` is set. The panic
+    /// test uses this to check the terminal restore.
     pub fn run(
         &mut self,
         events: &Receiver<Event>,
         mut on_resize: impl FnMut(&mut B),
     ) -> io::Result<()> {
         self.render()?;
+        assert!(
+            std::env::var_os("LVI_DEBUG_PANIC").is_none(),
+            "LVI_DEBUG_PANIC is set: panic after the first frame"
+        );
         while let Ok(first) = events.recv() {
             for event in std::iter::once(first).chain(events.try_iter()) {
                 if event == Event::Resize {
@@ -214,4 +224,27 @@ pub fn run_in_terminal(editor: Editor) -> io::Result<()> {
     raw::restore_terminal();
     drop(raw_mode);
     result
+}
+
+/// Run `editor` without a terminal: send `keys` (Vim notation), stop
+/// early on a quit command, and draw the final frame. `lvi --headless`
+/// uses this.
+///
+/// # Errors
+///
+/// Fails if `keys` is not valid notation.
+pub fn run_headless(
+    editor: Editor,
+    size: (u16, u16),
+    keys: &str,
+) -> Result<App<TestBackend>, String> {
+    let mut app = App::new(editor, TestBackend::new(size.0, size.1));
+    for key in parse_keys(keys)? {
+        app.handle_event(Event::Key(key));
+        if app.editor.should_quit {
+            break;
+        }
+    }
+    app.render().map_err(|e| e.to_string())?;
+    Ok(app)
 }

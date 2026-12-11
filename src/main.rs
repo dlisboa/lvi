@@ -1,50 +1,59 @@
 //! The `lvi` binary: parse the command line and start the editor.
 //!
 //! ```text
-//! lvi [FILE]        edit FILE (a missing file opens as a new buffer)
-//! lvi --version     print the version
-//! lvi --keytest     print each decoded key (see term::keytest)
+//! lvi [FILE]                    edit FILE (a missing file opens as a new buffer)
+//! lvi --version                 print the version
+//! lvi --keytest                 print each decoded key (see term::keytest)
+//! lvi --headless [OPTIONS] [FILE]
+//!     --size WxH                screen size (default 80x24)
+//!     --keys NOTATION           keys to send, in Vim notation
+//!     --print-screen            print the final screen
+//!     --print-text              print the final text of the buffer
 //! ```
 //!
-//! Task 1.12 adds `--headless` and `--health`.
+//! `--headless` runs without a terminal and exits with status 1 if the
+//! final message is an error. Use it for quick checks by hand or by a
+//! script. `LVI_DEBUG_PANIC=1` makes the terminal mode panic after the
+//! first frame, for the panic test.
 
 use std::path::Path;
 use std::process::ExitCode;
 
 use lvi::config::Config;
 use lvi::editor::Editor;
+use lvi::editor::message::Level;
 
-const USAGE: &str = "usage: lvi [FILE] | --version | --keytest";
+const USAGE: &str = "usage: lvi [FILE] | --version | --keytest | --headless [--size WxH] [--keys K] [--print-screen] [--print-text] [FILE]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let result = match args
-        .iter()
-        .map(String::as_str)
-        .collect::<Vec<_>>()
-        .as_slice()
-    {
-        ["--version"] => {
+    let result = match args.first().map(String::as_str) {
+        Some("--version") if args.len() == 1 => {
             println!("lvi {}", lvi::VERSION);
-            Ok(())
+            Ok(true)
         }
-        ["--keytest"] => lvi::term::keytest::run().map_err(|e| e.to_string()),
-        [flag, ..] if flag.starts_with("--") => Err(USAGE.to_string()),
-        [] => edit(None),
-        [file] => edit(Some(Path::new(file))),
-        _ => Err(USAGE.to_string()),
+        Some("--keytest") if args.len() == 1 => lvi::term::keytest::run()
+            .map(|()| true)
+            .map_err(|e| e.to_string()),
+        Some("--headless") => headless(&args[1..]),
+        Some(flag) if flag.starts_with("--") => Err(USAGE.to_string()),
+        None => edit(None).map(|()| true),
+        Some(file) if args.len() == 1 => edit(Some(Path::new(file))).map(|()| true),
+        Some(_) => Err(USAGE.to_string()),
     };
     match result {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::FAILURE,
         Err(message) => {
             eprintln!("lvi: {message}");
-            ExitCode::FAILURE
+            ExitCode::from(2)
         }
     }
 }
 
-/// Start the editor in the terminal, with `file` open if given.
-fn edit(file: Option<&Path>) -> Result<(), String> {
+/// An editor with `file` open, if given. An open error goes to the
+/// message line.
+fn editor_with(file: Option<&Path>) -> Editor {
     let mut editor = Editor::new(Config::load());
     if let Some(path) = file {
         match editor.open_path(path) {
@@ -52,5 +61,60 @@ fn edit(file: Option<&Path>) -> Result<(), String> {
             Err(message) => editor.set_error(message),
         }
     }
-    lvi::app::run_in_terminal(editor).map_err(|e| e.to_string())
+    editor
+}
+
+/// Start the editor in the terminal.
+fn edit(file: Option<&Path>) -> Result<(), String> {
+    lvi::app::run_in_terminal(editor_with(file)).map_err(|e| e.to_string())
+}
+
+/// The options of `--headless`.
+#[derive(Default)]
+struct Headless {
+    size: Option<(u16, u16)>,
+    keys: String,
+    print_screen: bool,
+    print_text: bool,
+    file: Option<String>,
+}
+
+/// `lvi --headless`. Return `Ok(false)` if the final message is an error.
+fn headless(args: &[String]) -> Result<bool, String> {
+    let opts = parse_headless(args)?;
+    let editor = editor_with(opts.file.as_deref().map(Path::new));
+    let app = lvi::app::run_headless(editor, opts.size.unwrap_or((80, 24)), &opts.keys)?;
+    if opts.print_screen {
+        println!("{}", app.backend().screen.to_text());
+    }
+    if opts.print_text {
+        print!("{}", app.editor.current().1.text);
+    }
+    Ok(!app
+        .editor
+        .message
+        .as_ref()
+        .is_some_and(|m| m.level == Level::Error))
+}
+
+fn parse_headless(args: &[String]) -> Result<Headless, String> {
+    let mut opts = Headless::default();
+    let mut it = args.iter();
+    while let Some(arg) = it.next() {
+        match arg.as_str() {
+            "--size" => opts.size = Some(parse_size(it.next().ok_or(USAGE)?)?),
+            "--keys" => opts.keys.clone_from(it.next().ok_or(USAGE)?),
+            "--print-screen" => opts.print_screen = true,
+            "--print-text" => opts.print_text = true,
+            flag if flag.starts_with("--") => return Err(USAGE.to_string()),
+            file => opts.file = Some(file.to_string()),
+        }
+    }
+    Ok(opts)
+}
+
+/// `"100x30"` → `(100, 30)`.
+fn parse_size(s: &str) -> Result<(u16, u16), String> {
+    let (w, h) = s.split_once('x').ok_or(USAGE)?;
+    Ok((w.parse().map_err(|_| USAGE)?, h.parse().map_err(|_| USAGE)?))
 }
