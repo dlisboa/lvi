@@ -1,0 +1,30 @@
+# Glossary
+
+Each term has one meaning in the docs, the comments and the code. Use the term as written here.
+
+| Term | Meaning |
+|---|---|
+| **rope** | The tree that holds the text of a document. lvi uses `ropey::Rope`. See [rope.md](rope.md). |
+| **char index** | A position in the rope, counted in Unicode scalar values (`char`) from the start of the document. All positions in `core` and `editor` are char indices. |
+| **line**, **col** | A line number and a column, both counted from 0. `col` counts chars, not bytes and not screen cells. |
+| **display column** | A column counted in screen cells. A tab and a wide char use more than one cell. |
+| **line ending** | `\n` (LF) or `\r\n` (CRLF). In the rope, the text always uses LF. lvi converts CRLF only when it reads or writes a file. |
+| **changeset** | A list of ops (`Retain`, `Delete`, `Insert`) that covers the full document and describes one edit. See [rope.md](rope.md). |
+| **op** | One element of a changeset. |
+| **map** (a position) | Compute where a char index moves after a changeset is applied. |
+| **cursor** | A point in the text (`pos`), plus an optional `anchor` for a visual selection, plus `want_col`. |
+| **anchor** | The fixed end of a visual selection. It is `None` outside visual modes. |
+| **want_col** | The display column that `j` and `k` try to keep. |
+| **primary cursor** | The cursor that controls scrolling when there are several cursors. |
+| **step** | One undo unit. It can hold many changesets, for example one insert session. |
+| **motion** | A command that moves the cursor, for example `w`. |
+| **motion kind** | `Exclusive`, `Inclusive` or `Linewise`. It tells an operator which chars to use. |
+| **operator** | A command that acts on the text a motion covers, for example `d`. |
+| **text object** | A region near the cursor, for example `iw` (inner word). |
+| **pending keys** | The keys that `Pending` has received but not yet resolved into an action. |
+| **surface** | A grid of cells that the UI draws into. One surface is one frame. |
+| **cell** | One screen position: a symbol (one grapheme) and a style. |
+| **backend** | The thing that receives a frame: the real terminal or the `TestBackend`. |
+| **compositor** | The stack of UI layers (editor view, popups) from Phase 2. |
+| **harness** | The headless test driver that runs the real `App` with a `TestBackend`. |
+| **snapshot** | A saved text copy of a rendered screen, in `tests/snapshots/`. |

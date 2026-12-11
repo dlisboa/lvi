@@ -1,0 +1,12 @@
+//! lvi: a terminal editor that moves like vi and feels like Helix.
+//!
+//! The crate is a library plus the `lvi` binary (`src/main.rs`). The
+//! binary is a thin shell. All behavior is in this library, so tests and
+//! the headless harness can drive the same code as the real terminal.
+//!
+//! Read `docs/README.md` for the reading order and `docs/architecture.md`
+//! for the layers. The dependency rule: `core` imports nothing from the
+//! project, and every other layer imports only the layers below it.
+
+/// The version string, taken from `Cargo.toml`.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");

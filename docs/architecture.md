@@ -1,0 +1,63 @@
+# Architecture
+
+lvi is one crate: a library and a thin binary. A second crate, `xtask`, holds developer tasks.
+The library has six layers. Each layer imports only the layers below it.
+
+```mermaid
+flowchart TB
+  main["main.rs<br/>command-line arguments"] --> app
+  input["term: input thread<br/>stdin bytes → KeyEvent"] -->|Event::Key| app
+  lsp["lsp: reader threads"] -->|Event::Lsp| app
+  app["app.rs<br/>event loop"] --> keys["input<br/>Pending + Keymap<br/>keys → Action"]
+  keys --> cmds["commands<br/>normal, insert, ex"]
+  cmds --> editor["editor<br/>documents, views, mode, registers"]
+  editor --> core["core<br/>pure text algorithms"]
+  app --> ui["ui<br/>draws the Editor into a Surface"]
+  ui --> backend["term::Backend<br/>real terminal or TestBackend"]
+  config["config/user_config.rs"] -.-> editor
+  config -.-> keys
+  config -.-> ui
+```
+
+## Layers
+
+**`core`** holds pure functions and plain data: positions, character classes, changesets, cursors,
+the undo history, motions, text objects and search. It imports only `ropey` and `unicode-width`.
+It has no I/O. Most unit tests are here.
+
+**`editor`** holds the state: documents (a rope, a path, a history), views (cursors and scroll
+position), the window layout, the mode, the registers and the message line. It changes text only
+through `core` changesets.
+
+**`input`** turns keys into actions. `Keymap` is a trie of key sequences for each mode. `Pending`
+is the vi state machine for counts, registers, operators and motions.
+
+**`commands`** holds the functions that the actions run: motions, operators, insert-mode keys and
+ex commands. Each command gets a `Context` with the `Editor`, the count and the register.
+
+**`ui`** draws the `Editor` into a `Surface`, which is a grid of styled cells. It reads the editor
+and never changes it.
+
+**`term`** is the only layer that touches the real terminal: raw mode through FFI, the escape
+sequences, input decoding and the `Backend` that writes a frame.
+
+**`app`** connects the layers. It receives events from a channel, runs the commands, draws a frame
+and sends the changed cells to the backend.
+
+**`testing`** contains the headless harness, the snapshot helper, the pty, the VT parser and the
+SVG export. Tests and `xtask` use it.
+
+## The dependency rule
+
+Arrows point down only. A review rejects an import that points up, for example `core` that imports
+`editor`, or `ui` that changes the `Editor`. With this rule, you can test each layer alone, and you
+can read the code bottom-up.
+
+## Threads
+
+There is one main thread. It owns the `Editor`. Other threads only produce events:
+
+- The input thread reads stdin and sends `Event::Key`, `Event::Paste` and `Event::Resize`.
+- Each language server has a reader thread and a writer thread (Phase 2).
+
+The main thread never blocks on I/O, except to save a file.
