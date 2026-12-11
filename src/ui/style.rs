@@ -59,6 +59,26 @@ impl Color {
     }
 }
 
+impl Color {
+    /// The nearest color of the 256-color palette (the cube and the grays,
+    /// not the 16 basic colors, which the terminal theme changes). For a
+    /// terminal without 24-bit color. Other colors stay as they are.
+    #[must_use]
+    pub fn to_256(self) -> Color {
+        let Color::Rgb(r, g, b) = self else {
+            return self;
+        };
+        let distance = |(x, y, z): (u8, u8, u8)| {
+            let d = |a: u8, b: u8| (i32::from(a) - i32::from(b)).pow(2);
+            d(x, r) + d(y, g) + d(z, b)
+        };
+        let best = (16..=255u8)
+            .min_by_key(|&i| Color::Indexed(i).to_rgb().map_or(i32::MAX, distance))
+            .unwrap_or(16);
+        Color::Indexed(best)
+    }
+}
+
 /// A color of the 6×6×6 cube in the 256-color palette.
 fn cube_color(i: u8) -> (u8, u8, u8) {
     let level = |v: u8| if v == 0 { 0 } else { 55 + v * 40 };

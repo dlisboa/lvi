@@ -31,3 +31,14 @@ screen, the text of the buffer, or both. The exit status is 1 if the last
 message is an error.
 
 Example: `lvi --headless --keys 'ddp:wq<CR>' notes.txt` swaps two lines.
+
+## Environment
+
+    LVI_BACKGROUND=1e1e2e
+
+The terminal background, for a terminal that cannot tell lvi (tmux
+without passthrough). lvi then picks the dark or light theme from it.
+
+    COLORTERM=truecolor
+
+The terminal shows 24-bit color. Without it, lvi uses the 256 colors.

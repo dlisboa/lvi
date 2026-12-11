@@ -421,7 +421,7 @@ impl<B: Backend> App<B> {
 /// # Errors
 ///
 /// Fails if stdin or stdout is not a terminal, or if a terminal call fails.
-pub fn run_in_terminal(editor: Editor) -> io::Result<()> {
+pub fn run_in_terminal(mut editor: Editor) -> io::Result<()> {
     if !sys::is_tty(0) || !sys::is_tty(1) {
         return Err(io::Error::other("lvi needs a terminal on stdin and stdout"));
     }
@@ -431,11 +431,17 @@ pub fn run_in_terminal(editor: Editor) -> io::Result<()> {
     write!(out, "{ENTER_ALT_SCREEN}{ENABLE_BRACKETED_PASTE}")?;
     out.flush()?;
     let size = sys::terminal_size();
+    let background = crate::term::probe::query_background();
+    let choice = editor.config.options.theme;
+    editor.config.theme =
+        crate::config::themes::resolve(&choice, background, crate::term::probe::appearance_is_dark);
     let esc_timeout = Duration::from_millis(editor.config.options.esc_timeout_ms);
     let (tx, rx) = mpsc::channel();
     let _input = spawn_input_thread(tx.clone(), esc_timeout);
     let lsp_config = editor.config.lsp.clone();
-    let mut app = App::new(editor, TerminalBackend::new(io::stdout(), size));
+    let backend =
+        TerminalBackend::new(io::stdout(), size).with_truecolor(crate::term::probe::truecolor());
+    let mut app = App::new(editor, backend);
     app.enable_lsp(lsp_config, crate::lsp::client::process_spawner(), tx);
     let result = app.run(&rx, TerminalBackend::refresh_size);
     raw::restore_terminal();

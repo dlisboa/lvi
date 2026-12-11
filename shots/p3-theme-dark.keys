@@ -1,0 +1,7 @@
+# size 72x18 file=tests/fixtures/sample.rs bg=1e1e2e
+/fn<CR>
+jjVj
+@sleep 100
+g
+@sleep 500
+@snap p3-theme-dark

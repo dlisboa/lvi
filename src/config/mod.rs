@@ -34,7 +34,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             options: Options::default(),
-            theme: themes::default_dark(),
+            theme: themes::dark(),
             keys: default_keymaps(),
             lsp: lsp::LspConfig::defaults(),
         }

@@ -95,6 +95,9 @@ impl Screen {
         if data.len() < 2 {
             return None;
         }
+        if data[1] == b']' {
+            return self.osc(data);
+        }
         if data[1] != b'[' {
             self.unsupported
                 .push(format!("ESC {:?}", char::from(data[1])));
@@ -110,6 +113,24 @@ impl Screen {
         Some(end + 1)
     }
 
+    /// An OSC string, up to `ESC \\` or BEL. Only the background query
+    /// (`OSC 11 ; ?`, `term::probe`) is known; the test terminal does not
+    /// answer it, as a terminal without OSC 11 would not.
+    fn osc(&mut self, data: &[u8]) -> Option<usize> {
+        let body = &data[2..];
+        let (len, end) = match body.iter().position(|&b| b == 0x07 || b == 0x1b) {
+            Some(i) if body[i] == 0x07 => (i, i + 1),
+            Some(i) if body.get(i + 1) == Some(&b'\\') => (i, i + 2),
+            Some(i) if i + 1 < body.len() => (i, i + 1),
+            _ => return None,
+        };
+        let text = String::from_utf8_lossy(&body[..len]).into_owned();
+        if text != "11;?" {
+            self.unsupported.push(format!("OSC {text}"));
+        }
+        Some(2 + end)
+    }
+
     /// Apply one CSI sequence. See the table in `docs/terminal.md`.
     fn csi(&mut self, params: &str, fin: char) {
         match (params, fin) {
@@ -117,7 +138,7 @@ impl Screen {
             ("?1049", 'l') => self.alt_screen = false,
             ("?25", 'l') => self.cursor_visible = false,
             ("?25", 'h') => self.cursor_visible = true,
-            ("?2026" | "?2004" | "?1004", 'h' | 'l') => {}
+            ("?2026" | "?2004" | "?1004", 'h' | 'l') | ("", 'c') => {}
             ("2", 'J') => self.surface.reset(),
             ("2 " | "0 ", 'q') => self.shape = CursorShape::Block,
             ("6 ", 'q') => self.shape = CursorShape::Bar,

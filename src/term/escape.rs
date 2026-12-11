@@ -52,6 +52,13 @@ pub fn cursor_shape(shape: CursorShape) -> &'static str {
 /// then adds the attributes and the colors. A full reset each time makes
 /// the result independent of the style that was active before.
 pub fn sgr(style: &Style) -> String {
+    sgr_for(style, true)
+}
+
+/// The SGR sequence for `style`. Without `truecolor`, 24-bit colors become
+/// the nearest of the 256 colors (`Color::to_256`).
+pub fn sgr_for(style: &Style, truecolor: bool) -> String {
+    let color = |c: Option<Color>| c.map(|c| if truecolor { c } else { c.to_256() });
     let mut codes = vec!["0".to_string()];
     let m = style.mods;
     for (flag, code) in [
@@ -66,9 +73,9 @@ pub fn sgr(style: &Style) -> String {
             codes.push(code.to_string());
         }
     }
-    codes.extend(style.fg.and_then(|c| color_code(c, 38)));
-    codes.extend(style.bg.and_then(|c| color_code(c, 48)));
-    codes.extend(style.underline_color.and_then(|c| color_code(c, 58)));
+    codes.extend(color(style.fg).and_then(|c| color_code(c, 38)));
+    codes.extend(color(style.bg).and_then(|c| color_code(c, 48)));
+    codes.extend(color(style.underline_color).and_then(|c| color_code(c, 58)));
     format!("\x1b[{}m", codes.join(";"))
 }
 

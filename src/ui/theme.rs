@@ -1,13 +1,58 @@
-//! The theme: one `Style` for each part of the UI.
+//! The theme: one `Style` for each part of the UI, and the syntax scopes.
 //!
-//! Phase 1 has a fixed list of fields. Phase 3 replaces them with dotted
-//! scope names (`ui.statusline.insert`, `keyword`) for syntax colors.
+//! The UI parts are fields, so that a missing style is a compile error.
+//! Syntax colors are dotted scope names (`keyword`, `function.method`),
+//! because the grammars name them: `get` falls back to the parent scope.
+//! `config::themes` builds a theme from a `Palette`.
 
 use super::style::Style;
+
+/// An RGB color.
+pub type Rgb = (u8, u8, u8);
+
+/// True if `rgb` is a dark background: relative luminance under 0.5.
+pub fn is_dark(rgb: Rgb) -> bool {
+    let (r, g, b) = (f64::from(rgb.0), f64::from(rgb.1), f64::from(rgb.2));
+    (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0 < 0.5
+}
+
+/// The colors that a theme is made from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Palette {
+    /// True for a light background.
+    pub light: bool,
+    /// The background: the terminal's, if it told lvi, else a guess.
+    pub bg: Rgb,
+    /// The normal text color, for the shades. Text itself uses the
+    /// terminal's foreground.
+    pub fg: Rgb,
+    /// Dim text.
+    pub fg_dim: Rgb,
+    /// Comments.
+    pub comment: Rgb,
+    /// Red.
+    pub red: Rgb,
+    /// Orange.
+    pub orange: Rgb,
+    /// Yellow.
+    pub yellow: Rgb,
+    /// Green.
+    pub green: Rgb,
+    /// Cyan.
+    pub cyan: Rgb,
+    /// Blue.
+    pub blue: Rgb,
+    /// Purple.
+    pub purple: Rgb,
+}
 
 /// The styles of the UI parts. `config::themes` builds the values.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Theme {
+    /// The palette that the styles come from.
+    pub palette: Palette,
+    /// Syntax styles by dotted scope name, for `get`.
+    pub scopes: Vec<(&'static str, Style)>,
     /// Text and the editor background.
     pub text: Style,
     /// Line numbers.
@@ -57,4 +102,22 @@ pub struct Theme {
     /// A cursor other than the primary cursor (the terminal shows only
     /// one cursor, so the others are drawn).
     pub secondary_cursor: Style,
+}
+
+impl Theme {
+    /// The style of `scope`. A scope that is not in the theme falls back to
+    /// its parent: `function.method`, then `function`. No match gives the
+    /// empty style (the terminal's colors).
+    pub fn get(&self, scope: &str) -> Style {
+        let mut scope = scope;
+        loop {
+            if let Some((_, style)) = self.scopes.iter().find(|(s, _)| *s == scope) {
+                return *style;
+            }
+            match scope.rsplit_once('.') {
+                Some((parent, _)) => scope = parent,
+                None => return Style::new(),
+            }
+        }
+    }
 }

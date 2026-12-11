@@ -24,6 +24,23 @@ pub struct Options {
     pub esc_timeout_ms: u64,
     /// How long to wait before the which-key popup shows (Phase 2).
     pub which_key_delay_ms: u64,
+    /// The theme: from the terminal background, dark, light or your own.
+    pub theme: ThemeChoice,
+}
+
+/// Which theme lvi uses.
+#[derive(Debug, Clone, Copy, Default)]
+pub enum ThemeChoice {
+    /// Dark or light, from the terminal background (or the macOS
+    /// appearance, if the terminal does not tell).
+    #[default]
+    Auto,
+    /// The dark theme.
+    Dark,
+    /// The light theme.
+    Light,
+    /// A theme of your own: `ThemeChoice::Custom(my_theme)`.
+    Custom(fn() -> crate::ui::theme::Theme),
 }
 
 impl Default for Options {
@@ -37,6 +54,17 @@ impl Default for Options {
             cursorline: true,
             esc_timeout_ms: 25,
             which_key_delay_ms: 300,
+            theme: ThemeChoice::Auto,
         }
     }
 }
+
+/// Two choices are equal if they are the same variant. Function pointers
+/// have no reliable equality, so two `Custom` choices are always equal.
+impl PartialEq for ThemeChoice {
+    fn eq(&self, other: &Self) -> bool {
+        std::mem::discriminant(self) == std::mem::discriminant(other)
+    }
+}
+
+impl Eq for ThemeChoice {}

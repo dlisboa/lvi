@@ -54,16 +54,18 @@ flowchart LR
 
 ## Theme
 
-`cfg.theme` is a `ui::theme::Theme`: one `Style` for each part of the UI. To change one color:
+lvi picks a dark or light theme from the terminal background, and does not paint the text
+background. `cfg.options.theme` forces a choice: `ThemeChoice::Dark`, `ThemeChoice::Light` or
+`ThemeChoice::Custom(fn)`. To change one color, change the palette:
 
 ```rust
-use crate::ui::style::{Color, Style};
+use crate::config::themes::{dark_palette, from_palette};
 
-cfg.theme.cursorline = Style::new().bg(Color::hex(0x2a_2f_45));
+cfg.theme = from_palette(&Palette { blue: (0x26, 0x8b, 0xd2), ..dark_palette(None) });
+cfg.options.theme = ThemeChoice::Dark;
 ```
 
-`config::themes::default_dark()` builds the default theme from a small palette. Phase 3 adds a
-light theme, automatic dark/light from the macOS appearance, and syntax colors.
+[themes.md](themes.md) explains the palettes, the shades and the detection.
 
 ## Language servers
 
@@ -97,4 +99,4 @@ cfg.lsp.servers.clear();
 - Key bindings (Task 1.8): `cfg.keys.normal("<C-s>", &cmd::write)`. A binding refers to a command
   value, so a wrong command name is a compile error. A bad key notation fails at start-up, and a
   test checks each default binding.
-- Syntax colors and a light theme (Phase 3).
+- Syntax colors (Phase 3).

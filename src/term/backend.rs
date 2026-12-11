@@ -63,12 +63,25 @@ pub trait Backend {
 pub struct TerminalBackend<W: Write> {
     out: W,
     size: (u16, u16),
+    truecolor: bool,
 }
 
 impl<W: Write> TerminalBackend<W> {
     /// A backend that writes to `out`, with an initial screen size.
     pub fn new(out: W, size: (u16, u16)) -> Self {
-        Self { out, size }
+        Self {
+            out,
+            size,
+            truecolor: true,
+        }
+    }
+
+    /// Send 24-bit colors as they are (`true`), or as the nearest of the
+    /// 256 colors. See `probe::truecolor`.
+    #[must_use]
+    pub fn with_truecolor(mut self, truecolor: bool) -> Self {
+        self.truecolor = truecolor;
+        self
     }
 
     /// Read the screen size from the terminal again, after `SIGWINCH`.
@@ -107,14 +120,14 @@ impl<W: Write> Backend for TerminalBackend<W> {
     }
 
     fn draw(&mut self, frame: &Surface, prev: &Surface, cursor: CursorState) -> io::Result<()> {
-        let bytes = frame_bytes(frame, prev, cursor);
+        let bytes = frame_bytes(frame, prev, cursor, self.truecolor);
         self.out.write_all(bytes.as_bytes())?;
         self.out.flush()
     }
 }
 
 /// Build the bytes for one frame. See the module doc.
-fn frame_bytes(frame: &Surface, prev: &Surface, cursor: CursorState) -> String {
+fn frame_bytes(frame: &Surface, prev: &Surface, cursor: CursorState, truecolor: bool) -> String {
     let mut out = String::with_capacity(4096);
     out.push_str(escape::SYNC_BEGIN);
     out.push_str(escape::HIDE_CURSOR);
@@ -122,7 +135,7 @@ fn frame_bytes(frame: &Surface, prev: &Surface, cursor: CursorState) -> String {
         out.push_str(escape::RESET_STYLE);
         out.push_str(escape::CLEAR_SCREEN);
     }
-    push_cells(&mut out, frame, prev);
+    push_cells(&mut out, frame, prev, truecolor);
     if let Some((x, y)) = cursor.pos {
         out.push_str(&escape::move_to(x, y));
         out.push_str(escape::cursor_shape(cursor.shape));
@@ -134,7 +147,7 @@ fn frame_bytes(frame: &Surface, prev: &Surface, cursor: CursorState) -> String {
 
 /// Write the changed cells. Skip a cursor move when the terminal cursor is
 /// already there, and an SGR when the style is already active.
-fn push_cells(out: &mut String, frame: &Surface, prev: &Surface) {
+fn push_cells(out: &mut String, frame: &Surface, prev: &Surface, truecolor: bool) {
     let mut at: Option<(u16, u16)> = None;
     let mut style: Option<Style> = None;
     for (x, y, cell) in frame.diff(prev) {
@@ -142,7 +155,7 @@ fn push_cells(out: &mut String, frame: &Surface, prev: &Surface) {
             out.push_str(&escape::move_to(x, y));
         }
         if style != Some(cell.style) {
-            out.push_str(&escape::sgr(&cell.style));
+            out.push_str(&escape::sgr_for(&cell.style, truecolor));
             style = Some(cell.style);
         }
         out.push_str(&cell.symbol);

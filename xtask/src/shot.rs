@@ -4,7 +4,7 @@
 //! A `.keys` script drives the release binary in a pty:
 //!
 //! ```text
-//! # size 80x20 file=tests/fixtures/hello.txt
+//! # size 80x20 file=tests/fixtures/hello.txt bg=ffffff
 //! jw          keys in Vim notation
 //! @sleep 200  wait 200 ms
 //! @snap name  write name.svg and name.png
@@ -65,34 +65,64 @@ fn build_release() -> Result<(), String> {
     cargo(&["build", "--release", "--quiet", "-p", "lvi"])
 }
 
-/// The header line: `# size WxH file=PATH`.
-fn parse_header(line: &str) -> Result<((u16, u16), Option<String>), String> {
-    let mut size = (80, 24);
-    let mut file = None;
+/// The header line of a script: `# size WxH file=PATH bg=RRGGBB`.
+struct Header {
+    size: (u16, u16),
+    file: Option<String>,
+    /// The terminal background. lvi gets it in `LVI_BACKGROUND`, and the
+    /// SVG uses it for cells without a background. Dark by default.
+    bg: (u8, u8, u8),
+}
+
+fn parse_header(line: &str) -> Result<Header, String> {
+    let mut header = Header {
+        size: (80, 24),
+        file: None,
+        bg: (0x1a, 0x1b, 0x26),
+    };
     for word in line.trim_start_matches('#').split_whitespace() {
         if let Some((w, h)) = word
             .split_once('x')
-            .filter(|_| word.chars().next().is_some_and(|c| c.is_ascii_digit()))
+            .filter(|_| word.starts_with(|c: char| c.is_ascii_digit()))
         {
-            size = (
+            header.size = (
                 w.parse().map_err(|_| "bad size")?,
                 h.parse().map_err(|_| "bad size")?,
             );
         } else if let Some(path) = word.strip_prefix("file=") {
-            file = Some(path.to_string());
+            header.file = Some(path.to_string());
+        } else if let Some(hex) = word.strip_prefix("bg=") {
+            let v = u32::from_str_radix(hex, 16).map_err(|_| "bad bg")?;
+            let [_, r, g, b] = v.to_be_bytes();
+            header.bg = (r, g, b);
         }
     }
-    Ok((size, file))
+    Ok(header)
+}
+
+/// The SVG colors for a terminal with background `bg`: a light or dark
+/// default text color, as a terminal theme would have.
+fn svg_colors(bg: (u8, u8, u8)) -> SvgColors {
+    let fg = if lvi::ui::theme::is_dark(bg) {
+        (0xc0, 0xca, 0xf5)
+    } else {
+        (0x34, 0x3b, 0x58)
+    };
+    SvgColors { fg, bg }
 }
 
 /// Run one script. Return the PNG paths.
 fn run_script(script: &Path, out: &Path) -> Result<Vec<PathBuf>, String> {
     let text = fs::read_to_string(script).map_err(|e| format!("{}: {e}", script.display()))?;
     let mut lines = text.lines();
-    let (size, file) = parse_header(lines.next().unwrap_or(""))?;
+    let header = parse_header(lines.next().unwrap_or(""))?;
+    let size = header.size;
     let binary = root().join("target/release/lvi");
-    let args: Vec<&str> = file.iter().map(String::as_str).collect();
-    let mut pty = Pty::spawn(&binary, &args, size, &[]).map_err(|e| e.to_string())?;
+    let args: Vec<&str> = header.file.iter().map(String::as_str).collect();
+    let (r, g, b) = header.bg;
+    let bg = format!("{r:02x}{g:02x}{b:02x}");
+    let env = [("LVI_BACKGROUND", bg.as_str()), ("COLORTERM", "truecolor")];
+    let mut pty = Pty::spawn(&binary, &args, size, &env).map_err(|e| e.to_string())?;
     let mut screen = Screen::new(size.0, size.1);
     screen.feed(
         &pty.read_until_quiet(Duration::from_millis(500))
@@ -105,7 +135,7 @@ fn run_script(script: &Path, out: &Path) -> Result<Vec<PathBuf>, String> {
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
     {
         if let Some(name) = line.strip_prefix("@snap ") {
-            pictures.push(snap(&screen, out, name.trim())?);
+            pictures.push(snap(&screen, out, name.trim(), svg_colors(header.bg))?);
         } else if let Some(ms) = line.strip_prefix("@sleep ") {
             std::thread::sleep(Duration::from_millis(
                 ms.trim().parse().map_err(|_| "bad @sleep")?,
@@ -120,16 +150,12 @@ fn run_script(script: &Path, out: &Path) -> Result<Vec<PathBuf>, String> {
 }
 
 /// Write `name.svg` and `name.png`. Return the PNG path.
-fn snap(screen: &Screen, out: &Path, name: &str) -> Result<PathBuf, String> {
+fn snap(screen: &Screen, out: &Path, name: &str, colors: SvgColors) -> Result<PathBuf, String> {
     let svg_path = out.join(format!("{name}.svg"));
     let png_path = out.join(format!("{name}.png"));
     fs::write(
         &svg_path,
-        surface_to_svg(
-            &screen.surface,
-            screen.visible_cursor(),
-            SvgColors::default(),
-        ),
+        surface_to_svg(&screen.surface, screen.visible_cursor(), colors),
     )
     .map_err(|e| e.to_string())?;
     to_png(&svg_path, &png_path)?;

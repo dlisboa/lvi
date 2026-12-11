@@ -7,5 +7,6 @@ pub mod backend;
 pub mod decode;
 pub mod escape;
 pub mod keytest;
+pub mod probe;
 pub mod raw;
 pub mod sys;

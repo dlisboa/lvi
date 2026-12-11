@@ -12,5 +12,12 @@ pub fn user_config(cfg: &mut Config) {
 ```
 
 You can change the options (|options|), the key bindings, the theme and
-the language servers (|lsp|). The repository file `docs/configuration.md`
+the language servers (|lsp|).
+
+The theme is dark or light, from the background of your terminal. Text
+keeps the terminal's own colors. To force one:
+
+    cfg.options.theme = ThemeChoice::Light;
+
+The repository file `docs/configuration.md`
 has the details.
