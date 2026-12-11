@@ -22,7 +22,7 @@ use crate::core::selection::{Span, VisualKind, block_columns, selection_spans};
 use crate::core::textobject::{TextObject, select};
 use crate::core::width::char_col_at_display;
 use crate::editor::mode::Mode;
-use crate::editor::register::Yank;
+use crate::editor::register::{Yank, YankKind};
 use crate::editor::{Editor, LastVisual};
 
 command!(visual_char, "Start or end charwise visual mode (v)", |cx| {
@@ -139,7 +139,7 @@ command!(
     visual_paste,
     "Replace the selection with the register; the old text goes to the register",
     |cx| {
-        let Some(yank) = cx.editor.registers.get(cx.register).cloned() else {
+        let Some(yank) = cx.editor.registers.get(cx.register) else {
             return;
         };
         let (kind, spans) = take_selection(cx.editor);
@@ -161,7 +161,7 @@ command!(
         );
         let end = span.start + yank.text.chars().count().max(1) - 1;
         *view.cursors.primary_mut() = Cursor::at(clamp_normal(&doc.text, end));
-        cx.editor.registers.set(None, old);
+        cx.editor.registers.set(None, old, YankKind::Delete);
     }
 );
 
@@ -255,12 +255,18 @@ fn block_operator(editor: &mut Editor, op: Operator, spans: &[Span]) {
         .map(|s| text.slice(s.start..s.end).to_string())
         .collect();
     if matches!(op, Operator::Yank | Operator::Delete | Operator::Change) {
+        let kind = if op == Operator::Yank {
+            YankKind::Yank
+        } else {
+            YankKind::Delete
+        };
         editor.registers.set(
-            None,
+            editor.register,
             Yank {
                 text: joined.join("\n"),
                 linewise: false,
             },
+            kind,
         );
     }
     let (view, doc) = editor.current_mut();

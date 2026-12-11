@@ -10,3 +10,23 @@ command!(
         cx.editor.message = None;
     }
 );
+
+command!(dot_repeat, "Repeat the last change (.)", |_cx| {
+    // The app runs this command itself: it needs the recorded change.
+});
+
+command!(
+    record_macro,
+    "Record keys into a register; q again stops (q{a-z})",
+    |_cx| {
+        // The app runs this command itself: it records raw keys.
+    }
+);
+
+command!(
+    play_macro,
+    "Play the keys in a register; @@ plays the last one, @: the last ex command (@{r})",
+    |_cx| {
+        // The app runs this command itself: it feeds keys to the event loop.
+    }
+);

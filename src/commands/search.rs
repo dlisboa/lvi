@@ -40,6 +40,7 @@ pub fn submit(
     count: Option<usize>,
 ) {
     if !text.is_empty() {
+        editor.registers.last_search = text.to_string();
         editor.search = Some(SearchState {
             needle: text.to_string(),
             forward,

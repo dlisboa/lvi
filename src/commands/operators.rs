@@ -26,7 +26,7 @@ use crate::core::position::{clamp_normal, last_line, line_end_char};
 use crate::core::textobject::{TextObject, select};
 use crate::editor::Editor;
 use crate::editor::mode::Mode;
-use crate::editor::register::Yank;
+use crate::editor::register::{Yank, YankKind};
 
 /// The text that an operator acts on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,7 +55,10 @@ pub fn operate(editor: &mut Editor, op: Operator, motion: Motion, count: Option<
         apply_motion(&doc.text, &cursor, motion, count, &ctx)
             .and_then(|res| motion_range(&doc.text, cursor.pos, motion, &res))
     };
-    let Some(range) = range else { return false };
+    let Some(range) = range else {
+        editor.failed = true;
+        return false;
+    };
     run_operator(editor, op, range);
     true
 }
@@ -228,7 +231,12 @@ fn change_word_range(
 pub fn run_operator(editor: &mut Editor, op: Operator, range: OpRange) {
     if matches!(op, Operator::Yank | Operator::Delete | Operator::Change) {
         let yank = yank_text(&editor.current().1.text, range);
-        editor.registers.set(None, yank);
+        let kind = if op == Operator::Yank {
+            YankKind::Yank
+        } else {
+            YankKind::Delete
+        };
+        editor.registers.set(editor.register, yank, kind);
     }
     match op {
         Operator::Yank => yank_range(editor, range),

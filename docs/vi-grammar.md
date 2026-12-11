@@ -16,6 +16,7 @@ This page describes the parts in lvi:
 4. [Insert mode, scrolling and search](#4-insert-mode-scrolling-and-search).
 5. [Visual modes](#5-visual-modes).
 6. [Text objects](#6-text-objects).
+7. [Registers, dot repeat and macros](#7-registers-dot-repeat-and-macros).
 
 ## 1. Motions
 
@@ -442,3 +443,61 @@ Rules:
   covers the whole lines between them. `di(` then leaves `(` and `)` on their own lines.
 - **Quotes.** Quotes pair up from the left of the line. An escaped quote (`\"`) is skipped.
 - **Visual mode.** A text object sets the selection. A paragraph switches to linewise visual mode.
+
+## 7. Registers, dot repeat and macros
+
+### Registers
+
+Code: `src/editor/register.rs`.
+
+`"x` before a command names its register. `Pending` stores it in `Resolved::register`, and
+`commands::execute` puts it in `Editor::register` while the command runs. The operators read it
+there, so `"ayiw`, `"_dd` and visual `"by` work without a register parameter in each function.
+
+| Register | Written by | Notes |
+|---|---|---|
+| `""` | every yank, delete and change | `p` without a register reads it |
+| `"0` | yanks without a register | a delete does not change it, so `"0p` pastes the last yank |
+| `"1`–`"9` | deletes and changes of one line or more | each new one shifts the others up |
+| `"-` | deletes and changes inside one line | |
+| `"a`–`"z` | `"ay…` | `"Ay…` appends; a linewise part makes the result linewise |
+| `"_` | — | the black hole: the text goes nowhere, `""` does not change |
+| `"+` `"*` | `pbcopy` | read with `pbpaste`; text that ends with `\n` is linewise |
+| `".` `":` `"/` | the last insert, ex command, search | read-only |
+
+### Dot repeat
+
+Code: `src/app/repeat.rs`.
+
+After each normal-mode command, `App::run_resolved` compares the history revision before and after
+the command:
+
+1. If the command started insert mode, it keeps the `Resolved` command and then every key of the
+   insert session up to `<Esc>`.
+2. Else, if the revision changed, it keeps the `Resolved` command alone.
+3. Motions, `u`, `<C-r>`, visual-mode commands and the replay itself are not kept.
+
+`.` runs the kept command with `commands::execute`, with the new count if one is typed, then types
+the kept insert keys through `handle_key`. The command is kept in its resolved form, not as raw
+keys, because a new count must replace the whole old count: `d3w` then `2.` is `d2w`. With raw keys,
+`2.` would replay `2d3w` and delete six words.
+
+| Keys | Repeats |
+|---|---|
+| `dw` `.` | `dw` |
+| `2x` `.` / `3.` | `2x` / `3x` |
+| `ciwbar<Esc>` `.` | `ciw` and the typed `bar` |
+| `ox<Esc>` `.` | `o`, `x`, `<Esc>` |
+
+### Macros
+
+`q{a-z}` sets `Editor::recording`. While it is set, `App::record_key` appends each raw key, in key
+notation, to the recording. `q` in normal mode, with no pending keys, ends it and stores the text in
+the register (`Registers::set_named`, which does not change `""`). The status line shows
+`recording @a`.
+
+`@{r}` parses the register text with `parse_keys` and sends each key through `handle_key`, so a macro
+runs exactly as typed keys run. `App::play_macro` clears `Editor::failed` before each key and checks
+it after: a motion or an operator that fails sets it, and then the macro and the rest of its count
+stop. `@@` plays the last played register. `@:` runs the last ex command line again. Macros that call
+macros stop at a depth of 50.

@@ -103,6 +103,15 @@ fn bind_edits(map: &mut Keymap) {
         "r",
         Action::AwaitChar(CharTarget::Command(&edit::replace_char)),
     );
+    map.bind(".", Action::Command(&normal::dot_repeat));
+    map.bind(
+        "q",
+        Action::AwaitChar(CharTarget::Command(&normal::record_macro)),
+    );
+    map.bind(
+        "@",
+        Action::AwaitChar(CharTarget::Command(&normal::play_macro)),
+    );
 }
 
 /// The commands that enter insert mode.

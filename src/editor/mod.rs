@@ -80,6 +80,12 @@ pub struct Editor {
     pub last_visual: Option<LastVisual>,
     /// The registers for yank, delete and paste.
     pub registers: Registers,
+    /// The register of the command that runs now (`"a` before it).
+    pub register: Option<char>,
+    /// The macro being recorded: the register, and the keys in notation.
+    pub recording: Option<(char, String)>,
+    /// Set when a motion or an operator fails. A macro stops then.
+    pub failed: bool,
     /// The last `f t F T` search, for `;` and `,`.
     pub last_find: Option<CharSearch>,
     /// Set by `:q`. The event loop stops.
@@ -102,6 +108,9 @@ impl Editor {
             search: None,
             last_visual: None,
             registers: Registers::default(),
+            register: None,
+            recording: None,
+            failed: false,
             last_find: None,
             should_quit: false,
             last_id: 0,

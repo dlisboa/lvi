@@ -35,10 +35,14 @@ pub fn render(editor: &Editor, view: &View, doc: &Document, surface: &mut Surfac
         x = surface.set_str(x, row.y, &label, mode_style(editor), row.right());
     }
     let modified = if doc.is_modified() { " [+]" } else { "" };
+    let recording = match (&editor.recording, focused) {
+        (Some((reg, _)), true) => format!(" recording @{reg}"),
+        _ => String::new(),
+    };
     surface.set_str(
         x,
         row.y,
-        &format!(" {}{modified} ", doc.display_name()),
+        &format!(" {}{modified}{recording} ", doc.display_name()),
         base,
         row.right(),
     );

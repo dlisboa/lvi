@@ -12,11 +12,13 @@
 | `$` | End of line |
 | `%` | Matching bracket (or N% of file) |
 | `,` | Repeat f/t/F/T backward |
+| `.` | Repeat the last change (.) |
 | `/` | Search forward |
 | `0` | Start of line |
 | `:` | Open the command line for an ex command (:) |
 | `;` | Repeat f/t/F/T |
 | `?` | Search backward |
+| `@` | Play the keys in a register; @@ plays the last one, @: the last ex command (@{r}) |
 | `A` | Insert at the end of the line (A) |
 | `B` | Previous WORD start |
 | `C` | Change to the end of the line (c$) |
@@ -55,6 +57,7 @@
 | `n` | Go to the next match of the last search (n) |
 | `o` | Open a new line below, with the same indent, and insert (o) |
 | `p` | Paste after the cursor, or below the line for lines |
+| `q` | Record keys into a register; q again stops (q{a-z}) |
 | `r` | Replace the char under the cursor with the next typed char |
 | `<C-r>` | Redo the last undone change |
 | `s` | Delete the char under the cursor and insert (cl) |

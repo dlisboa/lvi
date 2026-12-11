@@ -235,6 +235,7 @@ pub fn finish_insert(editor: &mut Editor) -> bool {
     let Some(session) = editor.insert.take() else {
         return false;
     };
+    editor.registers.last_insert.clone_from(&session.typed);
     if session.count > 1 && !session.typed.is_empty() {
         let once = format!("{}{}", session.repeat_prefix, session.typed);
         insert_text(editor, &once.repeat(session.count - 1));

@@ -17,11 +17,16 @@ pub fn move_cursors(editor: &mut Editor, motion: Motion, count: Option<usize>) {
     let search = search_copy(editor);
     let ctx = motion_ctx(editor, &search);
     let (view, doc) = editor.current_mut();
+    let mut moved = false;
     for cursor in view.cursors.iter_mut() {
         if let Some(result) = apply_motion(&doc.text, cursor, motion, count, &ctx) {
             cursor.pos = clamp_normal(&doc.text, result.pos);
             cursor.want_col = result.want_col;
+            moved = true;
         }
     }
     view.cursors.normalize();
+    if !moved {
+        editor.failed = true;
+    }
 }

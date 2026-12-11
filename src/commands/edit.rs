@@ -119,7 +119,7 @@ fn replace(editor: &mut Editor, c: char, count: usize) {
 
 /// `p` and `P`.
 fn paste(cx: &mut Context, after: bool) {
-    let Some(yank) = cx.editor.registers.get(cx.register).cloned() else {
+    let Some(yank) = cx.editor.registers.get(cx.register) else {
         return;
     };
     let text = yank.text.repeat(cx.count_or(1));

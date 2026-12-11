@@ -11,6 +11,8 @@
 //! the same code as the terminal. `docs/keypress-lifecycle.md` follows one
 //! key through all of it.
 
+mod repeat;
+
 use std::io::{self, Write};
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
@@ -42,6 +44,16 @@ pub struct App<B: Backend> {
     /// The operator and count that wait for a search typed in the command
     /// line (`d/foo<CR>`, `3/foo<CR>`).
     search_wait: (Option<Operator>, Option<usize>),
+    /// The last change, for `.`.
+    last_change: Option<repeat::Repeat>,
+    /// A change whose insert session is still open.
+    change_in_progress: Option<repeat::Repeat>,
+    /// True while `.` replays a change: then nothing is recorded.
+    replaying: bool,
+    /// The last register played with `@`, for `@@`.
+    last_macro: Option<char>,
+    /// How many macros are playing now (a macro can call a macro).
+    macro_depth: usize,
 }
 
 impl<B: Backend> App<B> {
@@ -53,6 +65,11 @@ impl<B: Backend> App<B> {
             pending: Pending::default(),
             prev: Surface::new(Rect::default()),
             search_wait: (None, None),
+            last_change: None,
+            change_in_progress: None,
+            replaying: false,
+            last_macro: None,
+            macro_depth: 0,
         }
     }
 
@@ -78,6 +95,9 @@ impl<B: Backend> App<B> {
     }
 
     fn handle_key(&mut self, key: KeyEvent) {
+        if self.record_key(key) {
+            return;
+        }
         match self.editor.mode {
             Mode::Normal | Mode::Visual(_) => self.normal_key(key),
             Mode::Insert => self.insert_key(key),
@@ -95,18 +115,20 @@ impl<B: Backend> App<B> {
             self.search_wait = (operator, resolved.count);
             cmdline::open(&mut self.editor, if forward { '/' } else { '?' });
         } else {
-            commands::execute(&mut self.editor, resolved);
+            self.run_resolved(resolved);
         }
     }
 
     /// A key in insert mode: a bound command, `<Esc>`, or a char to type.
     fn insert_key(&mut self, key: KeyEvent) {
+        self.record_insert_key(key);
         if key.code == KeyCode::Esc {
             let collapse = insert::finish_insert(&mut self.editor);
             self.editor.exit_insert();
             if collapse {
                 self.editor.current_mut().0.cursors.collapse_to_primary();
             }
+            self.finish_change();
             return;
         }
         if let Lookup::Found(Action::Command(command)) =
@@ -142,7 +164,10 @@ impl<B: Backend> App<B> {
                     '/' | '?' => {
                         search::submit(&mut self.editor, &text, prefix == '/', operator, count);
                     }
-                    _ => commands::ex::execute(&mut self.editor, &text),
+                    _ => {
+                        self.editor.registers.last_cmdline.clone_from(&text);
+                        commands::ex::execute(&mut self.editor, &text);
+                    }
                 }
             }
         }

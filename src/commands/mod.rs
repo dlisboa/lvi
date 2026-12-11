@@ -118,6 +118,9 @@ pub enum Operator {
 /// All commands, for the generated reference docs.
 pub static ALL: &[&Command] = &[
     &normal::collapse_cursors,
+    &normal::dot_repeat,
+    &normal::record_macro,
+    &normal::play_macro,
     &insert::insert_before,
     &insert::insert_after,
     &insert::insert_line_start,
@@ -179,8 +182,16 @@ pub static ALL: &[&Command] = &[
     &edit::redo,
 ];
 
-/// Run a resolved command on the editor.
+/// Run a resolved command on the editor. It sets `Editor::register` to
+/// the command's register and clears `Editor::failed` first.
 pub fn execute(editor: &mut Editor, resolved: Resolved) {
+    editor.register = resolved.register;
+    editor.failed = false;
+    run_resolved(editor, resolved);
+    editor.register = None;
+}
+
+fn run_resolved(editor: &mut Editor, resolved: Resolved) {
     match resolved.what {
         Resolution::Command(command) => {
             let mut cx = Context {
