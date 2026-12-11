@@ -1,0 +1,367 @@
+//! The pending-key state machine: keys in normal mode → one resolved command.
+//!
+//! A vi command can take several keys: `"a2d3w`. `Pending` receives one
+//! key at a time and returns a `Step`: wait for more keys, run a resolved
+//! command, or cancel.
+//!
+//! ```text
+//!  Idle ──digit──▶ Count ──"r──▶ Register ──op──▶ OperatorPending ──digit──▶ OpCount
+//!   │  ▲                                              │                         │
+//!   │  └──────────── Run / Cancel ◀──── motion, same op (dd), f{c} ◀────────────┘
+//!   └── motion, command, f{c} ──▶ Run
+//! ```
+//!
+//! Rules (see `docs/vi-grammar.md` §2):
+//!
+//! - `0` is a digit only after a count has started. Alone, it is a motion.
+//! - The counts before and after the operator multiply: `2d3w` deletes 6
+//!   words. Counts saturate at `MAX_COUNT`.
+//! - The same operator key twice (`dd`, `yy`) is the operator on whole lines.
+//! - `<Esc>` cancels any pending keys. An unknown key cancels silently.
+//! - A command after an operator cancels: vi has no `d` + `x`.
+
+use super::key::{KeyCode, KeyEvent};
+use super::keymap::{Action, CharTarget, Keymap, Keymaps, Lookup};
+use crate::commands::{Command, Operator};
+use crate::core::motion::{CharSearch, Motion};
+
+/// The largest count. A larger typed count is reduced to this value, so
+/// that a command that repeats its work cannot run out of memory.
+pub const MAX_COUNT: usize = 999_999;
+
+/// What to do after a key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Step {
+    /// The keys so far are a prefix. Wait for the next key.
+    Wait,
+    /// The keys form a complete command.
+    Run(Resolved),
+    /// The keys form no command. They are dropped.
+    Cancel,
+}
+
+/// A complete command, ready to run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Resolved {
+    /// The count, or `None` if the user typed none.
+    pub count: Option<usize>,
+    /// The register from `"r`, if any.
+    pub register: Option<char>,
+    /// The char argument of a `CharTarget::Command`, for example `r{c}`.
+    pub char_arg: Option<char>,
+    /// What to run.
+    pub what: Resolution,
+}
+
+/// The kinds of complete commands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Resolution {
+    /// A command.
+    Command(&'static Command),
+    /// A cursor motion.
+    Motion(Motion),
+    /// An operator with a motion: `dw`.
+    OperatorMotion(Operator, Motion),
+    /// An operator on whole lines: `dd`.
+    OperatorLine(Operator),
+}
+
+/// The pending keys of normal mode. See the module doc.
+#[derive(Debug, Default)]
+pub struct Pending {
+    count: Option<usize>,
+    register: Option<char>,
+    awaiting_register: bool,
+    operator: Option<Operator>,
+    op_keys: Vec<KeyEvent>,
+    op_count: Option<usize>,
+    keys: Vec<KeyEvent>,
+    awaiting_char: Option<CharTarget>,
+}
+
+impl Pending {
+    /// True if no keys are pending.
+    pub fn is_idle(&self) -> bool {
+        self.count.is_none()
+            && self.register.is_none()
+            && !self.awaiting_register
+            && self.operator.is_none()
+            && self.keys.is_empty()
+            && self.awaiting_char.is_none()
+    }
+
+    /// Handle one key. See the module doc.
+    pub fn push(&mut self, key: KeyEvent, maps: &Keymaps) -> Step {
+        let step = self.step(key, maps);
+        if step != Step::Wait {
+            *self = Pending::default();
+        }
+        step
+    }
+
+    fn step(&mut self, key: KeyEvent, maps: &Keymaps) -> Step {
+        if key.code == KeyCode::Esc && !self.is_idle() {
+            return Step::Cancel;
+        }
+        if let Some(target) = self.awaiting_char.take() {
+            return key
+                .plain_char()
+                .map_or(Step::Cancel, |c| self.resolve_char(target, c));
+        }
+        if self.awaiting_register {
+            self.awaiting_register = false;
+            self.register = Some(key.plain_char().unwrap_or('"'));
+            return Step::Wait;
+        }
+        if self.keys.is_empty() && self.take_special(key) {
+            return Step::Wait;
+        }
+        self.keys.push(key);
+        let map = if self.operator.is_some() {
+            &maps.operator_pending
+        } else {
+            &maps.normal
+        };
+        match map.lookup(&self.keys) {
+            Lookup::Prefix(_) => Step::Wait,
+            Lookup::Found(action) => self.resolve_action(*action),
+            Lookup::NotFound => self.same_operator_again(&maps.normal),
+        }
+    }
+
+    /// Handle a digit (count) or `"` (register) at the start of a sequence.
+    /// Return true if the key was used.
+    fn take_special(&mut self, key: KeyEvent) -> bool {
+        let Some(c) = key.plain_char() else {
+            return false;
+        };
+        let count = if self.operator.is_some() {
+            &mut self.op_count
+        } else {
+            &mut self.count
+        };
+        match (c, c.to_digit(10)) {
+            ('0', _) if count.is_none() => false,
+            (_, Some(digit)) => {
+                let digit = usize::try_from(digit).unwrap_or(0);
+                *count = Some(
+                    count
+                        .unwrap_or(0)
+                        .saturating_mul(10)
+                        .saturating_add(digit)
+                        .min(MAX_COUNT),
+                );
+                true
+            }
+            ('"', None) if self.operator.is_none() && self.count.is_none() => {
+                self.awaiting_register = true;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn resolve_action(&mut self, action: Action) -> Step {
+        match (action, self.operator) {
+            (Action::Motion(m), None) => self.run(Resolution::Motion(m), None),
+            (Action::Motion(m), Some(op)) => self.run(Resolution::OperatorMotion(op, m), None),
+            (Action::Command(c), None) => self.run(Resolution::Command(c), None),
+            (Action::Operator(op), None) => {
+                self.operator = Some(op);
+                self.op_keys = std::mem::take(&mut self.keys);
+                Step::Wait
+            }
+            (Action::AwaitChar(target), _) => {
+                self.awaiting_char = Some(target);
+                Step::Wait
+            }
+            (Action::Command(_) | Action::Operator(_), Some(_)) => Step::Cancel,
+        }
+    }
+
+    /// With an operator pending, the keys of the same operator again mean
+    /// "this operator on whole lines" (`dd`, `yy`, `cc`).
+    fn same_operator_again(&self, normal: &Keymap) -> Step {
+        let Some(op) = self.operator else {
+            return Step::Cancel;
+        };
+        match normal.lookup(&self.keys) {
+            Lookup::Found(Action::Operator(again)) if *again == op && self.keys == self.op_keys => {
+                self.run(Resolution::OperatorLine(op), None)
+            }
+            _ => Step::Cancel,
+        }
+    }
+
+    fn resolve_char(&self, target: CharTarget, c: char) -> Step {
+        match target {
+            CharTarget::Find { forward, till } => {
+                let motion = Motion::FindChar(CharSearch {
+                    ch: c,
+                    forward,
+                    till,
+                });
+                let what = match self.operator {
+                    Some(op) => Resolution::OperatorMotion(op, motion),
+                    None => Resolution::Motion(motion),
+                };
+                self.run(what, None)
+            }
+            CharTarget::Command(cmd) if self.operator.is_none() => {
+                self.run(Resolution::Command(cmd), Some(c))
+            }
+            CharTarget::Command(_) => Step::Cancel,
+        }
+    }
+
+    fn run(&self, what: Resolution, char_arg: Option<char>) -> Step {
+        Step::Run(Resolved {
+            count: self.total_count(),
+            register: self.register,
+            char_arg,
+            what,
+        })
+    }
+
+    /// The product of the counts before and after the operator.
+    fn total_count(&self) -> Option<usize> {
+        match (self.count, self.op_count) {
+            (None, None) => None,
+            (a, b) => Some(a.unwrap_or(1).saturating_mul(b.unwrap_or(1)).min(MAX_COUNT)),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::motion::{CharSearch, Motion};
+    use crate::input::default_keys::default_keymaps;
+    use crate::input::notation::parse_keys;
+
+    /// Push all keys of `notation`. Return the last step.
+    fn push_all(notation: &str) -> Step {
+        let maps = default_keymaps();
+        let mut pending = Pending::default();
+        let mut step = Step::Wait;
+        for key in parse_keys(notation).expect("valid notation") {
+            step = pending.push(key, &maps);
+        }
+        step
+    }
+
+    fn resolved(notation: &str) -> Resolved {
+        match push_all(notation) {
+            Step::Run(r) => r,
+            other => panic!("{notation:?} gave {other:?}"),
+        }
+    }
+
+    #[test]
+    fn count_then_motion() {
+        let r = resolved("3w");
+        assert_eq!(r.count, Some(3));
+        assert_eq!(r.what, Resolution::Motion(Motion::WordStart { big: false }));
+    }
+
+    #[test]
+    fn operator_count_multiplies() {
+        let r = resolved("2d3w");
+        assert_eq!(r.count, Some(6));
+        assert_eq!(
+            r.what,
+            Resolution::OperatorMotion(Operator::Delete, Motion::WordStart { big: false })
+        );
+    }
+
+    #[test]
+    fn doubled_operator_is_linewise() {
+        assert_eq!(
+            resolved("dd").what,
+            Resolution::OperatorLine(Operator::Delete)
+        );
+        assert_eq!(resolved("3yy").count, Some(3));
+    }
+
+    #[test]
+    fn zero_is_motion_or_digit() {
+        assert_eq!(resolved("0").what, Resolution::Motion(Motion::LineStart));
+        let r = resolved("10j");
+        assert_eq!(
+            (r.count, r.what),
+            (Some(10), Resolution::Motion(Motion::Down))
+        );
+        assert_eq!(
+            resolved("d0").what,
+            Resolution::OperatorMotion(Operator::Delete, Motion::LineStart)
+        );
+    }
+
+    #[test]
+    fn huge_count_saturates() {
+        assert_eq!(resolved("99999999999999999999j").count, Some(MAX_COUNT));
+        assert_eq!(resolved("999999d999999w").count, Some(MAX_COUNT));
+    }
+
+    #[test]
+    fn esc_cancels_pending() {
+        assert_eq!(push_all("d<Esc>"), Step::Cancel);
+        assert_eq!(push_all("3<Esc>"), Step::Cancel);
+        assert_eq!(push_all("g<Esc>"), Step::Cancel);
+    }
+
+    #[test]
+    fn multi_key_motion_waits_for_prefix() {
+        assert_eq!(push_all("g"), Step::Wait);
+        assert_eq!(resolved("gg").what, Resolution::Motion(Motion::FileStart));
+        assert_eq!(resolved("5gg").count, Some(5));
+    }
+
+    #[test]
+    fn f_takes_char_arg() {
+        assert_eq!(push_all("f"), Step::Wait);
+        let search = CharSearch {
+            ch: 'x',
+            forward: true,
+            till: false,
+        };
+        assert_eq!(
+            resolved("fx").what,
+            Resolution::Motion(Motion::FindChar(search))
+        );
+        let till_back = CharSearch {
+            ch: ';',
+            forward: false,
+            till: true,
+        };
+        assert_eq!(
+            resolved("dT;").what,
+            Resolution::OperatorMotion(Operator::Delete, Motion::FindChar(till_back))
+        );
+    }
+
+    #[test]
+    fn register_prefix() {
+        let r = resolved("\"a2yy");
+        assert_eq!((r.register, r.count), (Some('a'), Some(2)));
+    }
+
+    #[test]
+    fn unknown_key_cancels_silently() {
+        assert_eq!(push_all("Q"), Step::Cancel);
+        assert_eq!(push_all("gQ"), Step::Cancel);
+        assert_eq!(push_all("dQ"), Step::Cancel);
+    }
+
+    #[test]
+    fn machine_resets_after_each_command() {
+        let maps = default_keymaps();
+        let mut pending = Pending::default();
+        for key in parse_keys("3dw").expect("ok") {
+            pending.push(key, &maps);
+        }
+        assert!(pending.is_idle());
+        let step = pending.push(parse_keys("w").expect("ok")[0], &maps);
+        assert!(matches!(step, Step::Run(Resolved { count: None, .. })));
+    }
+}

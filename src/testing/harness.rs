@@ -1,0 +1,107 @@
+//! The headless harness: the real `App` with a `TestBackend`.
+//!
+//! ```ignore
+//! let mut h = Harness::new("|hello world");
+//! h.keys("w");
+//! assert_eq!(h.markup(), "hello |world");
+//! ```
+//!
+//! `keys` sends each key as an event, then draws one frame, so `screen`
+//! always shows the state after the keys.
+
+use super::markup;
+use super::snapshot::assert_screen;
+use crate::app::App;
+use crate::config::Config;
+use crate::core::cursor::{Cursor, Cursors};
+use crate::editor::Editor;
+use crate::editor::mode::Mode;
+use crate::event::Event;
+use crate::input::notation::parse_keys;
+use crate::term::backend::TestBackend;
+
+/// A headless editor for tests.
+#[derive(Debug)]
+pub struct Harness {
+    /// The app under test.
+    pub app: App<TestBackend>,
+}
+
+impl Harness {
+    /// An 80 × 24 editor with the text and cursors of `markup` (see
+    /// `testing::markup`). The first `|` is the primary cursor.
+    pub fn new(markup: &str) -> Self {
+        Self::with_size(markup, 80, 24)
+    }
+
+    /// As `new`, with a screen of `w` × `h` cells.
+    ///
+    /// # Panics
+    ///
+    /// Never: the test backend does not fail.
+    pub fn with_size(markup: &str, w: u16, h: u16) -> Self {
+        let (text, positions) = markup::parse(markup);
+        let mut editor = Editor::with_text(Config::default(), &text);
+        editor.current_mut().0.cursors = cursors_at(&positions);
+        let mut app = App::new(editor, TestBackend::new(w, h));
+        app.render().expect("the test backend does not fail");
+        Self { app }
+    }
+
+    /// Send the keys in `notation`, then draw a frame.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `notation` is not valid key notation.
+    pub fn keys(&mut self, notation: &str) -> &mut Self {
+        for key in parse_keys(notation).expect("valid key notation") {
+            self.app.handle_event(Event::Key(key));
+        }
+        self.app.render().expect("the test backend does not fail");
+        self
+    }
+
+    /// The text of the focused document.
+    pub fn text(&self) -> String {
+        self.app.editor.current().1.text.to_string()
+    }
+
+    /// The text with a `|` at each cursor.
+    pub fn markup(&self) -> String {
+        let (view, doc) = self.app.editor.current();
+        let positions: Vec<usize> = view.cursors.iter().map(|c| c.pos).collect();
+        markup::render(&doc.text.to_string(), &positions)
+    }
+
+    /// The current mode.
+    pub fn mode(&self) -> Mode {
+        self.app.editor.mode
+    }
+
+    /// The text of the message line, if any.
+    pub fn message(&self) -> Option<String> {
+        self.app.editor.message.as_ref().map(|m| m.text.clone())
+    }
+
+    /// The last frame as text.
+    pub fn screen(&self) -> String {
+        self.app.backend().screen.to_text()
+    }
+
+    /// Compare the last frame with the snapshot `name`.
+    #[track_caller]
+    pub fn assert_screen(&self, name: &str) {
+        let backend = self.app.backend();
+        assert_screen(name, &backend.screen, backend.cursor);
+    }
+}
+
+/// Cursors at `positions`. The first position is the primary cursor.
+fn cursors_at(positions: &[usize]) -> Cursors {
+    let mut cursors = Cursors::single(positions.first().copied().unwrap_or(0));
+    for &pos in positions.iter().skip(1) {
+        cursors.push(Cursor::at(pos));
+    }
+    cursors.normalize();
+    cursors
+}

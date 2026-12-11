@@ -11,6 +11,7 @@ pub mod view;
 use std::collections::BTreeMap;
 
 use crate::config::Config;
+use crate::core::motion::CharSearch;
 use crate::core::rect::Rect;
 use document::{DocId, Document};
 use message::{CmdLine, Level, Message};
@@ -34,6 +35,8 @@ pub struct Editor {
     pub cmdline: CmdLine,
     /// The configuration.
     pub config: Config,
+    /// The last `f t F T` search, for `;` and `,`.
+    pub last_find: Option<CharSearch>,
     /// Set by `:q`. The event loop stops.
     pub should_quit: bool,
     last_id: u32,
@@ -50,6 +53,7 @@ impl Editor {
             message: None,
             cmdline: CmdLine::default(),
             config,
+            last_find: None,
             should_quit: false,
             last_id: 0,
         };

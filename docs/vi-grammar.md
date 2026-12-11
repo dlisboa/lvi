@@ -11,7 +11,7 @@ A vi command has this form:
 This page describes the parts in lvi:
 
 1. [Motions](#1-motions): where the cursor goes.
-2. Pending keys: how keys become a command. *(Task 1.8)*
+2. [Pending keys](#2-pending-keys): how keys become a command.
 3. Operators: how an operator uses a motion. *(Task 1.9)*
 
 ## 1. Motions
@@ -122,3 +122,100 @@ fails("|foo", B);
 
 `empty_and_eof_edge_cases` runs each motion on `""`, `"\n"` and `"\n\n"`, with and without a count,
 and checks that nothing panics.
+
+## 2. Pending keys
+
+Code: `src/input/pending.rs`, `src/input/keymap.rs`, `src/input/default_keys.rs`.
+
+A vi command can take several keys: `"a2d3w`. `Pending` receives one key at a time and returns a
+`Step`:
+
+| `Step` | Meaning |
+|---|---|
+| `Wait` | The keys so far are a prefix. Wait for the next key. |
+| `Run(Resolved)` | The keys form a complete command. |
+| `Cancel` | The keys form no command. They are dropped. |
+
+After `Run` or `Cancel`, `Pending` goes back to idle.
+
+### Keymaps
+
+Each mode has a `Keymap`: a trie of key sequences. A leaf holds an `Action`. A group holds the
+keys that can follow a prefix, and a label for which-key (Phase 2).
+
+```
+normal map
+├─ w ─── Motion(WordStart)        ├─ d ─── Operator(Delete)
+├─ 0 ─── Motion(LineStart)        ├─ f ─── AwaitChar(Find { forward: true, till: false })
+├─ <Esc> Command(collapse_cursors) └─ g    group "goto"
+                                           └─ g ─── Motion(FileStart)
+```
+
+| `Action` | Example | What `Pending` does |
+|---|---|---|
+| `Motion(m)` | `w` | Run it. After an operator, run the operator with it. |
+| `Operator(op)` | `d` | Store it and wait for a motion. Use the `operator_pending` map from now. |
+| `AwaitChar(target)` | `f` | Wait for one more key, a plain char. |
+| `Command(c)` | `<Esc>` | Run it. After an operator, cancel: vi has no `d` + `x`. |
+
+Normal mode and operator-pending mode share the motion bindings (`bind_motions`). Text objects
+(Phase 2) are bound only in the operator-pending and visual maps.
+
+### The state machine
+
+```mermaid
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Count: digit 1-9
+  Count --> Count: digit 0-9
+  Idle --> Register: "
+  Register --> Idle: char (stored)
+  Idle --> OperatorPending: operator
+  Count --> OperatorPending: operator
+  OperatorPending --> OpCount: digit 1-9
+  OpCount --> OpCount: digit 0-9
+  Idle --> AwaitChar: f t F T
+  OperatorPending --> AwaitChar: f t F T
+  AwaitChar --> Run: plain char
+  Idle --> Run: motion or command
+  Count --> Run: motion or command
+  OperatorPending --> Run: motion, or the same operator again (dd)
+  OpCount --> Run: motion
+  Run --> [*]
+```
+
+`Esc` cancels from every state but `Idle`. An unknown key cancels from every state.
+
+### Rules
+
+- **`0` is a digit or a motion.** At the start of a count, `0` is the motion `LineStart`. After a
+  digit, it is a digit: `10j`.
+- **Counts multiply.** The count before the operator and the count after it multiply: `2d3w` is
+  the same as `d6w`. With no count at all, `Resolved::count` is `None`, which `G` needs.
+- **Counts saturate** at `MAX_COUNT` (999 999). A larger typed count becomes 999 999. Then a
+  command that repeats its work cannot use too much memory.
+- **The same operator twice is linewise.** `dd`, `yy` and `cc` give `Resolution::OperatorLine`.
+  `Pending` checks this when the operator-pending map has no match: if the keys are the keys of the
+  pending operator, the result is linewise. This also works for two-key operators such as `gU`
+  (Phase 2).
+- **A register comes first.** `"a` is accepted only before a count and before an operator, as in vi.
+
+### Trace: `2d3w`
+
+| Key | State after the key | `Step` |
+|---|---|---|
+| `2` | `count = 2` | `Wait` |
+| `d` | `operator = Delete`, `op_keys = [d]` | `Wait` |
+| `3` | `op_count = 3` | `Wait` |
+| `w` | lookup in `operator_pending`: `Motion(WordStart)` | `Run(Resolved { count: Some(6), what: OperatorMotion(Delete, WordStart) })` |
+
+### Trace: `dd`
+
+| Key | State after the key | `Step` |
+|---|---|---|
+| `d` | `operator = Delete`, `op_keys = [d]` | `Wait` |
+| `d` | `operator_pending` has no `d`. The normal map gives `Operator(Delete)`, and `[d] == op_keys`. | `Run(… OperatorLine(Delete))` |
+
+`commands::execute` then runs the result: a motion moves the cursors
+(`commands::motions::move_cursors`), and an operator changes the text (Task 1.9). The walkthrough
+[movement-key.md](walkthroughs/movement-key.md) follows one key through all of it.

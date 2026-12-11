@@ -1,0 +1,118 @@
+//! Commands: the functions that keys run.
+//!
+//! A `Command` is a named function with a one-line doc. Key bindings
+//! point to commands (`&normal::collapse_cursors`), so a wrong name in
+//! `user_config.rs` is a compile error. The docs generator (Task 1.12)
+//! lists `ALL` with each doc.
+//!
+//! `execute` runs one `Resolved` command from `input::pending`:
+//!
+//! ```text
+//! Resolution::Command(c)            → (c.run)(&mut Context)
+//! Resolution::Motion(m)             → motions::move_cursors
+//! Resolution::OperatorMotion(op, m) → operators (Task 1.9)
+//! Resolution::OperatorLine(op)      → operators (Task 1.9)
+//! ```
+
+pub mod motions;
+pub mod normal;
+
+use crate::editor::Editor;
+use crate::input::pending::{Resolution, Resolved};
+
+/// The state that a command gets.
+#[derive(Debug)]
+pub struct Context<'a> {
+    /// The editor.
+    pub editor: &'a mut Editor,
+    /// The count, or `None` if the user typed none.
+    pub count: Option<usize>,
+    /// The register from `"r`, if any.
+    pub register: Option<char>,
+    /// The char argument, for commands such as `r{c}`.
+    pub char_arg: Option<char>,
+}
+
+impl Context<'_> {
+    /// The count, or `default` if the user typed none.
+    pub fn count_or(&self, default: usize) -> usize {
+        self.count.unwrap_or(default)
+    }
+}
+
+/// The signature of a command function.
+pub type CommandFn = fn(&mut Context);
+
+/// A named command. Declare one with `command!`.
+#[derive(Debug)]
+pub struct Command {
+    /// The name, as in the source code.
+    pub name: &'static str,
+    /// A one-line description, for which-key and the reference docs.
+    pub doc: &'static str,
+    /// The function.
+    pub run: CommandFn,
+}
+
+impl PartialEq for Command {
+    fn eq(&self, other: &Self) -> bool {
+        self.name == other.name
+    }
+}
+
+impl Eq for Command {}
+
+/// Declare a command:
+///
+/// ```ignore
+/// command!(collapse_cursors, "Keep only the primary cursor", |cx| { … });
+/// ```
+///
+/// This defines `pub static collapse_cursors: Command`. The name is lower
+/// case, so that key bindings read as `&normal::collapse_cursors`.
+#[macro_export]
+macro_rules! command {
+    ($name:ident, $doc:literal, |$cx:ident| $body:block) => {
+        #[doc = $doc]
+        #[allow(non_upper_case_globals)]
+        pub static $name: $crate::commands::Command = $crate::commands::Command {
+            name: stringify!($name),
+            doc: $doc,
+            run: {
+                fn run($cx: &mut $crate::commands::Context) $body
+                run
+            },
+        };
+    };
+}
+
+/// An operator: it acts on the text that a motion covers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Operator {
+    /// `d`
+    Delete,
+    /// `c`
+    Change,
+    /// `y`
+    Yank,
+}
+
+/// All commands, for the generated reference docs.
+pub static ALL: &[&Command] = &[&normal::collapse_cursors];
+
+/// Run a resolved command on the editor.
+pub fn execute(editor: &mut Editor, resolved: Resolved) {
+    match resolved.what {
+        Resolution::Command(command) => {
+            let mut cx = Context {
+                editor,
+                count: resolved.count,
+                register: resolved.register,
+                char_arg: resolved.char_arg,
+            };
+            (command.run)(&mut cx);
+        }
+        Resolution::Motion(motion) => motions::move_cursors(editor, motion, resolved.count),
+        Resolution::OperatorMotion(..) | Resolution::OperatorLine(_) => {}
+    }
+}

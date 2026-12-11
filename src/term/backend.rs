@@ -59,6 +59,13 @@ impl<W: Write> TerminalBackend<W> {
     }
 }
 
+impl TerminalBackend<Vec<u8>> {
+    /// All bytes written so far. For tests.
+    pub fn output(&self) -> &[u8] {
+        &self.out
+    }
+}
+
 impl<W: Write> Backend for TerminalBackend<W> {
     fn size(&self) -> (u16, u16) {
         self.size

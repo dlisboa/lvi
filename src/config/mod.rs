@@ -11,6 +11,8 @@ pub mod options;
 pub mod themes;
 pub mod user_config;
 
+use crate::input::default_keys::default_keymaps;
+use crate::input::keymap::Keymaps;
 use crate::ui::theme::Theme;
 use options::Options;
 
@@ -21,6 +23,8 @@ pub struct Config {
     pub options: Options,
     /// Colors for each part of the UI.
     pub theme: Theme,
+    /// Key bindings for each mode.
+    pub keys: Keymaps,
 }
 
 impl Default for Config {
@@ -28,6 +32,7 @@ impl Default for Config {
         Self {
             options: Options::default(),
             theme: themes::default_dark(),
+            keys: default_keymaps(),
         }
     }
 }
