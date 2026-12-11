@@ -75,6 +75,19 @@ pub fn line_end_char(text: &Rope, line: usize) -> usize {
     text.line_to_char(line) + line_len_no_eol(text, line)
 }
 
+/// Clamp `pos` for normal mode: the cursor is on a char, never on a line
+/// ending. On an empty line, the cursor is at the start of the line.
+///
+/// Motions can return the position of a line ending (see `core::motion`).
+/// Normal-mode commands call this function on the result.
+pub fn clamp_normal(text: &Rope, pos: usize) -> usize {
+    let pos = pos.min(text.len_chars());
+    let line = text.char_to_line(pos).min(last_line(text));
+    let start = text.line_to_char(line);
+    let len = line_len_no_eol(text, line);
+    pos.clamp(start, start + len.saturating_sub(1))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -110,6 +123,28 @@ mod tests {
         assert_eq!(Rope::from_str("a\rb").len_lines(), 1);
         assert_eq!(Rope::from_str("a\u{2028}b\u{85}c").len_lines(), 1);
         assert_eq!(line_len_no_eol(&Rope::from_str("a\rb\n"), 0), 3);
+    }
+
+    #[test]
+    fn clamp_normal_keeps_cursor_on_a_char() {
+        let text = Rope::from_str("abc\n\nx\n");
+        assert_eq!(clamp_normal(&text, 1), 1);
+        assert_eq!(
+            clamp_normal(&text, 3),
+            2,
+            "the newline of line 0 goes to its last char"
+        );
+        assert_eq!(
+            clamp_normal(&text, 4),
+            4,
+            "an empty line stays at its start"
+        );
+        assert_eq!(
+            clamp_normal(&text, 7),
+            5,
+            "the end of the text goes to the last char"
+        );
+        assert_eq!(clamp_normal(&Rope::from_str(""), 5), 0);
     }
 
     #[test]

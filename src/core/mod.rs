@@ -6,5 +6,6 @@ pub mod chars;
 pub mod cursor;
 pub mod history;
 pub mod line_ending;
+pub mod motion;
 pub mod position;
 pub mod width;
