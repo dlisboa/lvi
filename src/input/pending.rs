@@ -20,10 +20,14 @@
 //!   lines. For a two-key operator, its last key also works: `gUU`, `g~~`.
 //! - `<Esc>` cancels any pending keys. An unknown key cancels silently.
 //! - A command after an operator cancels: vi has no `d` + `x`.
+//! - Surround (`Pending::surround`): `s` after `y` changes the operator to
+//!   `Operator::Surround`, and the resolved command then waits for one
+//!   more char (`ysiw)`). `yss` is the surround operator on the line. `s`
+//!   after `d` waits for one char (`ds)`), after `c` for two (`cs)]`).
 
 use super::key::{KeyCode, KeyEvent};
 use super::keymap::{Action, CharTarget, Keymap, Keymaps, Lookup, Node};
-use crate::commands::{Command, Operator};
+use crate::commands::{Command, Operator, surround};
 use crate::core::motion::{CharSearch, Motion};
 use crate::core::textobject::TextObject;
 
@@ -49,8 +53,11 @@ pub struct Resolved {
     pub count: Option<usize>,
     /// The register from `"r`, if any.
     pub register: Option<char>,
-    /// The char argument of a `CharTarget::Command`, for example `r{c}`.
+    /// The char argument of a `CharTarget::Command`, for example `r{c}`,
+    /// or the delimiter of the surround operator.
     pub char_arg: Option<char>,
+    /// The second char of a `CharTarget::TwoChars` command.
+    pub char_arg2: Option<char>,
     /// What to run.
     pub what: Resolution,
 }
@@ -79,6 +86,18 @@ pub enum Resolution {
     },
 }
 
+impl Resolution {
+    /// The operator of an operator resolution.
+    pub fn operator(self) -> Option<Operator> {
+        match self {
+            Resolution::OperatorMotion(op, _)
+            | Resolution::OperatorLine(op)
+            | Resolution::OperatorObject(op, ..) => Some(op),
+            _ => None,
+        }
+    }
+}
+
 /// What the pending keys wait for, for the which-key popup.
 #[derive(Debug, Clone, Copy)]
 pub enum Waiting<'a> {
@@ -103,6 +122,8 @@ pub struct Pending {
     op_count: Option<usize>,
     keys: Vec<KeyEvent>,
     awaiting_char: Option<CharTarget>,
+    first_char: Option<char>,
+    held: Option<Resolution>,
 }
 
 impl Pending {
@@ -114,12 +135,16 @@ impl Pending {
             && self.operator.is_none()
             && self.keys.is_empty()
             && self.awaiting_char.is_none()
+            && self.held.is_none()
     }
 
     /// What the pending keys wait for, or `None` when idle.
     pub fn waiting<'a>(&self, maps: &'a Keymaps, visual: bool) -> Option<Waiting<'a>> {
         if self.awaiting_register {
             return Some(Waiting::Register);
+        }
+        if self.held.is_some() {
+            return Some(Waiting::Char);
         }
         if let Some(target) = self.awaiting_char {
             return Some(if matches!(target, CharTarget::Mark { .. }) {
@@ -158,6 +183,11 @@ impl Pending {
     fn step(&mut self, key: KeyEvent, maps: &Keymaps, visual: bool) -> Step {
         if key.code == KeyCode::Esc && !self.is_idle() {
             return Step::Cancel;
+        }
+        if let Some(what) = self.held.take() {
+            return key
+                .plain_char()
+                .map_or(Step::Cancel, |c| self.run(what, Some(c)));
         }
         if let Some(target) = self.awaiting_char.take() {
             return key
@@ -240,13 +270,34 @@ impl Pending {
                 self.awaiting_char = Some(target);
                 Step::Wait
             }
-            (Action::Command(_) | Action::Operator(_), Some(_)) => Step::Cancel,
+            (Action::Surround, Some(op)) => self.surround(op),
+            (Action::Command(_) | Action::Operator(_), Some(_)) | (Action::Surround, None) => {
+                Step::Cancel
+            }
         }
+    }
+
+    /// `s` after the operator `op`: see the module doc.
+    fn surround(&mut self, op: Operator) -> Step {
+        self.keys.clear();
+        let target = match op {
+            Operator::Yank => {
+                self.operator = Some(Operator::Surround);
+                return Step::Wait;
+            }
+            Operator::Surround => return self.run(Resolution::OperatorLine(op), None),
+            Operator::Delete => CharTarget::Command(&surround::delete_surround),
+            Operator::Change => CharTarget::TwoChars(&surround::change_surround),
+            _ => return Step::Cancel,
+        };
+        self.operator = None;
+        self.awaiting_char = Some(target);
+        Step::Wait
     }
 
     /// With an operator pending, the keys of the same operator again mean
     /// "this operator on whole lines" (`dd`, `yy`, `cc`).
-    fn same_operator_again(&self, normal: &Keymap) -> Step {
+    fn same_operator_again(&mut self, normal: &Keymap) -> Step {
         let Some(op) = self.operator else {
             return Step::Cancel;
         };
@@ -262,7 +313,7 @@ impl Pending {
         }
     }
 
-    fn resolve_char(&self, target: CharTarget, c: char) -> Step {
+    fn resolve_char(&mut self, target: CharTarget, c: char) -> Step {
         let motion = match target {
             CharTarget::Find { forward, till } => Motion::FindChar(CharSearch {
                 ch: c,
@@ -274,6 +325,15 @@ impl Pending {
                 return self.run(Resolution::Command(cmd), Some(c));
             }
             CharTarget::Command(_) => return Step::Cancel,
+            CharTarget::TwoChars(_) if self.operator.is_some() => return Step::Cancel,
+            CharTarget::TwoChars(cmd) => {
+                let Some(first) = self.first_char else {
+                    self.first_char = Some(c);
+                    self.awaiting_char = Some(target);
+                    return Step::Wait;
+                };
+                return self.run_with(Resolution::Command(cmd), Some(first), Some(c));
+            }
         };
         let what = match self.operator {
             Some(op) => Resolution::OperatorMotion(op, motion),
@@ -282,11 +342,21 @@ impl Pending {
         self.run(what, None)
     }
 
-    fn run(&self, what: Resolution, char_arg: Option<char>) -> Step {
+    /// Resolve `what`. A surround operator without its char waits for it.
+    fn run(&mut self, what: Resolution, char_arg: Option<char>) -> Step {
+        if char_arg.is_none() && what.operator() == Some(Operator::Surround) {
+            self.held = Some(what);
+            return Step::Wait;
+        }
+        self.run_with(what, char_arg, None)
+    }
+
+    fn run_with(&self, what: Resolution, char_arg: Option<char>, char_arg2: Option<char>) -> Step {
         Step::Run(Resolved {
             count: self.total_count(),
             register: self.register,
             char_arg,
+            char_arg2,
             what,
         })
     }
@@ -431,5 +501,21 @@ mod tests {
         assert!(pending.is_idle());
         let step = pending.push(parse_keys("w").expect("ok")[0], &maps, false);
         assert!(matches!(step, Step::Run(Resolved { count: None, .. })));
+    }
+
+    #[test]
+    fn surround_keys() {
+        assert_eq!(push_all("ysiw"), Step::Wait);
+        let r = resolved("ysiw)");
+        assert_eq!(r.char_arg, Some(')'));
+        assert_eq!(r.what.operator(), Some(Operator::Surround));
+        assert_eq!(
+            resolved("yss\"").what,
+            Resolution::OperatorLine(Operator::Surround)
+        );
+        let r = resolved("cs)]");
+        assert_eq!((r.char_arg, r.char_arg2), (Some(')'), Some(']')));
+        assert_eq!(resolved("ds'").char_arg, Some('\''));
+        assert_eq!(push_all("ys<Esc>"), Step::Cancel);
     }
 }

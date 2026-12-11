@@ -33,6 +33,9 @@ pub enum CharTarget {
     },
     /// A command that gets the char in `Context::char_arg`, for example `r`.
     Command(&'static Command),
+    /// A command that gets two chars: `char_arg` and `char_arg2`
+    /// (`cs{old}{new}`).
+    TwoChars(&'static Command),
     /// `'` or `` ` ``: the char names a mark (`Motion::Mark`).
     Mark {
         /// True for `` ` ``: the exact position.
@@ -65,13 +68,17 @@ pub enum Action {
         /// True for `/`.
         forward: bool,
     },
+    /// `s` after an operator: `ys` starts the surround operator, `ds`
+    /// and `cs` wait for the delimiter chars (see `Pending::surround`).
+    Surround,
 }
 
 impl Action {
     /// A one-line description, for which-key and the reference docs.
     pub fn doc(&self) -> &'static str {
         match self {
-            Action::Command(c) | Action::AwaitChar(CharTarget::Command(c)) => c.doc,
+            Action::Command(c)
+            | Action::AwaitChar(CharTarget::Command(c) | CharTarget::TwoChars(c)) => c.doc,
             Action::Motion(m) => m.doc(),
             Action::Operator(Operator::Delete) => "Delete (operator)",
             Action::Operator(Operator::Change) => "Change (operator)",
@@ -83,6 +90,8 @@ impl Action {
             Action::Operator(Operator::Dedent) => "Dedent (operator)",
             Action::Operator(Operator::Reindent) => "Reindent (operator)",
             Action::Operator(Operator::Filter) => "Filter lines through a shell command (operator)",
+            Action::Operator(Operator::Surround) => "Surround (operator)",
+            Action::Surround => "Surround: ys{motion}{c}, yss{c}, ds{c}, cs{old}{new}",
             Action::AwaitChar(CharTarget::Mark { exact: false }) => "Line of mark (')",
             Action::AwaitChar(CharTarget::Mark { exact: true }) => "Position of mark (`)",
             Action::AwaitChar(CharTarget::Find {

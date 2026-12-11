@@ -80,6 +80,15 @@ pub struct ConfirmState {
     pub accepted: Vec<bool>,
 }
 
+/// A surround that waits for the tag name from the prompt.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SurroundRequest {
+    /// Add the tags around each range.
+    Add(Vec<(usize, usize)>),
+    /// Replace each pair of delimiters with the tags.
+    Replace(Vec<crate::core::surround::Delimiters>),
+}
+
 /// Work that an ex command asks the app to do, because it needs to send
 /// keys or run more ex commands (`:normal`, `:g`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -179,6 +188,11 @@ pub struct Editor {
     pub registers: Registers,
     /// The register of the command that runs now (`"a` before it).
     pub register: Option<char>,
+    /// The char argument of the command that runs now, for example the
+    /// delimiter of `ysiw)`.
+    pub op_char: Option<char>,
+    /// A surround that waits for the tag prompt (`ysiwt`, `cs"t`).
+    pub surround_request: Option<SurroundRequest>,
     /// The macro being recorded: the register, and the keys in notation.
     pub recording: Option<(char, String)>,
     /// Set when a motion or an operator fails. A macro stops then.
@@ -225,6 +239,8 @@ impl Editor {
             shell_interactive: false,
             registers: Registers::default(),
             register: None,
+            op_char: None,
+            surround_request: None,
             recording: None,
             failed: false,
             last_find: None,

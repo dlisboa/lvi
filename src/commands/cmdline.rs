@@ -11,6 +11,9 @@
 //! | `<CR>` | submit (and add to the history) |
 //! | `<Esc>` | cancel |
 //!
+//! The prefix `<` is the tag prompt of surround (`ysiwt`); it has no
+//! history.
+//!
 //! `:` and the searches have separate histories of up to `HISTORY_LEN`
 //! entries. Completion knows command names and aliases, file paths after
 //! the file commands, buffer names after `:b`, and option names after
@@ -102,7 +105,7 @@ fn edit(line: &mut CmdLine, key: KeyEvent) -> Outcome {
 /// `<CR>`: add the line to its history and submit it.
 fn submit(editor: &mut Editor) -> Outcome {
     let (prefix, text) = (editor.cmdline.prefix, editor.cmdline.text.clone());
-    if !text.is_empty() {
+    if !text.is_empty() && prefix != '<' {
         let history = history_mut(editor, prefix);
         history.retain(|entry| *entry != text);
         history.push(text.clone());

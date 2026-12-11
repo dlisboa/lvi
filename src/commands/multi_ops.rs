@@ -26,6 +26,9 @@ use crate::editor::register::{Yank, YankKind};
 /// Run `op` on each range. The flag marks the range of the primary cursor.
 pub fn run_ranges(editor: &mut Editor, op: Operator, ranges: Vec<(OpRange, bool)>) {
     let ranges = without_overlaps(ranges);
+    if op == Operator::Surround {
+        return super::surround::add(editor, &ranges);
+    }
     if let [(range, _)] = ranges.as_slice() {
         return run_operator(editor, op, *range);
     }
@@ -48,7 +51,11 @@ pub fn run_ranges(editor: &mut Editor, op: Operator, ranges: Vec<(OpRange, bool)
         Operator::Delete => delete(editor, &ranges),
         Operator::Change => change(editor, &ranges),
         Operator::Lower | Operator::Upper | Operator::ToggleCase => case(editor, op, &ranges),
-        Operator::Indent | Operator::Dedent | Operator::Reindent | Operator::Filter => {
+        Operator::Indent
+        | Operator::Dedent
+        | Operator::Reindent
+        | Operator::Filter
+        | Operator::Surround => {
             indent(editor, op, &ranges);
         }
     }
@@ -89,7 +96,7 @@ fn store(editor: &mut Editor, op: Operator, ranges: &[(OpRange, bool)]) {
 }
 
 /// Apply `edits` as one changeset. Return it.
-fn apply(editor: &mut Editor, edits: Vec<Edit>) -> ChangeSet {
+pub(super) fn apply(editor: &mut Editor, edits: Vec<Edit>) -> ChangeSet {
     let (view, doc) = editor.current_mut();
     let cs = ChangeSet::from_edits(doc.text.len_chars(), edits);
     doc.apply(cs.clone(), &mut view.cursors);
@@ -98,7 +105,7 @@ fn apply(editor: &mut Editor, edits: Vec<Edit>) -> ChangeSet {
 
 /// One cursor at each position; the flag marks the primary cursor. Each
 /// position is clamped for normal mode unless `insert` is set.
-fn set_cursors(editor: &mut Editor, positions: &[(usize, bool)], insert: bool) {
+pub(super) fn set_cursors(editor: &mut Editor, positions: &[(usize, bool)], insert: bool) {
     let (view, doc) = editor.current_mut();
     let len = doc.text.len_chars();
     let fix = |pos: usize| {

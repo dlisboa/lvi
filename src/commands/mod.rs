@@ -27,6 +27,7 @@ pub mod operators;
 pub mod replace;
 pub mod scroll;
 pub mod search;
+pub mod surround;
 pub mod visual;
 pub mod windows;
 
@@ -48,6 +49,8 @@ pub struct Context<'a> {
     pub register: Option<char>,
     /// The char argument, for commands such as `r{c}`.
     pub char_arg: Option<char>,
+    /// The second char argument, for `cs{old}{new}`.
+    pub char_arg2: Option<char>,
 }
 
 impl Context<'_> {
@@ -127,6 +130,9 @@ pub enum Operator {
     /// `!`: open the command line with the lines as the range, for a
     /// filter command.
     Filter,
+    /// `ys`: add delimiters around the range. The char comes after the
+    /// motion (`Editor::op_char`).
+    Surround,
 }
 
 /// All commands, for the generated reference docs.
@@ -137,6 +143,9 @@ pub static ALL: &[&Command] = &[
     &normal::play_macro,
     &normal::repeat_substitute,
     &normal::alternate_buffer,
+    &surround::delete_surround,
+    &surround::change_surround,
+    &surround::visual_surround,
     &multicursor::select_word_or_next,
     &multicursor::skip_match,
     &multicursor::remove_last_selection,
@@ -248,9 +257,11 @@ pub static ALL: &[&Command] = &[
 /// the command's register and clears `Editor::failed` first.
 pub fn execute(editor: &mut Editor, resolved: Resolved) {
     editor.register = resolved.register;
+    editor.op_char = resolved.char_arg;
     editor.failed = false;
     run_resolved(editor, resolved);
     editor.register = None;
+    editor.op_char = None;
 }
 
 fn run_resolved(editor: &mut Editor, resolved: Resolved) {
@@ -261,6 +272,7 @@ fn run_resolved(editor: &mut Editor, resolved: Resolved) {
                 count: resolved.count,
                 register: resolved.register,
                 char_arg: resolved.char_arg,
+                char_arg2: resolved.char_arg2,
             };
             (command.run)(&mut cx);
         }

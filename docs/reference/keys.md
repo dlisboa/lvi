@@ -238,6 +238,7 @@
 | `k` | Up a line |
 | `l` | Right |
 | `n` | Next search match |
+| `s` | Surround: ys{motion}{c}, yss{c}, ds{c}, cs{old}{new} |
 | `t` | Till char forward (t) |
 | `w` | Next word start |
 | `{` | Previous paragraph |

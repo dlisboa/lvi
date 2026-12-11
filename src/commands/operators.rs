@@ -290,6 +290,7 @@ pub fn run_operator(editor: &mut Editor, op: Operator, range: OpRange) {
         Operator::Lower | Operator::Upper | Operator::ToggleCase => case_range(editor, op, range),
         Operator::Indent | Operator::Dedent | Operator::Reindent => indent_range(editor, op, range),
         Operator::Filter => filter_prompt(editor, range),
+        Operator::Surround => super::surround::add(editor, &[(range, true)]),
     }
 }
 

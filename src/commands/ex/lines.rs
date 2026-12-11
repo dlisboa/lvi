@@ -266,6 +266,7 @@ fn join(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
         count: Some(count),
         register: None,
         char_arg: None,
+        char_arg2: None,
     };
     (crate::commands::edit::join_lines.run)(&mut cx);
     Ok(())

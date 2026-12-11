@@ -132,6 +132,7 @@ command!(visual_join, "Join the selected lines", |cx| {
         count: Some((last - first + 1).max(2)),
         register: None,
         char_arg: None,
+        char_arg2: None,
     };
     (super::edit::join_lines.run)(&mut cx2);
 });
@@ -243,7 +244,7 @@ fn operator(editor: &mut Editor, op: Operator) {
 }
 
 /// The range of each cursor's selection, with a flag for the primary one.
-fn selection_ranges(editor: &Editor) -> Vec<(OpRange, bool)> {
+pub(super) fn selection_ranges(editor: &Editor) -> Vec<(OpRange, bool)> {
     let kind = match editor.mode {
         Mode::Visual(kind) => kind,
         _ => VisualKind::Char,
@@ -319,7 +320,8 @@ fn block_operator(editor: &mut Editor, op: Operator, spans: &[Span]) {
         | Operator::Indent
         | Operator::Dedent
         | Operator::Reindent
-        | Operator::Filter => {}
+        | Operator::Filter
+        | Operator::Surround => {}
         Operator::Delete | Operator::Change => edit_spans(editor, spans, |_| None),
         Operator::Lower | Operator::Upper | Operator::ToggleCase => {
             edit_spans(editor, spans, |old| {

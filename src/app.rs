@@ -20,7 +20,7 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
 use crate::clock::Clock;
-use crate::commands::{self, Operator, cmdline, insert, replace, search, visual};
+use crate::commands::{self, Operator, cmdline, insert, replace, search, surround, visual};
 use crate::core::cursor::Cursors;
 use crate::core::rect::Rect;
 use crate::editor::Editor;
@@ -251,6 +251,7 @@ impl<B: Backend> App<B> {
                     count: None,
                     register: None,
                     char_arg: None,
+                    char_arg2: None,
                     what,
                 },
             );
@@ -272,6 +273,7 @@ impl<B: Backend> App<B> {
             }
             cmdline::Outcome::Cancel => {
                 self.editor.mode = Mode::Normal;
+                self.editor.surround_request = None;
                 self.search_wait = (None, None);
                 self.restore_search_origin();
             }
@@ -283,6 +285,7 @@ impl<B: Backend> App<B> {
                     '/' | '?' => {
                         search::submit(&mut self.editor, &text, prefix == '/', operator, count);
                     }
+                    '<' => surround::submit_tag(&mut self.editor, &text),
                     _ => {
                         self.editor.registers.last_cmdline.clone_from(&text);
                         self.run_ex(&text);

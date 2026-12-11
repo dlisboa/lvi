@@ -13,6 +13,7 @@ task that removes it.
 | A count on an insert command (`3ihi<Esc>`) repeats only the typed text, not arrow keys in the session. `.` repeats the full session. | open |
 | `.` does not repeat a visual-mode command or a `/` search after an operator. | open |
 | In a buffer without a final line break, deleting all text of the last line removes that line (`a⏎b` → `x` on `b` → `a⏎`). | open |
+| `.` does not repeat a surround with a tag (`ysiwt`, `cs"t`): the change happens after the prompt, not in the repeated command. | open |
 | `<Up>` and `<Down>` in insert mode cannot put the cursor after the last char of a longer line. | open |
 | A message stays on the last row until another message or `<Esc>` replaces it. | Phase 3 (message timeout) |
 | No soft wrap: long lines scroll sideways. | Task 3.5 |
