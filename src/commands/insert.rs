@@ -1,0 +1,373 @@
+//! Insert mode: the commands that enter it, and the keys inside it.
+//!
+//! An insert session starts with `i a I A o O` (or `c`) and ends with
+//! `<Esc>`. `begin_insert` opens a history step. Each typed key applies a
+//! changeset that joins that step, so one `u` reverts the whole session.
+//! `finish_insert` runs on `<Esc>`: it repeats the typed text for a count
+//! (`3ihi<Esc>`), then `Editor::exit_insert` closes the step.
+//!
+//! Each edit is built with `ChangeSet::from_edits` from all cursors, so the
+//! same code types at several cursors (Phase 2C).
+
+use super::{Context, first_non_blank_at};
+use crate::command;
+use crate::core::changeset::{ChangeSet, Edit};
+use crate::core::chars::{CharClass, char_class};
+use crate::core::cursor::{Cursor, Cursors};
+use crate::core::motion::{Motion, MotionCtx, apply_motion};
+use crate::core::position::{last_line, line_end_char, line_len_no_eol};
+use crate::core::width::display_col;
+use crate::editor::mode::Mode;
+use crate::editor::{Editor, InsertSession};
+
+command!(insert_before, "Insert before the cursor (i)", |cx| {
+    begin_insert(cx.editor, cx.count_or(1), String::new());
+});
+
+command!(insert_after, "Insert after the cursor (a)", |cx| {
+    move_primary(cx.editor, |text, pos| {
+        let line = text.char_to_line(pos);
+        (pos + usize::from(line_len_no_eol(text, line) > 0)).min(line_end_char(text, line))
+    });
+    begin_insert(cx.editor, cx.count_or(1), String::new());
+});
+
+command!(
+    insert_line_start,
+    "Insert before the first non-blank char of the line (I)",
+    |cx| {
+        move_primary(cx.editor, first_non_blank_at);
+        begin_insert(cx.editor, cx.count_or(1), String::new());
+    }
+);
+
+command!(insert_line_end, "Insert at the end of the line (A)", |cx| {
+    move_primary(cx.editor, |text, pos| {
+        line_end_char(text, text.char_to_line(pos))
+    });
+    begin_insert(cx.editor, cx.count_or(1), String::new());
+});
+
+command!(
+    open_below,
+    "Open a new line below, with the same indent, and insert (o)",
+    |cx| {
+        open_line(cx, true);
+    }
+);
+
+command!(
+    open_above,
+    "Open a new line above, with the same indent, and insert (O)",
+    |cx| {
+        open_line(cx, false);
+    }
+);
+
+command!(
+    insert_newline,
+    "Insert a line break and keep the indent",
+    |cx| {
+        edit_each(cx.editor, |text, pos| {
+            let indent = indent_before(text, pos);
+            Some(Edit {
+                start: pos,
+                end: pos,
+                text: Some(format!("\n{indent}")),
+            })
+        });
+    }
+);
+
+command!(
+    delete_backward,
+    "Delete the char before the cursor; at column 0, join the lines",
+    |cx| {
+        edit_each(cx.editor, |_, pos| {
+            (pos > 0).then(|| Edit {
+                start: pos - 1,
+                end: pos,
+                text: None,
+            })
+        });
+        if let Some(session) = cx.editor.insert.as_mut() {
+            session.typed.pop();
+        }
+    }
+);
+
+command!(delete_forward, "Delete the char under the cursor", |cx| {
+    edit_each(cx.editor, |text, pos| {
+        (pos < text.len_chars()).then(|| Edit {
+            start: pos,
+            end: pos + 1,
+            text: None,
+        })
+    });
+});
+
+command!(
+    insert_tab,
+    "Insert spaces to the next tab stop, or a tab",
+    |cx| {
+        let options = cx.editor.config.options.clone();
+        edit_each(cx.editor, |text, pos| {
+            let line = text.char_to_line(pos);
+            let col = display_col(text, line, pos - text.line_to_char(line), options.tab_width);
+            let width = options.tab_width.max(1);
+            let s = if options.expand_tab {
+                " ".repeat(width - col % width)
+            } else {
+                "\t".to_string()
+            };
+            Some(Edit {
+                start: pos,
+                end: pos,
+                text: Some(s),
+            })
+        });
+    }
+);
+
+command!(
+    delete_word_backward,
+    "Delete the word before the cursor",
+    |cx| {
+        edit_each(cx.editor, |text, pos| {
+            let start = word_start_before(text, pos);
+            (start < pos).then_some(Edit {
+                start,
+                end: pos,
+                text: None,
+            })
+        });
+    }
+);
+
+command!(
+    delete_to_line_start,
+    "Delete from the start of the line to the cursor",
+    |cx| {
+        edit_each(cx.editor, |text, pos| {
+            let start = text.line_to_char(text.char_to_line(pos));
+            (start < pos).then_some(Edit {
+                start,
+                end: pos,
+                text: None,
+            })
+        });
+    }
+);
+
+command!(move_left, "Move left in insert mode", |cx| {
+    move_each(cx.editor, |text, pos| {
+        pos.saturating_sub(1)
+            .max(text.line_to_char(text.char_to_line(pos)))
+    });
+});
+
+command!(
+    move_right,
+    "Move right in insert mode, up to the end of the line",
+    |cx| {
+        move_each(cx.editor, |text, pos| {
+            (pos + 1).min(line_end_char(text, text.char_to_line(pos)))
+        });
+    }
+);
+
+command!(move_up, "Move up in insert mode", |cx| {
+    move_vertical(cx.editor, Motion::Up);
+});
+
+command!(move_down, "Move down in insert mode", |cx| {
+    move_vertical(cx.editor, Motion::Down);
+});
+
+command!(
+    move_line_start,
+    "Move to the start of the line in insert mode",
+    |cx| {
+        move_each(cx.editor, |text, pos| {
+            text.line_to_char(text.char_to_line(pos))
+        });
+    }
+);
+
+command!(
+    move_line_end,
+    "Move to the end of the line in insert mode",
+    |cx| {
+        move_each(cx.editor, |text, pos| {
+            line_end_char(text, text.char_to_line(pos))
+        });
+    }
+);
+
+/// Enter insert mode: open a history step and start a session.
+pub fn begin_insert(editor: &mut Editor, count: usize, repeat_prefix: String) {
+    let (view, doc) = editor.current_mut();
+    doc.history.begin_step(&view.cursors);
+    editor.mode = Mode::Insert;
+    editor.insert = Some(InsertSession {
+        count,
+        repeat_prefix,
+        typed: String::new(),
+    });
+}
+
+/// Type `s` at each cursor. Each cursor ends after the text.
+pub fn insert_text(editor: &mut Editor, s: &str) {
+    edit_each(editor, |_, pos| {
+        Some(Edit {
+            start: pos,
+            end: pos,
+            text: Some(s.to_string()),
+        })
+    });
+}
+
+/// On `<Esc>`: insert the typed text `count - 1` more times. The caller
+/// then runs `Editor::exit_insert`.
+pub fn finish_insert(editor: &mut Editor) {
+    let Some(session) = editor.insert.take() else {
+        return;
+    };
+    if session.count > 1 && !session.typed.is_empty() {
+        let once = format!("{}{}", session.repeat_prefix, session.typed);
+        insert_text(editor, &once.repeat(session.count - 1));
+        editor.insert = None;
+    }
+}
+
+/// A paste: in insert mode, type the text; in normal mode, insert it
+/// before the cursor as one change, and put the cursor on its last char.
+pub fn paste_text(editor: &mut Editor, s: &str) {
+    if s.is_empty() {
+        return;
+    }
+    if editor.mode == Mode::Insert {
+        insert_text(editor, s);
+        return;
+    }
+    let (view, doc) = editor.current_mut();
+    let pos = view.cursors.primary().pos.min(doc.text.len_chars());
+    doc.apply(
+        ChangeSet::insert(doc.text.len_chars(), pos, s),
+        &mut view.cursors,
+    );
+    let end = pos + s.chars().count() - 1;
+    *view.cursors.primary_mut() = Cursor::at(crate::core::position::clamp_normal(&doc.text, end));
+}
+
+/// `o` and `O`: insert a line break and the indent of the cursor line,
+/// then enter insert mode on the new line.
+fn open_line(cx: &mut Context, below: bool) {
+    let (view, doc) = cx.editor.current_mut();
+    let text = &doc.text;
+    let line = text
+        .char_to_line(view.cursors.primary().pos.min(text.len_chars()))
+        .min(last_line(text));
+    let indent = indent_before(text, line_end_char(text, line));
+    doc.history.begin_step(&view.cursors);
+    let (at, insert, cursor) = if below {
+        let at = line_end_char(text, line);
+        (at, format!("\n{indent}"), at + 1 + indent.chars().count())
+    } else {
+        let at = text.line_to_char(line);
+        (at, format!("{indent}\n"), at + indent.chars().count())
+    };
+    doc.apply(
+        ChangeSet::insert(text.len_chars(), at, &insert),
+        &mut view.cursors,
+    );
+    *view.cursors.primary_mut() = Cursor::at(cursor);
+    begin_insert(cx.editor, cx.count.unwrap_or(1), format!("\n{indent}"));
+}
+
+/// The leading blanks of the line of `pos`, but not past `pos`.
+fn indent_before(text: &ropey::Rope, pos: usize) -> String {
+    let start = text.line_to_char(text.char_to_line(pos));
+    text.slice(start..pos)
+        .chars()
+        .take_while(|&c| c == ' ' || c == '\t')
+        .collect()
+}
+
+/// The start of the word before `pos` for `<C-w>`: skip blanks, then one
+/// run of chars of the same class. At column 0, the line break before.
+fn word_start_before(text: &ropey::Rope, pos: usize) -> usize {
+    let line_start = text.line_to_char(text.char_to_line(pos));
+    if pos == line_start {
+        return pos.saturating_sub(1);
+    }
+    let mut p = pos;
+    while p > line_start && matches!(char_class(text.char(p - 1), false), CharClass::Space) {
+        p -= 1;
+    }
+    if p > line_start {
+        let class = char_class(text.char(p - 1), false);
+        while p > line_start && char_class(text.char(p - 1), false) == class {
+            p -= 1;
+        }
+    }
+    p
+}
+
+/// Build one edit at each cursor with `edit`, and apply them as one
+/// changeset. Overlapping edits are dropped. The inserted text of the
+/// primary cursor is added to the insert session.
+fn edit_each(editor: &mut Editor, edit: impl Fn(&ropey::Rope, usize) -> Option<Edit>) {
+    let (view, doc) = editor.current_mut();
+    let mut edits: Vec<Edit> = view
+        .cursors
+        .iter()
+        .filter_map(|c| edit(&doc.text, c.pos.min(doc.text.len_chars())))
+        .collect();
+    edits.sort_by_key(|e| e.start);
+    edits.dedup_by(|later, earlier| later.start < earlier.end);
+    let typed = edit(&doc.text, view.cursors.primary().pos).and_then(|e| e.text);
+    if edits.is_empty() {
+        return;
+    }
+    doc.apply(
+        ChangeSet::from_edits(doc.text.len_chars(), edits),
+        &mut view.cursors,
+    );
+    if let (Some(session), Some(typed)) = (editor.insert.as_mut(), typed) {
+        session.typed.push_str(&typed);
+    }
+}
+
+/// Move each cursor with `to`.
+fn move_each(editor: &mut Editor, to: impl Fn(&ropey::Rope, usize) -> usize) {
+    let (view, doc) = editor.current_mut();
+    for cursor in view.cursors.iter_mut() {
+        cursor.pos = to(&doc.text, cursor.pos.min(doc.text.len_chars()));
+        cursor.want_col = None;
+    }
+    view.cursors.normalize();
+}
+
+/// Move the primary cursor with `to`, before insert mode starts.
+fn move_primary(editor: &mut Editor, to: impl Fn(&ropey::Rope, usize) -> usize) {
+    let (view, doc) = editor.current_mut();
+    let pos = view.cursors.primary().pos.min(doc.text.len_chars());
+    view.cursors = Cursors::single(to(&doc.text, pos));
+}
+
+/// `<Up>` and `<Down>` in insert mode.
+fn move_vertical(editor: &mut Editor, motion: Motion) {
+    let ctx = MotionCtx {
+        tab_width: editor.config.options.tab_width,
+        ..MotionCtx::default()
+    };
+    let (view, doc) = editor.current_mut();
+    for cursor in view.cursors.iter_mut() {
+        if let Some(result) = apply_motion(&doc.text, cursor, motion, None, &ctx) {
+            cursor.pos = result.pos;
+            cursor.want_col = result.want_col;
+        }
+    }
+    view.cursors.normalize();
+}

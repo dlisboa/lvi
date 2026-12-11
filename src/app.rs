@@ -14,13 +14,14 @@
 use std::io;
 use std::sync::mpsc::Receiver;
 
-use crate::commands;
+use crate::commands::{self, Operator, cmdline, insert, search};
 use crate::core::rect::Rect;
 use crate::editor::Editor;
 use crate::editor::mode::Mode;
 use crate::event::Event;
 use crate::input::key::{KeyCode, KeyEvent};
-use crate::input::pending::{Pending, Step};
+use crate::input::keymap::{Action, Lookup};
+use crate::input::pending::{Pending, Resolution, Resolved, Step};
 use crate::term::backend::Backend;
 use crate::ui::render::render;
 use crate::ui::surface::Surface;
@@ -33,6 +34,9 @@ pub struct App<B: Backend> {
     backend: B,
     pending: Pending,
     prev: Surface,
+    /// The operator and count that wait for a search typed in the command
+    /// line (`d/foo<CR>`, `3/foo<CR>`).
+    search_wait: (Option<Operator>, Option<usize>),
 }
 
 impl<B: Backend> App<B> {
@@ -43,6 +47,7 @@ impl<B: Backend> App<B> {
             backend,
             pending: Pending::default(),
             prev: Surface::new(Rect::default()),
+            search_wait: (None, None),
         }
     }
 
@@ -57,13 +62,12 @@ impl<B: Backend> App<B> {
     }
 
     /// Handle one event.
-    #[expect(
-        clippy::needless_pass_by_value,
-        reason = "Task 1.10 takes the text of Event::Paste"
-    )]
     pub fn handle_event(&mut self, event: Event) {
         match event {
             Event::Key(key) => self.handle_key(key),
+            Event::Paste(text) if self.editor.mode != Mode::Command => {
+                insert::paste_text(&mut self.editor, &text);
+            }
             Event::Paste(_) | Event::Resize | Event::Focus(_) => {}
         }
     }
@@ -71,16 +75,69 @@ impl<B: Backend> App<B> {
     fn handle_key(&mut self, key: KeyEvent) {
         match self.editor.mode {
             Mode::Normal => self.normal_key(key),
-            Mode::Insert if key.code == KeyCode::Esc => self.editor.exit_insert(),
-            Mode::Command if key.code == KeyCode::Esc => self.editor.mode = Mode::Normal,
-            Mode::Insert | Mode::Command => {}
+            Mode::Insert => self.insert_key(key),
+            Mode::Command => self.command_key(key),
         }
     }
 
     /// A key in normal mode goes through the pending-key machine.
     fn normal_key(&mut self, key: KeyEvent) {
-        if let Step::Run(resolved) = self.pending.push(key, &self.editor.config.keys) {
+        let Step::Run(resolved) = self.pending.push(key, &self.editor.config.keys) else {
+            return;
+        };
+        if let Resolution::Search { forward, operator } = resolved.what {
+            self.search_wait = (operator, resolved.count);
+            cmdline::open(&mut self.editor, if forward { '/' } else { '?' });
+        } else {
             commands::execute(&mut self.editor, resolved);
+        }
+    }
+
+    /// A key in insert mode: a bound command, `<Esc>`, or a char to type.
+    fn insert_key(&mut self, key: KeyEvent) {
+        if key.code == KeyCode::Esc {
+            insert::finish_insert(&mut self.editor);
+            self.editor.exit_insert();
+            return;
+        }
+        if let Lookup::Found(Action::Command(command)) =
+            self.editor.config.keys.insert.lookup(&[key])
+        {
+            let what = Resolution::Command(command);
+            commands::execute(
+                &mut self.editor,
+                Resolved {
+                    count: None,
+                    register: None,
+                    char_arg: None,
+                    what,
+                },
+            );
+        } else if let Some(c) = key.plain_char() {
+            insert::insert_text(&mut self.editor, &c.to_string());
+        }
+    }
+
+    /// A key in command-line mode edits the line, or runs it on `<CR>`.
+    fn command_key(&mut self, key: KeyEvent) {
+        match cmdline::handle_key(&mut self.editor, key) {
+            cmdline::Outcome::Continue => {}
+            cmdline::Outcome::Cancel => {
+                self.editor.mode = Mode::Normal;
+                self.search_wait = (None, None);
+            }
+            cmdline::Outcome::Submit(prefix, text) => {
+                self.editor.mode = Mode::Normal;
+                let (operator, count) = std::mem::take(&mut self.search_wait);
+                match prefix {
+                    '/' | '?' => {
+                        search::submit(&mut self.editor, &text, prefix == '/', operator, count);
+                    }
+                    _ => self
+                        .editor
+                        .set_error(format!("E492: Not an editor command: {text}")),
+                }
+            }
         }
     }
 

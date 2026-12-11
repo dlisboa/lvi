@@ -28,6 +28,7 @@ mod word;
 use ropey::Rope;
 
 use crate::core::cursor::Cursor;
+use crate::core::search;
 
 /// How an operator uses the text between the cursor and a motion result.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -107,22 +108,31 @@ pub enum Motion {
     },
     /// `%`: the matching bracket, or N% of the file with a count.
     MatchPair,
+    /// `n` (or `N` if `reverse`) after an operator: the next match of the
+    /// last search. `d/foo<CR>` uses it too.
+    SearchNext {
+        /// True for `N`: the opposite direction of the search.
+        reverse: bool,
+    },
 }
 
 /// The editor state that some motions need.
 #[derive(Debug, Clone, Copy)]
-pub struct MotionCtx {
+pub struct MotionCtx<'a> {
     /// The tab width, for display columns.
     pub tab_width: usize,
     /// The last `f t F T` search, for `;` and `,`.
     pub last_find: Option<CharSearch>,
+    /// The last `/` or `?` search: the needle, and true for forward.
+    pub search: Option<(&'a str, bool)>,
 }
 
-impl Default for MotionCtx {
+impl Default for MotionCtx<'_> {
     fn default() -> Self {
         Self {
             tab_width: 4,
             last_find: None,
+            search: None,
         }
     }
 }
@@ -136,7 +146,7 @@ pub fn apply_motion(
     cursor: &Cursor,
     motion: Motion,
     count: Option<usize>,
-    ctx: &MotionCtx,
+    ctx: &MotionCtx<'_>,
 ) -> Option<MotionResult> {
     let n = count.unwrap_or(1).max(1);
     let pos = cursor.pos.min(text.len_chars());
@@ -157,6 +167,11 @@ pub fn apply_motion(
         Motion::FindChar(search) => find::find_char(text, pos, search, n, false),
         Motion::RepeatFind { reverse } => find::repeat_find(text, pos, ctx.last_find?, reverse, n),
         Motion::MatchPair => find::match_pair(text, pos, count),
+        Motion::SearchNext { reverse } => {
+            let (needle, forward) = ctx.search?;
+            let step = |p| search::find(text, needle, p, forward != reverse, true).map(|m| m.start);
+            repeat(n, pos, step).map(exclusive)
+        }
     }
 }
 

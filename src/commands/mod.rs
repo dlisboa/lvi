@@ -14,13 +14,18 @@
 //! Resolution::OperatorLine(op)      → operators::operate_lines
 //! ```
 
+pub mod cmdline;
 pub mod edit;
+pub mod insert;
 pub mod motions;
 pub mod normal;
 pub mod operators;
+pub mod scroll;
+pub mod search;
 
 use ropey::Rope;
 
+use crate::core::motion::MotionCtx;
 use crate::core::position::last_line;
 use crate::editor::Editor;
 use crate::input::pending::{Resolution, Resolved};
@@ -105,6 +110,36 @@ pub enum Operator {
 /// All commands, for the generated reference docs.
 pub static ALL: &[&Command] = &[
     &normal::collapse_cursors,
+    &insert::insert_before,
+    &insert::insert_after,
+    &insert::insert_line_start,
+    &insert::insert_line_end,
+    &insert::open_below,
+    &insert::open_above,
+    &insert::insert_newline,
+    &insert::delete_backward,
+    &insert::delete_forward,
+    &insert::insert_tab,
+    &insert::delete_word_backward,
+    &insert::delete_to_line_start,
+    &insert::move_left,
+    &insert::move_right,
+    &insert::move_up,
+    &insert::move_down,
+    &insert::move_line_start,
+    &insert::move_line_end,
+    &scroll::scroll_half_down,
+    &scroll::scroll_half_up,
+    &scroll::scroll_page_down,
+    &scroll::scroll_page_up,
+    &scroll::scroll_line_down,
+    &scroll::scroll_line_up,
+    &scroll::scroll_cursor_center,
+    &scroll::scroll_cursor_top,
+    &scroll::scroll_cursor_bottom,
+    &search::search_next,
+    &search::search_prev,
+    &cmdline::open_ex,
     &edit::delete_char,
     &edit::delete_char_before,
     &edit::delete_to_eol,
@@ -136,6 +171,7 @@ pub fn execute(editor: &mut Editor, resolved: Resolved) {
             operators::operate(editor, op, motion, resolved.count);
         }
         Resolution::OperatorLine(op) => operators::operate_lines(editor, op, resolved.count),
+        Resolution::Search { .. } => cmdline::open(editor, '/'),
     }
 }
 
@@ -153,4 +189,24 @@ pub fn first_non_blank_at(text: &Rope, pos: usize) -> usize {
         &crate::core::motion::MotionCtx::default(),
     )
     .map_or(text.line_to_char(line), |r| r.pos)
+}
+
+/// A copy of the last search, as `(needle, forward)`. A `MotionCtx`
+/// borrows it while a command changes the editor.
+pub fn search_copy(editor: &Editor) -> Option<(String, bool)> {
+    editor
+        .search
+        .as_ref()
+        .map(|s| (s.needle.clone(), s.forward))
+}
+
+/// The motion context for `editor`, with the search copy from `search_copy`.
+pub fn motion_ctx<'a>(editor: &Editor, search: &'a Option<(String, bool)>) -> MotionCtx<'a> {
+    MotionCtx {
+        tab_width: editor.config.options.tab_width,
+        last_find: editor.last_find,
+        search: search
+            .as_ref()
+            .map(|(needle, forward)| (needle.as_str(), *forward)),
+    }
 }

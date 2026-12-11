@@ -45,6 +45,12 @@ pub enum Action {
     Operator(Operator),
     /// Wait for one more char.
     AwaitChar(CharTarget),
+    /// Open the search prompt (`/` if `forward`, else `?`). After an
+    /// operator, the search gives the operator's range.
+    Search {
+        /// True for `/`.
+        forward: bool,
+    },
 }
 
 /// One node of the trie.

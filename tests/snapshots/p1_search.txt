@@ -1,0 +1,6 @@
+cursor: Some((8, 0)) Block
+  1 one foo
+  2 two foo foo
+    ~
+ NOR  [No Name]       1:5 50%
+

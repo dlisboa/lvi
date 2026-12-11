@@ -44,10 +44,8 @@ pub fn operate(editor: &mut Editor, op: Operator, motion: Motion, count: Option<
     if let Motion::FindChar(search) = motion {
         editor.last_find = Some(search);
     }
-    let ctx = MotionCtx {
-        tab_width: editor.config.options.tab_width,
-        last_find: editor.last_find,
-    };
+    let search = super::search_copy(editor);
+    let ctx = super::motion_ctx(editor, &search);
     let (view, doc) = editor.current();
     let cursor = *view.cursors.primary();
     let range = if op == Operator::Change && is_change_word(&doc.text, cursor.pos, motion) {
@@ -170,7 +168,7 @@ fn change_word_range(
     cursor: &Cursor,
     motion: Motion,
     count: Option<usize>,
-    ctx: &MotionCtx,
+    ctx: &MotionCtx<'_>,
 ) -> Option<OpRange> {
     let Motion::WordStart { big } = motion else {
         return None;

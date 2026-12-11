@@ -20,6 +20,28 @@ use mode::Mode;
 use register::Registers;
 use view::{View, ViewId};
 
+/// The text typed in one insert session, for a count: `3ihi<Esc>`
+/// inserts `hi` two more times on `<Esc>`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct InsertSession {
+    /// The count of the command that started insert mode.
+    pub count: usize,
+    /// Text to insert before each repeat: a line break and the indent for
+    /// `o` and `O`, else empty.
+    pub repeat_prefix: String,
+    /// The text typed in this session.
+    pub typed: String,
+}
+
+/// The last `/` or `?` search, for `n`, `N` and the highlight.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SearchState {
+    /// The text to find.
+    pub needle: String,
+    /// True for `/`, false for `?`.
+    pub forward: bool,
+}
+
 /// All editor state.
 #[derive(Debug)]
 pub struct Editor {
@@ -37,6 +59,10 @@ pub struct Editor {
     pub cmdline: CmdLine,
     /// The configuration.
     pub config: Config,
+    /// The current insert session, for the count of `3ihi<Esc>`.
+    pub insert: Option<InsertSession>,
+    /// The last `/` or `?` search.
+    pub search: Option<SearchState>,
     /// The registers for yank, delete and paste.
     pub registers: Registers,
     /// The last `f t F T` search, for `;` and `,`.
@@ -57,6 +83,8 @@ impl Editor {
             message: None,
             cmdline: CmdLine::default(),
             config,
+            insert: None,
+            search: None,
             registers: Registers::default(),
             last_find: None,
             should_quit: false,

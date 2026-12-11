@@ -64,6 +64,13 @@ pub enum Resolution {
     OperatorMotion(Operator, Motion),
     /// An operator on whole lines: `dd`.
     OperatorLine(Operator),
+    /// Open the search prompt. The operator, if any, waits for the search.
+    Search {
+        /// True for `/`.
+        forward: bool,
+        /// The pending operator, for `d/foo<CR>`.
+        operator: Option<Operator>,
+    },
 }
 
 /// The pending keys of normal mode. See the module doc.
@@ -170,6 +177,9 @@ impl Pending {
                 self.operator = Some(op);
                 self.op_keys = std::mem::take(&mut self.keys);
                 Step::Wait
+            }
+            (Action::Search { forward }, operator) => {
+                self.run(Resolution::Search { forward, operator }, None)
             }
             (Action::AwaitChar(target), _) => {
                 self.awaiting_char = Some(target);

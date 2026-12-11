@@ -13,6 +13,7 @@ This page describes the parts in lvi:
 1. [Motions](#1-motions): where the cursor goes.
 2. [Pending keys](#2-pending-keys): how keys become a command.
 3. [Operators](#3-operators): how an operator uses a motion.
+4. [Insert mode, scrolling and search](#4-insert-mode-scrolling-and-search).
 
 ## 1. Motions
 
@@ -279,3 +280,77 @@ A linewise yank always ends with `\n`, so `p` knows to paste below the line. Pha
 named, numbered, black-hole and clipboard registers.
 
 [walkthroughs/edit-key.md](walkthroughs/edit-key.md) follows `x` and `cw` through the code.
+
+## 4. Insert mode, scrolling and search
+
+### Insert mode
+
+Code: `src/commands/insert.rs`, `src/app.rs:insert_key`.
+
+| Entry | Cursor | Entry | Cursor |
+|---|---|---|---|
+| `i` | stays | `a` | one char right (not on an empty line) |
+| `I` | first non-blank char | `A` | end of the line |
+| `o` | new line below, with the indent of this line | `O` | new line above, with the indent |
+
+Each entry calls `begin_insert`: it opens a history step and starts an `InsertSession`. In insert
+mode, `insert_key` looks up the key in the insert keymap. A bound key runs its command. Any other
+plain key is typed with `insert_text`. All edits use `edit_each`: one `Edit` for each cursor, one
+changeset, so typing at several cursors (Phase 2C) needs no new code.
+
+| Key | Action |
+|---|---|
+| `<CR>` | Line break, then the indent of the line before the cursor. |
+| `<BS>`, `<C-h>` | Delete the char before. At column 0, join with the line above. |
+| `<Del>` | Delete the char under the cursor. |
+| `<Tab>` | Spaces to the next tab stop (`expand_tab`), else a tab. |
+| `<C-w>` | Delete the blanks and the word before the cursor. At column 0, the line break. |
+| `<C-u>` | Delete from the start of the line to the cursor. |
+| arrows, `<Home>`, `<End>` | Move. The cursor can be at the end of the line. |
+| `<Esc>` | `finish_insert` repeats the typed text for a count (`3ihi<Esc>` → `hihihi`). Then `exit_insert` closes the step and moves the cursor one char left. |
+
+A bracketed paste (`Event::Paste`) is one change: in insert mode it is typed as one string; in
+normal mode it is inserted before the cursor.
+
+### Scrolling
+
+Code: `src/commands/scroll.rs`.
+
+| Key | View | Cursor |
+|---|---|---|
+| `<C-d>` / `<C-u>` | half a screen (or count lines) down / up | moves the same number of lines |
+| `<C-f>` / `<C-b>` | one screen minus two lines | moves the same number of lines |
+| `<C-e>` / `<C-y>` | count lines | stays, if it is still in view |
+| `zz` / `zt` / `zb` | the cursor line in the middle / at the top / at the bottom | stays |
+
+A scroll command moves the view first. Then `keep_cursor_in_band` moves the cursor into the visible
+rows, with `scrolloff` rows of margin. The order matters: if the cursor stayed outside the view,
+`Editor::prepare_frame` would scroll the view back to the cursor before the next frame.
+
+### Search
+
+Code: `src/core/search.rs`, `src/commands/search.rs`, `src/commands/cmdline.rs`.
+
+Phase 1 search is literal and case-sensitive, inside one line. `/` and `?` are `Action::Search` in
+the keymap. `Pending` resolves them to `Resolution::Search`, and `App` opens the command line. If an
+operator was pending (`d/foo`), `App` keeps it in `search_wait` until `<CR>`.
+
+On `<CR>`, `search::submit` stores the `SearchState` (needle and direction):
+
+- With an operator, it runs the operator with `Motion::SearchNext`, an exclusive motion to the next
+  match. `d/thr<CR>` on `one two three` deletes `one two `.
+- Without an operator, `jump` moves the cursor to the next match and sets the message.
+
+| Message | When |
+|---|---|
+| `search hit BOTTOM, continuing at TOP` | A `/` search wrapped. |
+| `search hit TOP, continuing at BOTTOM` | A `?` search wrapped. |
+| `E486: Pattern not found: foo` | No match in the file. |
+| `E35: No previous regular expression` | `n` before any search. |
+
+`n` repeats the search in the same direction, and `N` in the opposite direction. Matches in the
+visible lines get the `search_match` style. The highlight is drawn after the cursor line, so a match
+on the cursor line stays visible.
+
+The command line (`cmdline.rs`) supports typing, `<BS>` (on an empty line it cancels), `<C-u>`,
+`<Left>`, `<Right>`, `<Esc>` and `<CR>`. `:` opens it for ex commands (Task 1.11).

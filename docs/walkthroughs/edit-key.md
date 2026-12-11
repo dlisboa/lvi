@@ -7,9 +7,8 @@ that walkthrough first for the bytes, the decoder and the event loop.
 Two examples:
 
 1. `x`: one command, one changeset, one undo step.
-2. `cw`, typed text, `<Esc>`: an operator that starts insert mode. The delete and all typed text
-   are one undo step. (Typing in insert mode arrives in Task 1.10. The path up to insert mode, and
-   from `<Esc>` back, is complete.)
+2. `cwfoo<Esc>`: an operator that starts insert mode. The delete and all typed text are one undo
+   step.
 
 ## 1. `x` on `abcd` with the cursor on `c`
 
@@ -79,7 +78,7 @@ order (`Insert "c"` at 2), pushes the step on the redo stack, and returns the cu
 the step. `history_steps` clamps them and puts them in the view. `revision()` is again the
 revision of the last save, so `[+]` goes away.
 
-## 2. `cw`, typed text, `<Esc>`
+## 2. `cwfoo<Esc>`
 
 ```mermaid
 sequenceDiagram
@@ -94,7 +93,7 @@ sequenceDiagram
   C->>H: begin_step (stays open)
   C->>C: Document::apply(delete) — joins the open step
   C->>A: mode = Insert
-  Note over A,H: each typed key: Document::apply(insert) joins the same step (Task 1.10)
+  Note over A,H: each typed key: insert_text → Document::apply joins the same step
   A->>H: <Esc> → Editor::exit_insert → end_step
 ```
 
@@ -107,11 +106,15 @@ sequenceDiagram
    joins the open step (`Document::apply` opens its own step only when none is open).
 4. **Delete and enter insert mode.** The range is deleted, the cursor goes to the start of the
    range, and `Editor::mode` becomes `Insert`. The step stays open.
-5. **Type.** Each typed key applies one insert changeset. All of them join the same open step
-   (Task 1.10).
-6. **`<Esc>`.** `src/app.rs:handle_key` calls `src/editor/mod.rs:exit_insert`. It calls `end_step`
-   with the current cursors, moves each cursor one char left (as vi does), and returns to normal
-   mode.
+5. **Type.** In insert mode, `src/app.rs:insert_key` looks up the key in the insert keymap. `f`,
+   `o` and `o` are not bound there, so each one goes to `src/commands/insert.rs:insert_text`. It
+   calls `edit_each`, which builds one `Edit` at each cursor and applies them as one changeset with
+   `ChangeSet::from_edits`. Each cursor maps with `Assoc::After`, so it ends after the typed char.
+   The changeset joins the open step. `edit_each` also appends the text to the `InsertSession`, for
+   a count such as `3ihi<Esc>`.
+6. **`<Esc>`.** `src/app.rs:insert_key` calls `src/commands/insert.rs:finish_insert` (it repeats
+   the typed text for a count), then `src/editor/mod.rs:exit_insert`. That calls `end_step` with the
+   current cursors, moves each cursor one char left (as vi does), and returns to normal mode.
 7. **One undo.** `u` now reverts the typed text and the delete together, because they are one step.
 
 ## Where the code is

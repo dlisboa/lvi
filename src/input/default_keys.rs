@@ -4,7 +4,7 @@
 //! them with their docs.
 
 use super::keymap::{Action, CharTarget, Keymap, Keymaps};
-use crate::commands::{Operator, edit, normal};
+use crate::commands::{Operator, cmdline, edit, insert, normal, scroll, search};
 use crate::core::motion::Motion;
 
 /// All default keymaps.
@@ -16,6 +16,10 @@ pub fn default_keymaps() -> Keymaps {
     maps.normal
         .bind("<Esc>", Action::Command(&normal::collapse_cursors));
     bind_edits(&mut maps.normal);
+    bind_insert_entries(&mut maps.normal);
+    bind_scroll_and_search(&mut maps.normal);
+    bind_search_motions(&mut maps.operator_pending);
+    bind_insert_mode(&mut maps.insert);
     maps
 }
 
@@ -93,4 +97,76 @@ fn bind_edits(map: &mut Keymap) {
         "r",
         Action::AwaitChar(CharTarget::Command(&edit::replace_char)),
     );
+}
+
+/// The commands that enter insert mode.
+fn bind_insert_entries(map: &mut Keymap) {
+    let commands = [
+        ("i", &insert::insert_before),
+        ("<Insert>", &insert::insert_before),
+        ("a", &insert::insert_after),
+        ("I", &insert::insert_line_start),
+        ("A", &insert::insert_line_end),
+        ("o", &insert::open_below),
+        ("O", &insert::open_above),
+    ];
+    for (keys, command) in commands {
+        map.bind(keys, Action::Command(command));
+    }
+}
+
+/// Scrolling, search and the command line.
+fn bind_scroll_and_search(map: &mut Keymap) {
+    let commands = [
+        ("<C-d>", &scroll::scroll_half_down),
+        ("<C-u>", &scroll::scroll_half_up),
+        ("<C-f>", &scroll::scroll_page_down),
+        ("<PageDown>", &scroll::scroll_page_down),
+        ("<C-b>", &scroll::scroll_page_up),
+        ("<PageUp>", &scroll::scroll_page_up),
+        ("<C-e>", &scroll::scroll_line_down),
+        ("<C-y>", &scroll::scroll_line_up),
+        ("zz", &scroll::scroll_cursor_center),
+        ("zt", &scroll::scroll_cursor_top),
+        ("zb", &scroll::scroll_cursor_bottom),
+        ("n", &search::search_next),
+        ("N", &search::search_prev),
+        (":", &cmdline::open_ex),
+    ];
+    for (keys, command) in commands {
+        map.bind(keys, Action::Command(command));
+    }
+    map.label("z", "view");
+    map.bind("/", Action::Search { forward: true });
+    map.bind("?", Action::Search { forward: false });
+}
+
+/// Search motions after an operator: `dn`, `d/foo<CR>`.
+fn bind_search_motions(map: &mut Keymap) {
+    map.bind("n", Action::Motion(Motion::SearchNext { reverse: false }));
+    map.bind("N", Action::Motion(Motion::SearchNext { reverse: true }));
+    map.bind("/", Action::Search { forward: true });
+    map.bind("?", Action::Search { forward: false });
+}
+
+/// The special keys of insert mode. Other plain keys insert themselves.
+fn bind_insert_mode(map: &mut Keymap) {
+    let commands = [
+        ("<CR>", &insert::insert_newline),
+        ("<BS>", &insert::delete_backward),
+        ("<C-h>", &insert::delete_backward),
+        ("<Del>", &insert::delete_forward),
+        ("<Tab>", &insert::insert_tab),
+        ("<C-w>", &insert::delete_word_backward),
+        ("<C-u>", &insert::delete_to_line_start),
+        ("<Left>", &insert::move_left),
+        ("<Right>", &insert::move_right),
+        ("<Up>", &insert::move_up),
+        ("<Down>", &insert::move_down),
+        ("<Home>", &insert::move_line_start),
+        ("<End>", &insert::move_line_end),
+    ];
+    for (keys, command) in commands {
+        map.bind(keys, Action::Command(command));
+    }
 }

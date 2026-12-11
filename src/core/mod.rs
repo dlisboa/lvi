@@ -9,4 +9,5 @@ pub mod line_ending;
 pub mod motion;
 pub mod position;
 pub mod rect;
+pub mod search;
 pub mod width;

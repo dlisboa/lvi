@@ -11,6 +11,7 @@ use super::style::Style;
 use super::surface::Surface;
 use crate::core::position::last_line;
 use crate::core::rect::Rect;
+use crate::core::search::matches_in_line;
 use crate::core::width::{char_width, display_col};
 use crate::editor::Editor;
 use crate::editor::view::View;
@@ -55,6 +56,18 @@ pub fn render(
         if focused && opts.cursorline && line == cursor_line {
             surface.set_style(Rect::new(text_area.x, y, text_area.w, 1), theme.cursorline);
         }
+        if let Some(search) = &editor.search {
+            highlight_matches(
+                surface,
+                &doc.text,
+                line,
+                Rect::new(body.x, y, body.w, 1),
+                view.left_col,
+                opts.tab_width,
+                &search.needle,
+                theme.search_match,
+            );
+        }
     }
     statusline::render(editor, view, doc, surface, focused);
     cursor_cell(&doc.text, view, body, opts.tab_width)
@@ -95,6 +108,40 @@ fn draw_line(
         col += w;
         if x >= row.right() {
             break;
+        }
+    }
+}
+
+/// Give each match of `needle` on `line` the style `style`. `row` is the
+/// one-row rect of the text body, and `left_col` the horizontal scroll.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "plain drawing inputs; a struct would only rename them"
+)]
+fn highlight_matches(
+    surface: &mut Surface,
+    text: &Rope,
+    line: usize,
+    row: Rect,
+    left_col: usize,
+    tab: usize,
+    needle: &str,
+    style: Style,
+) {
+    let line_start = text.line_to_char(line);
+    for (start, end) in matches_in_line(text, line, needle) {
+        let from = display_col(text, line, start - line_start, tab);
+        let to = display_col(text, line, end - line_start, tab);
+        let (from, to) = (
+            from.max(left_col) - left_col,
+            to.saturating_sub(left_col).min(usize::from(row.w)),
+        );
+        if to > from {
+            let (x, w) = (
+                u16::try_from(from).unwrap_or(0),
+                u16::try_from(to - from).unwrap_or(0),
+            );
+            surface.set_style(Rect::new(row.x + x, row.y, w, 1), style);
         }
     }
 }
