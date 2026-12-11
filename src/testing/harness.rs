@@ -63,6 +63,22 @@ impl Harness {
         h
     }
 
+    /// Handle the LSP events that wait now, then draw a frame.
+    ///
+    /// # Panics
+    ///
+    /// Never: the test backend does not fail.
+    pub fn pump(&mut self) -> &mut Self {
+        if let Some(events) = &self.events {
+            let waiting: Vec<Event> = events.try_iter().collect();
+            for event in waiting {
+                self.app.handle_event(event);
+            }
+        }
+        self.app.render().expect("the test backend does not fail");
+        self
+    }
+
     /// Handle LSP events until `done` is true, then draw a frame.
     ///
     /// # Panics

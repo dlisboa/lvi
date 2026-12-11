@@ -9,13 +9,13 @@
 | Keys | Action |
 |---|---|
 | `<Space>/` | Clear the search highlight, as :nohlsearch (<Space>/) |
-| `<Space>a` | A picker: not yet, it arrives in Phase 3 |
+| `<Space>a` | Show the code actions at the cursor (<Space>a) |
 | `<Space>b` | A picker: not yet, it arrives in Phase 3 |
 | `<Space>d` | A picker: not yet, it arrives in Phase 3 |
 | `<Space>f` | A picker: not yet, it arrives in Phase 3 |
-| `<Space>k` | A picker: not yet, it arrives in Phase 3 |
+| `<Space>k` | Show the documentation of the symbol under the cursor (K) |
 | `<Space>p` | Paste from the clipboard (<Space>p) |
-| `<Space>r` | A picker: not yet, it arrives in Phase 3 |
+| `<Space>r` | Rename the symbol under the cursor (<Space>r) |
 | `<Space>s` | A picker: not yet, it arrives in Phase 3 |
 | `<Space>w+` | Make the window taller by the count (<C-w>+) |
 | `<Space>w-` | Make the window shorter by the count (<C-w>-) |
@@ -73,6 +73,7 @@
 | `H` | Top of screen |
 | `I` | Insert before the first non-blank char of the line (I) |
 | `J` | Join the line below to this line, with one space |
+| `K` | Show the documentation of the symbol under the cursor (K) |
 | `L` | Bottom of screen |
 | `M` | Middle of screen |
 | `N` | Go to the previous match of the last search (N) |
@@ -85,7 +86,9 @@
 | `X` | Delete the char before the cursor (dh) |
 | `Y` | Yank whole lines (yy) |
 | `[d` | Go to the previous diagnostic ([d) |
+| `[q` | Go to the previous quickfix item ([q, :cprev) |
 | `]d` | Go to the next diagnostic (]d) |
+| `]q` | Go to the next quickfix item (]q, :cnext) |
 | `^` | First non-blank char of line |
 | `<C-^>` | Show the alternate buffer (<C-^>) |
 | ``` | Position of mark (`) |
@@ -101,16 +104,22 @@
 | `f` | Find char forward (f) |
 | `<C-f>` | Scroll down one screen (<C-f>) |
 | `gC` | Select every match of the word under the cursor (<A-n>, gC) |
+| `gD` | Go to the declaration (gD) |
 | `gE` | Previous WORD end |
+| `gI` | Go to the implementation (gI) |
 | `gJ` | Join the line below to this line, with no space change (gJ) |
 | `gU` | Uppercase (operator) |
 | `g_` | Last non-blank char of line |
 | `ga` | Show the code of the char under the cursor (ga) |
+| `gd` | Go to the definition (gd) |
 | `ge` | Previous word end |
 | `gg` | First line (or line N) |
 | `gi` | Insert where the last insert ended (gi) |
+| `gq` | Format with the language server (operator) |
+| `gr` | List the references in the quickfix list (gr) |
 | `gu` | Lowercase (operator) |
 | `gv` | Select the last visual selection again (gv) |
+| `gy` | Go to the type definition (gy) |
 | `g~` | Toggle case (operator) |
 | `h` | Left |
 | `i` | Insert before the cursor (i) |
@@ -293,6 +302,7 @@
 | Keys | Action |
 |---|---|
 | `<C-h>` | Delete the char before the cursor; at column 0, join the lines |
+| `<C-k>` | Show the signature of the call on the message line (<C-k>) |
 | `<C-u>` | Delete from the start of the line to the cursor |
 | `<C-w>` | Delete the word before the cursor |
 | `<CR>` | Insert a line break and keep the indent |

@@ -23,6 +23,16 @@ pub enum Severity {
 }
 
 impl Severity {
+    /// The LSP number.
+    pub fn to_lsp(self) -> i64 {
+        match self {
+            Severity::Error => 1,
+            Severity::Warning => 2,
+            Severity::Info => 3,
+            Severity::Hint => 4,
+        }
+    }
+
     /// The severity for an LSP number. A missing number is an error, as
     /// most servers mean.
     pub fn from_lsp(n: Option<i64>) -> Self {
@@ -78,4 +88,66 @@ pub struct DocLsp {
 pub fn diagnostic_at(diagnostics: &[Diagnostic], pos: usize) -> Option<&Diagnostic> {
     let covers = |d: &&Diagnostic| d.range.0 <= pos && pos < d.range.1.max(d.range.0 + 1);
     diagnostics.iter().filter(covers).min_by_key(|d| d.severity)
+}
+
+/// A request from a command to the language server of the current
+/// buffer. Commands push it to `Editor::lsp_requests`; the app sends it
+/// after the document sync and handles the reply.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LspRequest {
+    /// `gd`, `gD`, `gy`, `gI`.
+    Goto(GotoKind),
+    /// `gr`: fill the quickfix list.
+    References,
+    /// `K`: a popup.
+    Hover,
+    /// `<Space>r`: rename the symbol to the text.
+    Rename(String),
+    /// `<Space>a`: a menu of code actions.
+    CodeActions,
+    /// A pick in the code action menu.
+    PickCodeAction(usize),
+    /// `:format` (`None`) or `gq` (a char range).
+    Format(Option<(usize, usize)>),
+    /// `<C-x><C-o>` or the automatic trigger in insert mode.
+    Completion,
+    /// The pick in the completion menu: the index of the item.
+    AcceptCompletion(usize),
+    /// `<C-k>` in insert mode: the signature on the message line.
+    SignatureHelp,
+}
+
+/// The targets of the goto commands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GotoKind {
+    /// `gd`
+    Definition,
+    /// `gD`
+    Declaration,
+    /// `gy`
+    TypeDefinition,
+    /// `gI`
+    Implementation,
+}
+
+impl GotoKind {
+    /// The LSP method.
+    pub fn method(self) -> &'static str {
+        match self {
+            GotoKind::Definition => "textDocument/definition",
+            GotoKind::Declaration => "textDocument/declaration",
+            GotoKind::TypeDefinition => "textDocument/typeDefinition",
+            GotoKind::Implementation => "textDocument/implementation",
+        }
+    }
+
+    /// The name for "No … found".
+    pub fn noun(self) -> &'static str {
+        match self {
+            GotoKind::Definition => "definition",
+            GotoKind::Declaration => "declaration",
+            GotoKind::TypeDefinition => "type definition",
+            GotoKind::Implementation => "implementation",
+        }
+    }
 }

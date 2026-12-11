@@ -8,7 +8,7 @@ use ropey::Rope;
 
 use super::json::Json;
 use super::position::{Encoding, range_from_json, range_json};
-use crate::core::changeset::{ChangeSet, Op};
+use crate::core::changeset::{ChangeSet, Edit, Op};
 use crate::editor::lsp_state::{Diagnostic, Severity};
 use crate::obj;
 
@@ -152,10 +152,87 @@ fn diagnostic(d: &Json, text: &Rope, enc: Encoding) -> Option<Diagnostic> {
     })
 }
 
+/// `{ textDocument, position }` for the char `pos` of `text`.
+pub fn text_document_position(uri: &str, text: &Rope, pos: usize, enc: Encoding) -> Json {
+    obj! { "textDocument" => doc_id(uri), "position" => super::position::position_json(text, pos, enc) }
+}
+
+/// The `TextEdit`s of a reply as edits of `text`, sorted by start. An edit
+/// that overlaps the one before it is dropped.
+pub fn text_edits(edits: &[Json], text: &Rope, enc: Encoding) -> Vec<Edit> {
+    let mut out: Vec<Edit> = edits
+        .iter()
+        .filter_map(|e| {
+            let (start, end) = range_from_json(text, e.get("range")?, enc)?;
+            let new_text = e.get("newText")?.as_str()?.to_string();
+            Some(Edit {
+                start,
+                end,
+                text: Some(new_text),
+            })
+        })
+        .collect();
+    out.sort_by_key(|e| (e.start, e.end));
+    let mut last_end = 0;
+    out.retain(|e| {
+        let keep = e.start >= last_end;
+        last_end = last_end.max(e.end);
+        keep
+    });
+    out
+}
+
+/// The `(uri, range)` of each location in a goto or references reply: a
+/// `Location`, a list of them, or a list of `LocationLink`s.
+pub fn locations(result: &Json) -> Vec<(String, Json)> {
+    let one = |l: &Json| -> Option<(String, Json)> {
+        let uri = l
+            .get("uri")
+            .or_else(|| l.get("targetUri"))?
+            .as_str()?
+            .to_string();
+        let range = l
+            .get("range")
+            .or_else(|| l.get("targetSelectionRange"))?
+            .clone();
+        Some((uri, range))
+    };
+    match result {
+        Json::Arr(items) => items.iter().filter_map(one).collect(),
+        Json::Obj(_) => one(result).into_iter().collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The plain text of a hover reply. Code fence lines are dropped; the
+/// code inside them stays.
+pub fn hover_text(result: &Json) -> String {
+    let contents = result.get("contents").unwrap_or(&Json::Null);
+    let part = |c: &Json| -> String {
+        c.as_str().map_or_else(
+            || {
+                c.get("value")
+                    .and_then(Json::as_str)
+                    .unwrap_or("")
+                    .to_string()
+            },
+            str::to_string,
+        )
+    };
+    let text = match contents {
+        Json::Arr(items) => items.iter().map(part).collect::<Vec<_>>().join("\n\n"),
+        other => part(other),
+    };
+    let lines: Vec<&str> = text
+        .lines()
+        .filter(|l| !l.trim_start().starts_with("```"))
+        .collect();
+    lines.join("\n").trim().to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::changeset::Edit;
 
     #[test]
     fn changeset_to_incremental_edits_multi() {

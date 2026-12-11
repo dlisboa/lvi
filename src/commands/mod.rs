@@ -20,6 +20,7 @@ pub mod edit;
 pub mod ex;
 pub mod insert;
 pub mod leader;
+pub mod lsp;
 pub mod marks;
 pub mod motions;
 pub mod multi_ops;
@@ -133,6 +134,8 @@ pub enum Operator {
     /// `!`: open the command line with the lines as the range, for a
     /// filter command.
     Filter,
+    /// `gq`: format the lines with the language server.
+    Format,
     /// `ys`: add delimiters around the range. The char comes after the
     /// motion (`Editor::op_char`).
     Surround,
@@ -146,6 +149,18 @@ pub static ALL: &[&Command] = &[
     &normal::play_macro,
     &normal::repeat_substitute,
     &normal::alternate_buffer,
+    &lsp::goto_definition,
+    &lsp::goto_declaration,
+    &lsp::goto_type_definition,
+    &lsp::goto_implementation,
+    &lsp::references,
+    &lsp::hover,
+    &lsp::code_actions,
+    &lsp::rename,
+    &lsp::complete,
+    &lsp::signature_help,
+    &lsp::quickfix_next,
+    &lsp::quickfix_prev,
     &diagnostics::next_diagnostic,
     &diagnostics::prev_diagnostic,
     &widen::widen,

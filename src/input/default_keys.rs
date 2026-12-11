@@ -5,7 +5,7 @@
 
 use super::keymap::{Action, CharTarget, Keymap, Keymaps};
 use crate::commands::{
-    Operator, cmdline, diagnostics, edit, insert, leader, marks, multicursor, normal, replace,
+    Operator, cmdline, diagnostics, edit, insert, leader, lsp, marks, multicursor, normal, replace,
     scroll, search, surround, visual, widen, windows,
 };
 use crate::core::motion::Motion;
@@ -30,6 +30,7 @@ pub fn default_keymaps() -> Keymaps {
     bind_visual_mode(&mut maps.visual);
     bind_visual_entries(&mut maps.normal);
     bind_leader(&mut maps.normal, &mut maps.visual);
+    bind_lsp(&mut maps.normal, &mut maps.insert);
     maps.normal
         .bind("]d", Action::Command(&diagnostics::next_diagnostic));
     maps.normal
@@ -456,7 +457,31 @@ fn bind_leader(normal: &mut Keymap, visual: &mut Keymap) {
     }
     visual.bind("<A-i>", Action::Command(&widen::narrow));
     normal.bind("<Space>/", Action::Command(&leader::clear_highlight));
-    for key in ["f", "b", "s", "d", "r", "a", "k"] {
+    normal.bind("<Space>r", Action::Command(&lsp::rename));
+    normal.bind("<Space>a", Action::Command(&lsp::code_actions));
+    normal.bind("<Space>k", Action::Command(&lsp::hover));
+    for key in ["f", "b", "s", "d"] {
         normal.bind(&format!("<Space>{key}"), Action::Command(&leader::not_yet));
     }
+}
+
+/// The LSP keys and the quickfix keys. `gr` replaces Vim's virtual
+/// replace (ADR 0007), and `gI` is implementation because `gi` stays
+/// "insert at the last insert".
+fn bind_lsp(normal: &mut Keymap, insert: &mut Keymap) {
+    let keys = [
+        ("gd", &lsp::goto_definition),
+        ("gD", &lsp::goto_declaration),
+        ("gy", &lsp::goto_type_definition),
+        ("gI", &lsp::goto_implementation),
+        ("gr", &lsp::references),
+        ("K", &lsp::hover),
+        ("]q", &lsp::quickfix_next),
+        ("[q", &lsp::quickfix_prev),
+    ];
+    for (key, command) in keys {
+        normal.bind(key, Action::Command(command));
+    }
+    normal.bind("gq", Action::Operator(Operator::Format));
+    insert.bind("<C-k>", Action::Command(&lsp::signature_help));
 }

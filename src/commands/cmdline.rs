@@ -11,7 +11,8 @@
 //! | `<CR>` | submit (and add to the history) |
 //! | `<Esc>` | cancel |
 //!
-//! The prefix `<` is the tag prompt of surround (`ysiwt`); it has no
+//! The prefix `<` is the tag prompt of surround (`ysiwt`), and `r` is the
+//! rename prompt of the language server (`<Space>r`). They have no
 //! history.
 //!
 //! `:` and the searches have separate histories of up to `HISTORY_LEN`
@@ -105,7 +106,7 @@ fn edit(line: &mut CmdLine, key: KeyEvent) -> Outcome {
 /// `<CR>`: add the line to its history and submit it.
 fn submit(editor: &mut Editor) -> Outcome {
     let (prefix, text) = (editor.cmdline.prefix, editor.cmdline.text.clone());
-    if !text.is_empty() && prefix != '<' {
+    if !text.is_empty() && matches!(prefix, ':' | '/' | '?') {
         let history = history_mut(editor, prefix);
         history.retain(|entry| *entry != text);
         history.push(text.clone());

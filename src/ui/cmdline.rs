@@ -17,11 +17,16 @@ pub fn render(editor: &Editor, area: Rect, surface: &mut Surface) -> Option<(u16
     let theme = &editor.config.theme;
     if editor.mode == Mode::Command {
         let line = &editor.cmdline;
-        let text = format!("{}{}", line.prefix, line.text);
+        let lead = if line.label.is_empty() {
+            line.prefix.to_string()
+        } else {
+            line.label.clone()
+        };
+        let text = format!("{lead}{}", line.text);
         surface.set_str(area.x, area.y, &text, theme.text, area.right());
         let before: String = line.text.chars().take(line.cursor).collect();
         let x = surface_width(&before)
-            .saturating_add(1)
+            .saturating_add(surface_width(&lead))
             .saturating_add(area.x);
         return (x < area.right()).then_some((x, area.y));
     }

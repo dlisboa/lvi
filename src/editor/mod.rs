@@ -9,6 +9,7 @@ pub mod layout;
 pub mod lsp_state;
 pub mod message;
 pub mod mode;
+pub mod quickfix;
 pub mod register;
 pub mod view;
 
@@ -196,6 +197,10 @@ pub struct Editor {
     pub confirm: Option<ConfirmState>,
     /// Work for the app after an ex command.
     pub ex_requests: Vec<ExRequest>,
+    /// Requests for the language server, sent by the app after the event.
+    pub lsp_requests: Vec<lsp_state::LspRequest>,
+    /// The quickfix list.
+    pub quickfix: quickfix::Quickfix,
     /// True if `:!` can use the real terminal. False in tests and
     /// `--headless`: then `:!` captures the output.
     pub shell_interactive: bool,
@@ -251,6 +256,8 @@ impl Editor {
             last_replacement: None,
             confirm: None,
             ex_requests: Vec::new(),
+            lsp_requests: Vec::new(),
+            quickfix: quickfix::Quickfix::default(),
             shell_interactive: false,
             registers: Registers::default(),
             register: None,
@@ -341,6 +348,44 @@ impl Editor {
             text: text.into(),
             level: Level::Error,
         });
+    }
+
+    /// The document for `path`: the open one, or a new one read from the
+    /// file. It is not shown.
+    ///
+    /// # Errors
+    ///
+    /// Returns the message of `Document::open`.
+    pub fn load_doc(&mut self, path: &std::path::Path) -> Result<DocId, String> {
+        let same = |p: &std::path::Path| {
+            p == path || std::path::absolute(p).ok() == std::path::absolute(path).ok()
+        };
+        if let Some(doc) = self
+            .docs
+            .values()
+            .find(|d| d.path.as_deref().is_some_and(same))
+        {
+            return Ok(doc.id);
+        }
+        let id = self.next_doc_id();
+        let (doc, _) = Document::open(id, path)?;
+        self.docs.insert(id, doc);
+        Ok(id)
+    }
+
+    /// True if the current document has a language server.
+    pub fn has_lsp(&self) -> bool {
+        self.current().1.lsp.is_some()
+    }
+
+    /// Push `request` for the language server, or show a message if the
+    /// buffer has no server.
+    pub fn lsp_request(&mut self, request: lsp_state::LspRequest) {
+        if self.has_lsp() {
+            self.lsp_requests.push(request);
+        } else {
+            self.set_error("No language server for this buffer");
+        }
     }
 
     /// Show the file at `path` in the focused view. A document that is

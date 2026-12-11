@@ -20,6 +20,7 @@ use std::path::Path;
 use std::sync::mpsc::Sender;
 
 use super::App;
+use super::lsp_features::{CompletionSession, PendingRequest};
 use crate::config::lsp::LspConfig;
 use crate::editor::document::DocId;
 use crate::editor::language::language_for;
@@ -36,20 +37,22 @@ use crate::lsp::registry::{Incoming, Registry};
 use crate::obj;
 use crate::term::backend::Backend;
 
-/// What runs when a reply arrives: it gets the editor and `result` or
-/// `error`.
-pub type ReplyHandler = Box<dyn FnOnce(&mut Editor, Result<Json, Json>)>;
-
 /// The LSP state of the app.
 pub struct LspState {
     /// The servers.
     pub registry: Registry,
-    /// The handlers of the requests that wait for a reply.
-    pub handlers: HashMap<(ServerId, u64), ReplyHandler>,
+    /// The requests that wait for a reply (`lsp_features`).
+    pub(super) pending: HashMap<(ServerId, u64), PendingRequest>,
     /// The documents that a server has open, and their URIs.
-    open: HashMap<DocId, (ServerId, String)>,
+    pub(super) open: HashMap<DocId, (ServerId, String)>,
     /// Documents without a server, so that the search runs once.
     no_server: HashSet<DocId>,
+    /// The code actions of the open menu, with their server.
+    pub(super) code_actions: Vec<(ServerId, Json)>,
+    /// The completion items of the open menu.
+    pub(super) completion: Option<CompletionSession>,
+    /// True while a completion request waits, so typing sends no more.
+    pub(super) completion_waiting: bool,
 }
 
 impl std::fmt::Debug for LspState {
@@ -66,9 +69,12 @@ impl<B: Backend> App<B> {
     pub fn enable_lsp(&mut self, config: LspConfig, spawner: Spawner, events: Sender<Event>) {
         self.lsp = Some(LspState {
             registry: Registry::new(config, spawner, events),
-            handlers: HashMap::new(),
+            pending: HashMap::new(),
             open: HashMap::new(),
             no_server: HashSet::new(),
+            code_actions: Vec::new(),
+            completion: None,
+            completion_waiting: false,
         });
         self.sync_lsp();
     }
@@ -80,7 +86,8 @@ impl<B: Backend> App<B> {
             LspEvent::Message(msg) => lsp.registry.on_message(id, &msg),
             LspEvent::Exited(reason) => {
                 if let Some(language) = lsp.registry.on_exit(id) {
-                    let text = format!("The {language} language server exited: {reason}");
+                    let detail = last_log_line(language).unwrap_or(reason);
+                    let text = format!("The {language} language server exited: {detail}");
                     self.editor.set_error(text);
                 }
                 return;
@@ -91,8 +98,8 @@ impl<B: Backend> App<B> {
                 id: request,
                 result,
             }) => {
-                if let Some(handler) = lsp.handlers.remove(&(id, request)) {
-                    handler(&mut self.editor, result);
+                if let Some(pending) = lsp.pending.remove(&(id, request)) {
+                    self.on_reply(id, pending, result);
                 }
             }
             Some(Incoming::Notification { method, params }) => {
@@ -166,7 +173,7 @@ impl<B: Backend> App<B> {
         let language = lsp.registry.server(id).map_or("", |s| s.language);
         lsp.registry.stop(id);
         lsp.open.retain(|_, (server, _)| *server != id);
-        lsp.handlers.retain(|(server, _), _| *server != id);
+        lsp.pending.retain(|(server, _), _| *server != id);
         for (doc_id, doc) in &mut self.editor.docs {
             if doc.lsp.as_ref().is_some_and(|l| l.server == id.0) {
                 doc.lsp = None;
@@ -187,11 +194,17 @@ impl<B: Backend> App<B> {
 
     /// Bring every server up to date with the documents. See the module doc.
     pub(super) fn sync_lsp(&mut self) {
-        let Some(lsp) = self.lsp.as_mut() else { return };
+        let Some(lsp) = self.lsp.as_mut() else {
+            self.editor.lsp_requests.clear();
+            return;
+        };
         let ids: Vec<DocId> = self.editor.docs.keys().copied().collect();
         for id in &ids {
             sync_doc(lsp, &mut self.editor, *id);
         }
+        self.send_lsp_requests();
+        let Some(lsp) = self.lsp.as_mut() else { return };
+        let ids: Vec<DocId> = self.editor.docs.keys().copied().collect();
         let closed: Vec<DocId> = lsp
             .open
             .keys()
@@ -306,4 +319,12 @@ fn content_changes(changes: &[LspChange], text: &ropey::Rope, enc: Encoding) -> 
         LspChange::Full => Vec::new(),
     });
     edits.collect()
+}
+
+/// The last line of the log of the server for `language`, which often
+/// says why it exited.
+fn last_log_line(language: &str) -> Option<String> {
+    let text = std::fs::read_to_string(log_path(language)?).ok()?;
+    let line = text.lines().rev().find(|l| !l.trim().is_empty())?;
+    Some(line.trim().chars().take(200).collect())
 }

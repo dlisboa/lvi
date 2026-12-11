@@ -13,6 +13,8 @@
 
 mod ex_requests;
 pub mod lsp;
+mod lsp_edits;
+mod lsp_features;
 mod repeat;
 mod which_key;
 
@@ -25,6 +27,7 @@ use crate::commands::{self, Operator, cmdline, insert, replace, search, surround
 use crate::core::cursor::Cursors;
 use crate::core::rect::Rect;
 use crate::editor::Editor;
+use crate::editor::lsp_state::LspRequest;
 use crate::editor::mode::Mode;
 use crate::event::{Event, spawn_input_thread};
 use crate::input::key::{KeyCode, KeyEvent};
@@ -41,6 +44,10 @@ use crate::ui::surface::Surface;
 
 /// The editor, a backend and the state between keys.
 #[derive(Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags of the key state machine"
+)]
 pub struct App<B: Backend> {
     /// The editor state.
     pub editor: Editor,
@@ -75,6 +82,10 @@ pub struct App<B: Backend> {
     pending_since: Option<std::time::Instant>,
     /// The LSP client, if enabled (`enable_lsp`).
     pub lsp: Option<lsp::LspState>,
+    /// The cursor cell of the last frame, where popups open.
+    last_cursor: Option<(u16, u16)>,
+    /// `<C-x>` in insert mode: the next key picks a completion.
+    insert_ctrl_x: bool,
 }
 
 impl<B: Backend> App<B> {
@@ -99,6 +110,8 @@ impl<B: Backend> App<B> {
             clock: Clock::System,
             pending_since: None,
             lsp: None,
+            last_cursor: None,
+            insert_ctrl_x: false,
         }
     }
 
@@ -117,6 +130,7 @@ impl<B: Backend> App<B> {
         self.dispatch(event);
         self.editor.sync_views();
         self.sync_lsp();
+        self.layers.prune(&self.editor);
     }
 
     fn dispatch(&mut self, event: Event) {
@@ -229,8 +243,19 @@ impl<B: Backend> App<B> {
             }
             return;
         }
+        if std::mem::take(&mut self.insert_ctrl_x) {
+            if key == KeyEvent::new(KeyCode::Char('o'), crate::input::key::Mods::CTRL) {
+                self.editor
+                    .lsp_request(crate::editor::lsp_state::LspRequest::Completion);
+            }
+            return;
+        }
         if key == KeyEvent::new(KeyCode::Char('r'), crate::input::key::Mods::CTRL) {
             self.insert_register = true;
+            return;
+        }
+        if key == KeyEvent::new(KeyCode::Char('x'), crate::input::key::Mods::CTRL) {
+            self.insert_ctrl_x = true;
             return;
         }
         if key == KeyEvent::new(KeyCode::Char('o'), crate::input::key::Mods::CTRL) {
@@ -263,6 +288,7 @@ impl<B: Backend> App<B> {
             );
         } else if let Some(c) = key.plain_char() {
             insert::insert_text(&mut self.editor, &c.to_string());
+            self.auto_complete(c);
         }
     }
 
@@ -292,6 +318,7 @@ impl<B: Backend> App<B> {
                         search::submit(&mut self.editor, &text, prefix == '/', operator, count);
                     }
                     '<' => surround::submit_tag(&mut self.editor, &text),
+                    'r' => self.editor.lsp_request(LspRequest::Rename(text)),
                     _ => {
                         self.editor.registers.last_cmdline.clone_from(&text);
                         self.run_ex(&text);
@@ -311,6 +338,7 @@ impl<B: Backend> App<B> {
         self.editor.prepare_frame(w, h);
         let mut frame = Surface::new(Rect::new(0, 0, w, h));
         let cursor = render(&self.editor, &mut frame);
+        self.last_cursor = cursor.pos;
         self.layers.render(frame.area, &mut frame, &self.editor);
         self.backend.draw(&frame, &self.prev, cursor)?;
         self.prev = frame;

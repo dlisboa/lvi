@@ -321,6 +321,7 @@ fn block_operator(editor: &mut Editor, op: Operator, spans: &[Span]) {
         | Operator::Dedent
         | Operator::Reindent
         | Operator::Filter
+        | Operator::Format
         | Operator::Surround => {}
         Operator::Delete | Operator::Change => edit_spans(editor, spans, |_| None),
         Operator::Lower | Operator::Upper | Operator::ToggleCase => {

@@ -16,6 +16,9 @@ task that removes it.
 | `.` does not repeat a surround with a tag (`ysiwt`, `cs"t`): the change happens after the prompt, not in the repeated command. | open |
 | The gutter gets one column wider when the first diagnostic arrives, so the text moves right. | Phase 3 (fixed sign column) |
 | A file that is not saved yet has no language server: `didOpen` needs a path. | open |
+| The hover popup and the completion menu show plain text: no Markdown styling, no syntax colors. | Phase 3 |
+| The completion menu has no scroll: it shows the first 12 matches. | Phase 3 |
+| `:copen` lists the quickfix items on the message line, not in a window. | Phase 3 |
 | `<Up>` and `<Down>` in insert mode cannot put the cursor after the last char of a longer line. | open |
 | A message stays on the last row until another message or `<Esc>` replaces it. | Phase 3 (message timeout) |
 | No soft wrap: long lines scroll sideways. | Task 3.5 |

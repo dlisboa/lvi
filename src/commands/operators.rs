@@ -87,7 +87,11 @@ fn range_for(
     }?;
     let lines_only = matches!(
         op,
-        Operator::Indent | Operator::Dedent | Operator::Reindent | Operator::Filter
+        Operator::Indent
+            | Operator::Dedent
+            | Operator::Reindent
+            | Operator::Filter
+            | Operator::Format
     );
     Some(if lines_only {
         OpRange {
@@ -291,6 +295,7 @@ pub fn run_operator(editor: &mut Editor, op: Operator, range: OpRange) {
         Operator::Indent | Operator::Dedent | Operator::Reindent => indent_range(editor, op, range),
         Operator::Filter => filter_prompt(editor, range),
         Operator::Surround => super::surround::add(editor, &[(range, true)]),
+        Operator::Format => format_range(editor, range),
     }
 }
 
@@ -433,4 +438,10 @@ fn change_range(editor: &mut Editor, range: OpRange) {
     doc.apply(ChangeSet::delete(len, start..end), &mut view.cursors);
     *view.cursors.primary_mut() = Cursor::at(start);
     editor.mode = Mode::Insert;
+}
+
+/// `gq`: ask the language server to format the lines of `range`.
+fn format_range(editor: &mut Editor, range: OpRange) {
+    let request = crate::editor::lsp_state::LspRequest::Format(Some((range.start, range.end)));
+    editor.lsp_request(request);
 }

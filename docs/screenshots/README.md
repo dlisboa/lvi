@@ -20,3 +20,11 @@ Each picture comes from a script in `shots/`, run on the real release binary in 
 
 ![p1-search](p1-search.png)
 
+## p2d-lsp-diagnostic
+
+![p2d-lsp-diagnostic](p2d-lsp-diagnostic.png)
+
+## p2d-lsp-hover
+
+![p2d-lsp-hover](p2d-lsp-hover.png)
+

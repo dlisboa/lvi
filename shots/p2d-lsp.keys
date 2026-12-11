@@ -1,0 +1,8 @@
+# size 80x20 file=tests/fixtures/lsp-demo/src/main.rs
+@sleep 9000
+gg]d
+@sleep 300
+@snap p2d-lsp-diagnostic
+7GfdK
+@sleep 2500
+@snap p2d-lsp-hover

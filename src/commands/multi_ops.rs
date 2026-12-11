@@ -32,7 +32,7 @@ pub fn run_ranges(editor: &mut Editor, op: Operator, ranges: Vec<(OpRange, bool)
     if let [(range, _)] = ranges.as_slice() {
         return run_operator(editor, op, *range);
     }
-    if op == Operator::Filter {
+    if matches!(op, Operator::Filter | Operator::Format) {
         let primary = ranges.iter().find(|(_, p)| *p).unwrap_or(&ranges[0]).0;
         return run_operator(editor, op, primary);
     }
@@ -55,6 +55,7 @@ pub fn run_ranges(editor: &mut Editor, op: Operator, ranges: Vec<(OpRange, bool)
         | Operator::Dedent
         | Operator::Reindent
         | Operator::Filter
+        | Operator::Format
         | Operator::Surround => {
             indent(editor, op, &ranges);
         }

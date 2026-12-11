@@ -47,6 +47,10 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:lsp-log` | `:lsp-log` |  |  | Open the log (stderr) of the language server of this buffer |
 | `:lsp-restart` | `:lsp-restart` |  |  | Restart the language server of this buffer |
 | `:lsp-stop` | `:lsp-stop` |  |  | Stop the language server of this buffer |
+| `:format` | `:form` | `:fmt` |  | Format the buffer with the language server |
+| `:copen` | `:cope` | `:quickfix-list` |  | List the quickfix items |
+| `:cnext` | `:cn` | `:quickfix-next` |  | Go to the next quickfix item |
+| `:cprevious` | `:cp` | `:cprev`, `:quickfix-prev` |  | Go to the previous quickfix item |
 | `:nohlsearch` | `:noh` | `:clear-search-highlight` |  | Hide the search highlight until the next search |
 
 ## Options for `:set`

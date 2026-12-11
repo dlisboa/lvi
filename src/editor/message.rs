@@ -36,6 +36,9 @@ pub struct CmdLine {
     pub typed: String,
     /// While completing with `<Tab>`: the matches and the one shown.
     pub completion: Option<Completion>,
+    /// Text shown instead of the prefix, for a prompt such as
+    /// `rename: `. Empty for `:`, `/` and `?`.
+    pub label: String,
 }
 
 /// The state of `<Tab>` completion in the command line.

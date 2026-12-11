@@ -151,3 +151,68 @@ because the document maps them in the same place as its marks.
 | `:lsp-log` | Open the log of the server of this buffer (its stderr). |
 | `:lsp-stop` | Stop the server (`shutdown`, `exit`). It stays stopped for its buffers. |
 | `:lsp-restart` | Stop the server, then start it again at the next sync. |
+
+## 8. Features
+
+Code: `src/commands/lsp.rs` (the commands), `src/app/lsp_features.rs` (requests and replies),
+`src/app/lsp_edits.rs` (edits), `src/ui/hover.rs` and `src/ui/menu.rs` (the layers).
+
+A command only pushes an `LspRequest` to `Editor::lsp_requests`. Without a server for the buffer,
+it shows "No language server for this buffer" instead. After the event, `App::sync_lsp` first
+sends the document changes, then the requests, so the server always sees the text that the
+positions refer to:
+
+```text
+gd ──▶ Editor::lsp_requests ──▶ sync_lsp: didChange, then the request
+                                    │ pending[(server, id)] = RequestKind
+reply ──▶ App::on_reply(kind) ──▶ jump │ quickfix │ popup │ menu │ edits
+```
+
+| Keys | Request | Reply |
+|---|---|---|
+| `gd` `gD` `gy` `gI` | definition, declaration, type definition, implementation | one location: jump (and push the jump list); several: the quickfix list |
+| `gr` | references (ADR [0007](adr/0007-gr-is-references.md)) | as above |
+| `K`, `<Space>k` | hover | a popup of plain text; code fences are dropped; the next key closes it and runs |
+| `<Space>r` | rename | the prompt `rename: <word>`; the `WorkspaceEdit` changes each file |
+| `<Space>a` | code actions | a numbered menu; a pick applies the edit, then runs the command (`codeAction/resolve` first if the action has neither) |
+| `:format`, `:fmt` | formatting | the edits, as one undo step; dropped if the text changed since the request |
+| `gq{motion}` | range formatting | as above, or a message if the server cannot format a range |
+| `<C-x><C-o>`, or typing | completion | a menu filtered by the typed word |
+| `<C-k>` (insert) | signature help | the active signature on the message line |
+
+### The quickfix list
+
+`Editor::quickfix` holds the locations of the last `gr` (or goto with several results), with the
+text of each line. `]q`/`:cnext` and `[q`/`:cprev` go through them and open the files. `:copen`
+lists them on the message line, `>` before the current one.
+
+### Workspace edits
+
+`apply_workspace_edit` takes `changes` and `documentChanges`. The edits of one file become one
+changeset, so `u` in that buffer undoes them. A file that is not open is read into a new document
+that is not shown (`Editor::load_doc`); it is then modified, and `:wa` writes it. Resource
+operations (create, rename, delete a file) give an error.
+
+### Completion
+
+- Typing a word char that makes the word 2 chars long, or a trigger char of the server
+  (`completionProvider.triggerCharacters`), sends a request. Only one waits at a time.
+- If the word under the cursor changed before the reply arrived, the reply is dropped and a new
+  request goes out for the current word.
+- The menu filters the items by the typed word (case-insensitive prefix). It closes when insert
+  mode ends, the cursor moves before the word, or no item matches (`Component::is_stale`).
+- `<C-n>`/`<Tab>`/`<Down>` and `<C-p>`/`<S-Tab>`/`<Up>` select, `<CR>` accepts, `<Esc>` closes the
+  menu and leaves insert mode. Other keys type as usual.
+- Accept replaces the word (from the start of the item's `textEdit`, else the word start) with the
+  item's text, and applies its `additionalTextEdits`, as one change of the insert session. So `u`
+  after `<Esc>` undoes the typing and the completion together.
+
+### A real server
+
+`tests/lsp_real.rs` runs goto, rename and completion against rust-analyzer. It is ignored by
+default; run it with `cargo test --test lsp_real -- --ignored`. `shots/p2d-lsp.keys` takes the
+pictures below with the release binary.
+
+![A diagnostic in the gutter and on the message line](screenshots/p2d-lsp-diagnostic.png)
+
+![The hover popup of `add`](screenshots/p2d-lsp-hover.png)

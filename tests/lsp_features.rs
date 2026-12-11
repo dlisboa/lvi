@@ -1,0 +1,338 @@
+//! LSP features against the fake server: goto, references and the
+//! quickfix list, hover, rename, code actions, formatting, completion
+//! and signature help.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use lvi::lsp::json::Json;
+use lvi::obj;
+use lvi::testing::fake_lsp::FakeLsp;
+use lvi::testing::harness::Harness;
+
+const MAIN: &str = "fn main() {\n    let x = 1;\n}\n";
+const LIB: &str = "pub fn x() {}\n";
+
+/// A new Cargo project in `target/test-tmp/<name>` with `src/main.rs`
+/// and `src/lib.rs`.
+fn project(name: &str) -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("target/test-tmp")
+        .join(name);
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(dir.join("src")).expect("create the project");
+    fs::write(dir.join("Cargo.toml"), "[package]\n").expect("write Cargo.toml");
+    fs::write(dir.join("src/main.rs"), MAIN).expect("write main.rs");
+    fs::write(dir.join("src/lib.rs"), LIB).expect("write lib.rs");
+    dir
+}
+
+/// A harness with `src/main.rs` open, after `didOpen`.
+fn start(name: &str, fake: &FakeLsp) -> (Harness, PathBuf) {
+    let dir = project(name);
+    let mut h = Harness::with_lsp(fake.spawner());
+    h.keys(&format!(":e {}<CR>", dir.join("src/main.rs").display()));
+    h.wait_until(|_| fake.count("textDocument/didOpen") == 1);
+    (h, dir)
+}
+
+fn uri(dir: &Path, file: &str) -> String {
+    format!("file://{}", dir.join("src").join(file).display())
+}
+
+fn pos(line: i64, character: i64) -> Json {
+    obj! { "line" => line, "character" => character }
+}
+
+fn range(l1: i64, c1: i64, l2: i64, c2: i64) -> Json {
+    obj! { "start" => pos(l1, c1), "end" => pos(l2, c2) }
+}
+
+fn location(uri: &str, l1: i64, c1: i64, l2: i64, c2: i64) -> Json {
+    obj! { "uri" => uri, "range" => range(l1, c1, l2, c2) }
+}
+
+fn edit(l1: i64, c1: i64, l2: i64, c2: i64, text: &str) -> Json {
+    obj! { "range" => range(l1, c1, l2, c2), "newText" => text }
+}
+
+fn cursor(h: &Harness) -> usize {
+    h.app.editor.current().0.cursors.primary().pos
+}
+
+fn current_name(h: &Harness) -> String {
+    h.app.editor.current().1.display_name()
+}
+
+#[test]
+fn gd_jumps_single() {
+    let fake = FakeLsp::new();
+    let (mut h, dir) = start("lspf_gd", &fake);
+    let main = uri(&dir, "main.rs");
+    fake.on("textDocument/definition", move |_| {
+        location(&main, 0, 3, 0, 7)
+    });
+    h.keys("jwgd");
+    h.wait_until(|h| cursor(h) == 3);
+    let params = &fake.messages("textDocument/definition")[0];
+    assert_eq!(params.path(&["params", "position"]), Some(&pos(1, 4)));
+    h.keys("<C-o>");
+    assert_eq!(cursor(&h), 16);
+}
+
+#[test]
+fn gd_opens_other_file() {
+    let fake = FakeLsp::new();
+    let (mut h, dir) = start("lspf_gd_file", &fake);
+    let lib = uri(&dir, "lib.rs");
+    fake.on("textDocument/implementation", move |_| {
+        Json::Arr(vec![obj! { "targetUri" => lib.as_str(), "targetSelectionRange" => range(0, 7, 0, 8), "targetRange" => range(0, 0, 0, 13) }])
+    });
+    h.keys("gI");
+    h.wait_until(|h| current_name(h).ends_with("lib.rs"));
+    assert_eq!(cursor(&h), 7);
+}
+
+#[test]
+fn gr_fills_quickfix() {
+    let fake = FakeLsp::new();
+    let (mut h, dir) = start("lspf_gr", &fake);
+    let (main, lib) = (uri(&dir, "main.rs"), uri(&dir, "lib.rs"));
+    fake.on("textDocument/references", move |_| {
+        Json::Arr(vec![
+            location(&main, 1, 8, 1, 9),
+            location(&lib, 0, 7, 0, 8),
+        ])
+    });
+    h.keys("gr");
+    h.wait_until(|h| h.app.editor.quickfix.items.len() == 2);
+    let screen = h.screen();
+    assert!(screen.contains("main.rs:2:9"), "{screen}");
+    assert!(screen.contains("lib.rs:1:8"), "{screen}");
+    assert_eq!(cursor(&h), 20, "the first item");
+    h.keys("<CR>]q");
+    assert!(current_name(&h).ends_with("lib.rs"));
+    assert_eq!(cursor(&h), 7);
+    h.keys("[q");
+    assert_eq!(cursor(&h), 20);
+    h.keys(":copen<CR>");
+    assert!(h.screen().contains("lib.rs:1:8"));
+}
+
+#[test]
+fn hover_popup_text() {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start("lspf_hover", &fake);
+    fake.on("textDocument/hover", |_| {
+        let value = "```rust\nfn main()\n```\n---\nThe entry point.";
+        obj! { "contents" => obj! { "kind" => "markdown", "value" => value } }
+    });
+    h.keys("K");
+    h.wait_until(|h| h.app.layers.has("hover"));
+    let screen = h.screen();
+    assert!(screen.contains("fn main()"), "{screen}");
+    assert!(screen.contains("The entry point."), "{screen}");
+    assert!(!screen.contains("```"), "{screen}");
+    h.keys("j");
+    assert!(!h.app.layers.has("hover"));
+    assert_eq!(cursor(&h), 12, "the key goes on");
+}
+
+#[test]
+fn rename_applies_workspace_edit_two_files() {
+    let fake = FakeLsp::new();
+    let (mut h, dir) = start("lspf_rename", &fake);
+    let (main, lib) = (uri(&dir, "main.rs"), uri(&dir, "lib.rs"));
+    fake.on("textDocument/rename", move |p| {
+        let name = p
+            .get("newName")
+            .and_then(Json::as_str)
+            .unwrap_or("")
+            .to_string();
+        let mut changes = obj! {};
+        changes.set(&main, vec![edit(1, 8, 1, 9, &name)]);
+        changes.set(&lib, vec![edit(0, 7, 0, 8, &name)]);
+        obj! { "changes" => changes }
+    });
+    h.keys("jw<Space>r");
+    assert!(h.screen().contains("rename: let"), "{}", h.screen());
+    h.keys("<C-u>count<CR>");
+    h.wait_until(|h| h.text().contains("count"));
+    assert_eq!(h.text(), "fn main() {\n    let count = 1;\n}\n");
+    let lib_doc = h
+        .app
+        .editor
+        .docs
+        .values()
+        .find(|d| d.display_name().ends_with("lib.rs"));
+    assert_eq!(
+        lib_doc.map(|d| d.text.to_string()),
+        Some("pub fn count() {}\n".into())
+    );
+    assert!(lib_doc.is_some_and(lvi::editor::document::Document::is_modified));
+}
+
+#[test]
+fn code_action_apply() {
+    let fake = FakeLsp::new();
+    let (mut h, dir) = start("lspf_action", &fake);
+    let main = uri(&dir, "main.rs");
+    fake.on("textDocument/codeAction", move |_| {
+        let mut changes = obj! {};
+        changes.set(&main, vec![edit(1, 8, 1, 9, "_x")]);
+        let cmd = obj! { "title" => "Run it", "command" => "demo.run" };
+        Json::Arr(vec![
+            obj! { "title" => "Prefix with _", "edit" => obj! { "changes" => changes } },
+            cmd,
+        ])
+    });
+    h.keys("jw<Space>a");
+    h.wait_until(|h| h.app.layers.has("menu"));
+    assert!(h.screen().contains("1. Prefix with _"), "{}", h.screen());
+    assert!(h.screen().contains("2. Run it"));
+    h.keys("1");
+    assert!(!h.app.layers.has("menu"));
+    assert_eq!(h.text(), "fn main() {\n    let _x = 1;\n}\n");
+    h.keys("<Space>a");
+    h.wait_until(|h| h.app.layers.has("menu"));
+    h.keys("j<CR>");
+    h.wait_until(|_| fake.count("workspace/executeCommand") == 1);
+}
+
+#[test]
+fn format_whole_buffer() {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start("lspf_format", &fake);
+    fake.on("textDocument/formatting", |_| {
+        Json::Arr(vec![edit(1, 0, 1, 4, "  ")])
+    });
+    h.keys(":format<CR>");
+    h.wait_until(|h| h.text().contains("\n  let"));
+    let msg = &fake.messages("textDocument/formatting")[0];
+    assert_eq!(
+        msg.path(&["params", "options", "tabSize"])
+            .and_then(Json::as_i64),
+        Some(4)
+    );
+    h.keys("u");
+    assert_eq!(h.text(), MAIN);
+    h.keys("gqj");
+    h.wait_until(|h| h.message().is_some());
+    assert!(
+        h.message().is_some_and(|m| m.contains("range")),
+        "{:?}",
+        h.message()
+    );
+}
+
+/// Answer completion with `println!` and `print!`, replacing the word
+/// before the cursor.
+fn complete_print(fake: &FakeLsp, additional: bool) {
+    fake.on("textDocument/completion", move |p| {
+        let line = p
+            .path(&["position", "line"])
+            .and_then(Json::as_i64)
+            .unwrap_or(0);
+        let ch = p
+            .path(&["position", "character"])
+            .and_then(Json::as_i64)
+            .unwrap_or(0);
+        let mut first =
+            obj! { "label" => "println!", "textEdit" => edit(line, 0, line, ch, "println!(\"\")") };
+        if additional {
+            first.set(
+                "additionalTextEdits",
+                vec![edit(0, 0, 0, 0, "use std::fmt;\n")],
+            );
+        }
+        let items = vec![
+            first,
+            obj! { "label" => "print!" },
+            obj! { "label" => "other" },
+        ];
+        obj! { "isIncomplete" => false, "items" => items }
+    });
+}
+
+#[test]
+fn completion_accept_applies_text_edit() {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start("lspf_complete", &fake);
+    complete_print(&fake, false);
+    h.keys("Gopr");
+    h.wait_until(|h| h.app.layers.has("menu"));
+    let screen = h.screen();
+    assert!(
+        screen.contains("println!") && screen.contains("print!"),
+        "{screen}"
+    );
+    assert!(
+        !screen.contains("other"),
+        "filtered by the prefix: {screen}"
+    );
+    h.keys("<CR><Esc>");
+    assert_eq!(h.text(), format!("{MAIN}println!(\"\")\n"));
+    h.keys("u");
+    assert_eq!(h.text(), MAIN);
+}
+
+#[test]
+fn completion_select_with_ctrl_n() {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start("lspf_complete_n", &fake);
+    complete_print(&fake, false);
+    h.keys("Go<C-x><C-o>");
+    h.wait_until(|h| h.app.layers.has("menu"));
+    h.keys("<C-n><CR><Esc>");
+    assert_eq!(h.text(), format!("{MAIN}print!\n"));
+}
+
+#[test]
+fn completion_additional_edits() {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start("lspf_complete_add", &fake);
+    complete_print(&fake, true);
+    h.keys("Gopr");
+    h.wait_until(|h| h.app.layers.has("menu"));
+    h.keys("<CR><Esc>");
+    assert_eq!(h.text(), format!("use std::fmt;\n{MAIN}println!(\"\")\n"));
+}
+
+#[test]
+fn signature_help_message() {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start("lspf_signature", &fake);
+    fake.on("textDocument/signatureHelp", |_| {
+        obj! { "signatures" => vec![obj! { "label" => "fn add(a: i32, b: i32) -> i32" }], "activeSignature" => 0 }
+    });
+    h.keys("A<C-k>");
+    h.wait_until(|h| h.message().is_some_and(|m| m.contains("fn add")));
+}
+
+#[test]
+fn no_server_messages_gracefully() {
+    let mut h = Harness::new("a|bc");
+    for keys in ["gd", "gr", "K", "<Space>r", "<Space>a", ":format<CR>"] {
+        h.keys(keys);
+        assert_eq!(
+            h.message().as_deref(),
+            Some("No language server for this buffer"),
+            "{keys}"
+        );
+        h.keys("<Esc>");
+    }
+}
+
+#[test]
+fn completion_reply_for_an_old_word_asks_again() {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start("lspf_complete_stale", &fake);
+    fake.on("textDocument/completion", |_| {
+        Json::Arr(vec![obj! { "label" => "sum" }])
+    });
+    h.keys("Golet z = su");
+    h.wait_until(|h| h.app.layers.has("menu"));
+    assert_eq!(fake.count("textDocument/completion"), 2);
+    h.keys("<CR><Esc>");
+    assert!(h.text().ends_with("let z = sum\n"), "{}", h.text());
+}

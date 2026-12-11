@@ -91,6 +91,7 @@ impl Action {
             Action::Operator(Operator::Reindent) => "Reindent (operator)",
             Action::Operator(Operator::Filter) => "Filter lines through a shell command (operator)",
             Action::Operator(Operator::Surround) => "Surround (operator)",
+            Action::Operator(Operator::Format) => "Format with the language server (operator)",
             Action::Surround => "Surround: ys{motion}{c}, yss{c}, ds{c}, cs{old}{new}",
             Action::AwaitChar(CharTarget::Mark { exact: false }) => "Line of mark (')",
             Action::AwaitChar(CharTarget::Mark { exact: true }) => "Position of mark (`)",

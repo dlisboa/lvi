@@ -44,6 +44,8 @@ pub struct Theme {
     pub popup: Style,
     /// The border and title of a popup.
     pub popup_border: Style,
+    /// The selected item of a menu.
+    pub popup_selected: Style,
     /// A key in the which-key popup.
     pub which_key_key: Style,
     /// The gutter sign and message of an error diagnostic.

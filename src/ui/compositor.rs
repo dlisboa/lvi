@@ -40,6 +40,12 @@ pub trait Component: std::fmt::Debug {
 
     /// A name, so that the app can find a layer (for example "which-key").
     fn name(&self) -> &'static str;
+
+    /// True if the layer no longer fits the editor state and must close,
+    /// for example a completion menu after insert mode ends.
+    fn is_stale(&self, _editor: &Editor) -> bool {
+        false
+    }
 }
 
 /// The stack of layers.
@@ -57,6 +63,11 @@ impl Compositor {
     /// Remove each layer with this name.
     pub fn remove(&mut self, name: &str) {
         self.layers.retain(|l| l.name() != name);
+    }
+
+    /// Remove the layers that are stale (`Component::is_stale`).
+    pub fn prune(&mut self, editor: &Editor) {
+        self.layers.retain(|l| !l.is_stale(editor));
     }
 
     /// True if a layer with this name is open.
