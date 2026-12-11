@@ -4,7 +4,9 @@
 //! The VT parser in the tests (Task 1.12) accepts only these sequences, so
 //! an undocumented sequence fails a test.
 //!
-//! Task 1.6 adds `sgr` for colors and text attributes, next to `Style`.
+//! `sgr` turns a `ui::style::Style` into one SGR sequence.
+
+use crate::ui::style::{Color, Modifiers, Style};
 
 /// Switch to the alternate screen. The shell screen comes back on exit.
 pub const ENTER_ALT_SCREEN: &str = "\x1b[?1049h";
@@ -57,12 +59,56 @@ pub fn cursor_shape(shape: CursorShape) -> &'static str {
     }
 }
 
+/// One SGR sequence that sets exactly `style`: it starts with `0` (reset),
+/// then adds the attributes and the colors. A full reset each time makes
+/// the result independent of the style that was active before.
+pub fn sgr(style: &Style) -> String {
+    let mut codes = vec!["0".to_string()];
+    let m = style.mods;
+    for (flag, code) in [
+        (Modifiers::BOLD, "1"),
+        (Modifiers::DIM, "2"),
+        (Modifiers::ITALIC, "3"),
+        (Modifiers::UNDERLINE, "4"),
+        (Modifiers::UNDERCURL, "4:3"),
+        (Modifiers::REVERSE, "7"),
+    ] {
+        if m.contains(flag) {
+            codes.push(code.to_string());
+        }
+    }
+    codes.extend(style.fg.and_then(|c| color_code(c, 38)));
+    codes.extend(style.bg.and_then(|c| color_code(c, 48)));
+    codes.extend(style.underline_color.and_then(|c| color_code(c, 58)));
+    format!("\x1b[{}m", codes.join(";"))
+}
+
+/// The SGR parameters for a color. `base` is 38 (text), 48 (background)
+/// or 58 (underline). `Reset` needs no parameter after the leading `0`.
+fn color_code(color: Color, base: u8) -> Option<String> {
+    match color {
+        Color::Reset => None,
+        Color::Indexed(i) => Some(format!("{base};5;{i}")),
+        Color::Rgb(r, g, b) => Some(format!("{base};2;{r};{g};{b}")),
+    }
+}
+
 /// Restore the cursor shape that the user configured in the terminal.
 pub const DEFAULT_CURSOR_SHAPE: &str = "\x1b[0 q";
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sgr_full_style() {
+        let style = Style::new()
+            .fg(Color::Rgb(1, 2, 3))
+            .bg(Color::Indexed(4))
+            .bold();
+        assert_eq!(sgr(&style), "\x1b[0;1;38;2;1;2;3;48;5;4m");
+        assert_eq!(sgr(&Style::new()), "\x1b[0m");
+    }
 
     #[test]
     fn move_to_is_one_based() {

@@ -15,3 +15,4 @@ pub mod core;
 pub mod input;
 pub mod term;
 pub mod testing;
+pub mod ui;
