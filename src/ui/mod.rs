@@ -2,10 +2,13 @@
 //! never changes it. See `docs/rendering.md`.
 
 pub mod cmdline;
+pub mod compositor;
 pub mod cursor;
 pub mod editor_view;
+pub mod popup;
 pub mod render;
 pub mod statusline;
 pub mod style;
 pub mod surface;
 pub mod theme;
+pub mod which_key;

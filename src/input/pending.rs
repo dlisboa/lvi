@@ -22,7 +22,7 @@
 //! - A command after an operator cancels: vi has no `d` + `x`.
 
 use super::key::{KeyCode, KeyEvent};
-use super::keymap::{Action, CharTarget, Keymap, Keymaps, Lookup};
+use super::keymap::{Action, CharTarget, Keymap, Keymaps, Lookup, Node};
 use crate::commands::{Command, Operator};
 use crate::core::motion::{CharSearch, Motion};
 use crate::core::textobject::TextObject;
@@ -79,6 +79,19 @@ pub enum Resolution {
     },
 }
 
+/// What the pending keys wait for, for the which-key popup.
+#[derive(Debug, Clone, Copy)]
+pub enum Waiting<'a> {
+    /// The next key of a group: its label and node.
+    Group(&'static str, &'a Node),
+    /// A register name, after `"`.
+    Register,
+    /// A mark name, after `'` or `` ` ``.
+    Mark,
+    /// Another char (`f`, `r` …): nothing to list.
+    Char,
+}
+
 /// The pending keys of normal mode. See the module doc.
 #[derive(Debug, Default)]
 pub struct Pending {
@@ -101,6 +114,35 @@ impl Pending {
             && self.operator.is_none()
             && self.keys.is_empty()
             && self.awaiting_char.is_none()
+    }
+
+    /// What the pending keys wait for, or `None` when idle.
+    pub fn waiting<'a>(&self, maps: &'a Keymaps, visual: bool) -> Option<Waiting<'a>> {
+        if self.awaiting_register {
+            return Some(Waiting::Register);
+        }
+        if let Some(target) = self.awaiting_char {
+            return Some(if matches!(target, CharTarget::Mark { .. }) {
+                Waiting::Mark
+            } else {
+                Waiting::Char
+            });
+        }
+        let map = match (self.operator.is_some(), visual) {
+            (true, _) => &maps.operator_pending,
+            (false, true) => &maps.visual,
+            (false, false) => &maps.normal,
+        };
+        if self.keys.is_empty() {
+            return self
+                .operator
+                .is_some()
+                .then_some(Waiting::Group("motion", map.root()));
+        }
+        match map.lookup(&self.keys) {
+            Lookup::Prefix(node @ Node::Group { label, .. }) => Some(Waiting::Group(label, node)),
+            _ => None,
+        }
     }
 
     /// Handle one key. See the module doc. `visual` selects the visual

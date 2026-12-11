@@ -40,4 +40,10 @@ pub struct Theme {
     pub selection: Style,
     /// The `~` on rows after the end of the file.
     pub tilde: Style,
+    /// The body of a popup.
+    pub popup: Style,
+    /// The border and title of a popup.
+    pub popup_border: Style,
+    /// A key in the which-key popup.
+    pub which_key_key: Style,
 }

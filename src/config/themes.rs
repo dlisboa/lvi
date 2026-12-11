@@ -41,5 +41,8 @@ pub fn default_dark() -> Theme {
         search_match: Style::new().bg(SEARCH),
         selection: Style::new().bg(SELECTION),
         tilde: Style::new().fg(FG_GUTTER),
+        popup: Style::new().fg(FG).bg(BG_STATUS),
+        popup_border: Style::new().fg(BLUE).bg(BG_STATUS),
+        which_key_key: Style::new().fg(YELLOW).bg(BG_STATUS).bold(),
     }
 }

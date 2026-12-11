@@ -13,11 +13,13 @@
 
 mod ex_requests;
 mod repeat;
+mod which_key;
 
 use std::io::{self, Write};
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
+use crate::clock::Clock;
 use crate::commands::{self, Operator, cmdline, insert, replace, search, visual};
 use crate::core::cursor::Cursors;
 use crate::core::rect::Rect;
@@ -32,6 +34,7 @@ use crate::term::backend::{Backend, TerminalBackend, TestBackend};
 use crate::term::escape::{ENABLE_BRACKETED_PASTE, ENTER_ALT_SCREEN};
 use crate::term::raw::{self, RawMode};
 use crate::term::sys;
+use crate::ui::compositor::Compositor;
 use crate::ui::render::render;
 use crate::ui::surface::Surface;
 
@@ -63,6 +66,12 @@ pub struct App<B: Backend> {
     /// For incremental search: the cursors, top line and left column
     /// before `/` or `?`, restored on `<Esc>`.
     search_origin: Option<(Cursors, usize, usize)>,
+    /// The layers over the editor view (popups).
+    pub layers: Compositor,
+    /// The clock for timers. Tests use a fake clock.
+    pub clock: Clock,
+    /// When the pending keys started to wait, for the which-key delay.
+    pending_since: Option<std::time::Instant>,
 }
 
 impl<B: Backend> App<B> {
@@ -83,6 +92,9 @@ impl<B: Backend> App<B> {
             insert_register: false,
             one_normal_command: false,
             search_origin: None,
+            layers: Compositor::default(),
+            clock: Clock::System,
+            pending_since: None,
         }
     }
 
@@ -119,6 +131,9 @@ impl<B: Backend> App<B> {
         if self.editor.confirm.is_some() {
             return self.confirm_key(key);
         }
+        if !self.layers.is_empty() && self.layers.handle_key(key, &mut self.editor) {
+            return;
+        }
         if self
             .editor
             .message
@@ -142,6 +157,7 @@ impl<B: Backend> App<B> {
     fn normal_key(&mut self, key: KeyEvent) {
         let visual = matches!(self.editor.mode, Mode::Visual(_));
         let step = self.pending.push(key, &self.editor.config.keys, visual);
+        self.pending_since = (step == Step::Wait).then(|| self.clock.now());
         if let Step::Run(resolved) = step {
             if let Resolution::Search { forward, operator } = resolved.what {
                 self.open_search(forward, operator, resolved.count);
@@ -286,6 +302,7 @@ impl<B: Backend> App<B> {
         self.editor.prepare_frame(w, h);
         let mut frame = Surface::new(Rect::new(0, 0, w, h));
         let cursor = render(&self.editor, &mut frame);
+        self.layers.render(frame.area, &mut frame, &self.editor);
         self.backend.draw(&frame, &self.prev, cursor)?;
         self.prev = frame;
         Ok(())
@@ -312,12 +329,18 @@ impl<B: Backend> App<B> {
             std::env::var_os("LVI_DEBUG_PANIC").is_none(),
             "LVI_DEBUG_PANIC is set: panic after the first frame"
         );
-        while let Ok(first) = events.recv() {
-            for event in std::iter::once(first).chain(events.try_iter()) {
-                if event == Event::Resize {
-                    on_resize(&mut self.backend);
+        loop {
+            match self.next_event(events) {
+                Wait::Event(first) => {
+                    for event in std::iter::once(first).chain(events.try_iter()) {
+                        if event == Event::Resize {
+                            on_resize(&mut self.backend);
+                        }
+                        self.handle_event(event);
+                    }
                 }
-                self.handle_event(event);
+                Wait::Timeout => self.tick(),
+                Wait::Closed => break,
             }
             if self.editor.should_quit {
                 break;
@@ -325,6 +348,28 @@ impl<B: Backend> App<B> {
             self.render()?;
         }
         Ok(())
+    }
+}
+
+/// What `next_event` got.
+enum Wait {
+    Event(Event),
+    Timeout,
+    Closed,
+}
+
+impl<B: Backend> App<B> {
+    /// Wait for the next event, or until the which-key deadline.
+    fn next_event(&self, events: &Receiver<Event>) -> Wait {
+        let Some(deadline) = self.next_deadline() else {
+            return events.recv().map_or(Wait::Closed, Wait::Event);
+        };
+        let wait = deadline.saturating_duration_since(self.clock.now());
+        match events.recv_timeout(wait) {
+            Ok(event) => Wait::Event(event),
+            Err(mpsc::RecvTimeoutError::Timeout) => Wait::Timeout,
+            Err(mpsc::RecvTimeoutError::Disconnected) => Wait::Closed,
+        }
     }
 }
 

@@ -44,6 +44,7 @@ impl Harness {
         let mut editor = Editor::with_text(Config::default(), &text);
         editor.current_mut().0.cursors = cursors_at(&positions);
         let mut app = App::new(editor, TestBackend::new(w, h));
+        app.clock = crate::clock::Clock::fake();
         app.render().expect("the test backend does not fail");
         Self { app }
     }
@@ -57,6 +58,19 @@ impl Harness {
         for key in parse_keys(notation).expect("valid key notation") {
             self.app.handle_event(Event::Key(key));
         }
+        self.app.render().expect("the test backend does not fail");
+        self
+    }
+
+    /// Move the fake clock forward by `ms` milliseconds, run the timers
+    /// (the which-key popup), then draw a frame.
+    ///
+    /// # Panics
+    ///
+    /// Never: the test backend does not fail.
+    pub fn tick(&mut self, ms: u64) -> &mut Self {
+        self.app.clock.advance(std::time::Duration::from_millis(ms));
+        self.app.tick();
         self.app.render().expect("the test backend does not fail");
         self
     }

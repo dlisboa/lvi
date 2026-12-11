@@ -1,0 +1,15 @@
+cursor: Some((4, 0)) Block
+  1 line one
+  2 line two
+    ~
+    ~
+    ~
+    ~
+    ~
+    ~
+  ╭─ view ─────────────────────────────────────────────────╮
+  │ b  Scroll so that the cursor line is at the bottom (zb │
+  │ t  Scroll so that the cursor line is at the top (zt)   │
+  │ z  Scroll so that the cursor line is in the middle (zz │
+ N╰────────────────────────────────────────────────────────╯
+

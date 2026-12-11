@@ -1,0 +1,71 @@
+//! The which-key popup: after a prefix key and a delay, the next keys.
+
+use lvi::testing::harness::Harness;
+
+#[test]
+fn which_key_appears_after_delay() {
+    let mut h = Harness::with_size("|a\nb\n", 60, 16);
+    h.keys("g");
+    assert!(!h.screen().contains("goto"));
+    h.tick(300);
+    let screen = h.screen();
+    assert!(screen.contains("goto"), "{screen}");
+    assert!(screen.contains("First line"), "{screen}");
+}
+
+#[test]
+fn which_key_not_shown_if_fast() {
+    let mut h = Harness::with_size("|a\nb\n", 60, 16);
+    h.keys("g");
+    h.tick(100);
+    assert!(!h.screen().contains("goto"));
+}
+
+#[test]
+fn which_key_closes_and_key_runs() {
+    let mut h = Harness::with_size("a\n|b\n", 60, 16);
+    h.keys("g");
+    h.tick(400);
+    h.keys("g");
+    assert_eq!(h.markup(), "|a\nb\n");
+    assert!(!h.screen().contains("goto"));
+}
+
+#[test]
+fn operator_pending_lists_motions_and_objects() {
+    let mut h = Harness::with_size("|a b\n", 80, 30);
+    h.keys("d");
+    h.tick(300);
+    let screen = h.screen();
+    assert!(screen.contains("Next word start"), "{screen}");
+    assert!(screen.contains("+inner"), "{screen}");
+    h.keys("w");
+    assert_eq!(h.text(), "b\n");
+}
+
+#[test]
+fn registers_popup_shows_contents() {
+    let mut h = Harness::with_size("|foo bar\n", 60, 16);
+    h.keys("\"ayiw\"");
+    h.tick(300);
+    let screen = h.screen();
+    assert!(screen.contains("registers"), "{screen}");
+    assert!(screen.contains("\"a") && screen.contains("foo"), "{screen}");
+}
+
+#[test]
+fn window_group_has_a_label() {
+    let mut h = Harness::with_size("|a\n", 80, 30);
+    h.keys("<C-w>");
+    h.tick(300);
+    assert!(h.screen().contains("window"));
+    assert!(h.screen().contains("Split the window"));
+}
+
+#[test]
+fn which_key_screen() {
+    let mut h = Harness::with_size("|line one\nline two\n", 60, 14);
+    h.keys("z");
+    h.tick(300);
+    h.assert_screen("p2_which_key_z");
+}

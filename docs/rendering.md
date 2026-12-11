@@ -99,3 +99,53 @@ with a snapshot.
 A run of cells with the same background becomes one `<rect>`. A run of text with the same style
 becomes one `<text>`. A wide char gets its own `<text>`, because its glyph in the font is not always
 exactly two cells wide. `cargo xtask shot` (Task 1.12) converts the SVG to PNG.
+
+## The compositor
+
+Code: `src/ui/compositor.rs`, `src/ui/popup.rs`, `src/ui/which_key.rs`.
+
+The editor view is the base of each frame. `App::layers` (a `Compositor`) is a stack of `Component`s
+over it: popups now, menus and pickers later.
+
+```
+layer 1   ┌ which-key ┐     drawn last
+base      editor view       ui::render
+```
+
+- `App::render` draws the base with `ui::render`, then `Compositor::render` draws each layer, bottom
+  first.
+- A key goes to the layers first, top first (`Compositor::handle_key`). A layer returns `Consumed`
+  (it keeps the key), `Ignored` (the key goes down) or `Close { pass_on }` (the layer closes, and the
+  key goes on if `pass_on`). Only a key that no layer keeps reaches the modes.
+
+`popup::place` finds a rect near an anchor (the bottom right, the cursor, the center) and clamps it
+above the command line. `popup::draw_box` draws the background, a rounded border and a title.
+
+## Which-key
+
+When a key leaves `Pending` waiting, the app stores the time (`pending_since`). If no key arrives
+within `Options::which_key_delay_ms` (300 ms), `App::tick` opens a `WhichKey` layer.
+`Pending::waiting` tells what the keys wait for:
+
+| Waiting for | The popup lists |
+|---|---|
+| the next key of a group (`g`, `z`, `<C-w>`, `i`, `a` …) | each child key with the doc of its action, or `+label` for a group |
+| a motion, after an operator | the operator-pending map: motions, text objects |
+| a register, after `"` | the registers that hold text, with a preview |
+| a mark, after `'` or `` ` `` | the marks, with their line |
+
+The group labels come from `Keymap::label` (for example `g` is "goto"). The popup closes on the next
+key, and the key then runs as usual.
+
+### The timer
+
+`App::run` waits for the next event or for `App::next_deadline`, whichever comes first
+(`Receiver::recv_timeout`); a timeout runs `App::tick`. Timers read the time from `App::clock`. In
+tests it is a fake clock (`Clock::Fake`), and `Harness::tick(ms)` moves it, so timer tests need no
+sleep:
+
+```rust
+h.keys("g");
+h.tick(300);
+assert!(h.screen().contains("goto"));
+```

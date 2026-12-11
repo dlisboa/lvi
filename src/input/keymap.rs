@@ -206,6 +206,11 @@ impl Keymap {
         }
     }
 
+    /// The root group of the keymap.
+    pub fn root(&self) -> &Node {
+        &self.root
+    }
+
     /// Look up a key sequence.
     pub fn lookup(&self, keys: &[KeyEvent]) -> Lookup<'_> {
         let mut node = &self.root;
