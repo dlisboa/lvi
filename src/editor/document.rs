@@ -20,6 +20,7 @@ use crate::core::changeset::{Assoc, ChangeSet};
 use crate::core::cursor::Cursors;
 use crate::core::history::History;
 use crate::core::line_ending::{self, LineEnding};
+use crate::editor::lsp_state::{Diagnostic, DocLsp, LspChange};
 
 /// A unique id for a document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -54,6 +55,10 @@ pub struct Document {
     /// editor maps the cursors of the other views of this document through
     /// them.
     pub change_log: Vec<ChangeSet>,
+    /// The diagnostics of the language server. Every edit maps them.
+    pub diagnostics: Vec<Diagnostic>,
+    /// The sync state, while a language server has the document open.
+    pub lsp: Option<DocLsp>,
     saved_revision: usize,
 }
 
@@ -79,6 +84,8 @@ impl Document {
             marks: BTreeMap::new(),
             tracked: Vec::new(),
             change_log: Vec::new(),
+            diagnostics: Vec::new(),
+            lsp: None,
             saved_revision: 0,
         }
     }
@@ -91,6 +98,10 @@ impl Document {
             self.history.begin_step(cursors);
         }
         let inverse = cs.invert(&self.text);
+        if let Some(lsp) = &mut self.lsp {
+            lsp.changes
+                .push(LspChange::Edit(cs.clone(), self.text.clone()));
+        }
         cs.apply(&mut self.text);
         cursors.map(&cs);
         self.map_positions(&cs);
@@ -109,7 +120,20 @@ impl Document {
         for pos in self.marks.values_mut().chain(self.tracked.iter_mut()) {
             *pos = cs.map_pos(*pos, Assoc::Before);
         }
+        for diag in &mut self.diagnostics {
+            let start = cs.map_pos(diag.range.0, Assoc::After);
+            let end = cs.map_pos(diag.range.1, Assoc::Before).max(start);
+            diag.range = (start, end);
+        }
         self.change_log.push(cs.clone());
+    }
+
+    /// Tell the language server to take the whole text at the next sync.
+    /// Undo and redo use this: their changesets have no old text.
+    pub fn note_full_change(&mut self) {
+        if let Some(lsp) = &mut self.lsp {
+            lsp.changes.push(LspChange::Full);
+        }
     }
 
     /// Undo one step. Return the cursors from before it.
@@ -118,6 +142,7 @@ impl Document {
         for cs in &applied {
             self.map_positions(cs);
         }
+        self.note_full_change();
         Some(cursors)
     }
 
@@ -127,6 +152,7 @@ impl Document {
         for cs in &applied {
             self.map_positions(cs);
         }
+        self.note_full_change();
         Some(cursors)
     }
 
@@ -204,6 +230,9 @@ impl Document {
         }
         if self.path.as_deref() == Some(target.as_path()) {
             self.mark_saved();
+            if let Some(lsp) = &mut self.lsp {
+                lsp.saved = true;
+            }
             self.mtime = modified_time(&target);
         }
         let name = target

@@ -1,0 +1,77 @@
+//! The language of a document, by file extension or shebang. The name is
+//! the LSP `languageId`.
+
+use std::path::Path;
+
+/// The language of the file at `path` whose first line is `first_line`.
+pub fn language_for(path: &Path, first_line: &str) -> Option<&'static str> {
+    let by_extension = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .and_then(by_extension);
+    by_extension.or_else(|| by_shebang(first_line))
+}
+
+fn by_extension(ext: &str) -> Option<&'static str> {
+    Some(match ext {
+        "rs" => "rust",
+        "ts" | "mts" | "cts" => "typescript",
+        "tsx" => "typescriptreact",
+        "js" | "mjs" | "cjs" => "javascript",
+        "jsx" => "javascriptreact",
+        "go" => "go",
+        "py" | "pyi" => "python",
+        "c" | "h" => "c",
+        "cc" | "cpp" | "cxx" | "hpp" | "hh" => "cpp",
+        "lua" => "lua",
+        "md" | "markdown" => "markdown",
+        "toml" => "toml",
+        "json" | "jsonc" => "json",
+        "css" | "scss" => "css",
+        "html" | "htm" => "html",
+        "sh" | "bash" | "zsh" => "shellscript",
+        _ => return None,
+    })
+}
+
+/// The language of a `#!` line: the program name, or the argument of
+/// `env`.
+fn by_shebang(first_line: &str) -> Option<&'static str> {
+    let rest = first_line.strip_prefix("#!")?;
+    let mut words = rest.split_whitespace();
+    let mut program = words.next()?.rsplit('/').next()?;
+    if program == "env" {
+        program = words.find(|w| !w.starts_with('-'))?;
+    }
+    let program = program.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
+    Some(match program {
+        "python" => "python",
+        "sh" | "bash" | "zsh" | "dash" => "shellscript",
+        "node" | "deno" => "javascript",
+        "lua" => "lua",
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extension_then_shebang() {
+        assert_eq!(language_for(Path::new("a/main.rs"), ""), Some("rust"));
+        assert_eq!(
+            language_for(Path::new("x.tsx"), ""),
+            Some("typescriptreact")
+        );
+        assert_eq!(
+            language_for(Path::new("run"), "#!/usr/bin/env python3"),
+            Some("python")
+        );
+        assert_eq!(
+            language_for(Path::new("run"), "#!/bin/zsh -e"),
+            Some("shellscript")
+        );
+        assert_eq!(language_for(Path::new("notes.txt"), "hello"), None);
+    }
+}

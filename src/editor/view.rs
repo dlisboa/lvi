@@ -6,7 +6,7 @@
 
 use ropey::Rope;
 
-use super::document::DocId;
+use super::document::{DocId, Document};
 use crate::core::cursor::Cursors;
 use crate::core::position::last_line;
 use crate::core::rect::Rect;
@@ -65,14 +65,16 @@ impl View {
         self.area.split_bottom(1).0
     }
 
-    /// The width of the line-number gutter: at least 3 digits, plus one
-    /// space. 0 if line numbers are off.
-    pub fn gutter_width(text: &Rope, number: bool) -> u16 {
+    /// The width of the gutter: the line numbers (at least 3 digits) and
+    /// one space, plus one column for the diagnostic signs when the
+    /// document has diagnostics. Zero without `number` and diagnostics.
+    pub fn gutter_width(doc: &Document, number: bool) -> u16 {
+        let signs = u16::from(!doc.diagnostics.is_empty());
         if !number {
-            return 0;
+            return signs;
         }
-        let digits = (last_line(text) + 1).to_string().len().max(3);
-        u16::try_from(digits + 1).unwrap_or(u16::MAX)
+        let digits = (last_line(&doc.text) + 1).to_string().len().max(3);
+        u16::try_from(digits + 1).unwrap_or(u16::MAX) + signs
     }
 
     /// Scroll so that the primary cursor is visible, with `scrolloff`

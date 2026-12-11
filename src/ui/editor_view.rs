@@ -15,6 +15,7 @@ use crate::core::search::matches_in_line;
 use crate::core::selection::{Span, selection_spans};
 use crate::core::width::{char_width, display_col};
 use crate::editor::Editor;
+use crate::editor::lsp_state::Severity;
 use crate::editor::mode::Mode;
 use crate::editor::view::View;
 
@@ -29,7 +30,7 @@ pub fn render(
     let doc = editor.docs.get(&view.doc)?;
     let opts = &editor.config.options;
     let text_area = view.text_area();
-    let (gutter, body) = text_area.split_left(View::gutter_width(&doc.text, opts.number));
+    let (gutter, body) = text_area.split_left(View::gutter_width(doc, opts.number));
     let cursor_line = doc
         .text
         .char_to_line(view.cursors.primary().pos.min(doc.text.len_chars()));
@@ -79,6 +80,7 @@ fn draw_row(ctx: &ViewCtx<'_>, surface: &mut Surface, row: u16) {
         theme.gutter
     };
     draw_number(surface, ctx.gutter, y, line + 1, number_style);
+    draw_sign(ctx, surface, y, line);
     draw_line(
         surface,
         ctx.text,
@@ -181,6 +183,32 @@ fn style_span(
             u16::try_from(to - from).unwrap_or(0),
         );
         surface.set_style(Rect::new(row.x + x, row.y, w, 1), style);
+    }
+}
+
+/// Draw `●` in the first gutter column if a diagnostic starts on `line`,
+/// in the color of the most severe one.
+fn draw_sign(ctx: &ViewCtx<'_>, surface: &mut Surface, y: u16, line: usize) {
+    let doc = ctx.editor.docs.get(&ctx.view.doc);
+    let on_line = doc.into_iter().flat_map(|d| &d.diagnostics);
+    let worst = on_line
+        .filter(|d| ctx.text.char_to_line(d.range.0.min(ctx.text.len_chars())) == line)
+        .map(|d| d.severity)
+        .min();
+    if let Some(severity) = worst
+        && ctx.gutter.w > 0
+    {
+        let style = severity_style(&ctx.editor.config.theme, severity);
+        surface.set_str(ctx.gutter.x, y, "●", style, ctx.gutter.right());
+    }
+}
+
+/// The theme style for a diagnostic severity.
+pub fn severity_style(theme: &crate::ui::theme::Theme, severity: Severity) -> Style {
+    match severity {
+        Severity::Error => theme.diagnostic_error,
+        Severity::Warning => theme.diagnostic_warning,
+        Severity::Info | Severity::Hint => theme.diagnostic_info,
     }
 }
 

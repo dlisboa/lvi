@@ -46,6 +46,12 @@ pub struct Theme {
     pub popup_border: Style,
     /// A key in the which-key popup.
     pub which_key_key: Style,
+    /// The gutter sign and message of an error diagnostic.
+    pub diagnostic_error: Style,
+    /// The same, for a warning.
+    pub diagnostic_warning: Style,
+    /// The same, for an information or a hint.
+    pub diagnostic_info: Style,
     /// A cursor other than the primary cursor (the terminal shows only
     /// one cursor, so the others are drawn).
     pub secondary_cursor: Style,

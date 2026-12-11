@@ -84,6 +84,8 @@
 | `W` | Next WORD start |
 | `X` | Delete the char before the cursor (dh) |
 | `Y` | Yank whole lines (yy) |
+| `[d` | Go to the previous diagnostic ([d) |
+| `]d` | Go to the next diagnostic (]d) |
 | `^` | First non-blank char of line |
 | `<C-^>` | Show the alternate buffer (<C-^>) |
 | ``` | Position of mark (`) |

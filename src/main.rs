@@ -4,6 +4,7 @@
 //! lvi [FILE]                    edit FILE (a missing file opens as a new buffer)
 //! lvi --version                 print the version
 //! lvi --keytest                 print each decoded key (see term::keytest)
+//! lvi --health                  list the language servers and whether they are on PATH
 //! lvi --headless [OPTIONS] [FILE]
 //!     --size WxH                screen size (default 80x24)
 //!     --keys NOTATION           keys to send, in Vim notation
@@ -23,7 +24,7 @@ use lvi::config::Config;
 use lvi::editor::Editor;
 use lvi::editor::message::Level;
 
-const USAGE: &str = "usage: lvi [FILE] | --version | --keytest | --headless [--size WxH] [--keys K] [--print-screen] [--print-text] [FILE]";
+const USAGE: &str = "usage: lvi [FILE] | --version | --keytest | --health | --headless [--size WxH] [--keys K] [--print-screen] [--print-text] [FILE]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -36,6 +37,13 @@ fn main() -> ExitCode {
             .map(|()| true)
             .map_err(|e| e.to_string()),
         Some("--headless") => headless(&args[1..]),
+        Some("--health") if args.len() == 1 => {
+            let cwd = std::env::current_dir().map_err(|e| e.to_string());
+            cwd.map(|cwd| {
+                print!("{}", lvi::lsp::registry::health(&Config::load().lsp, &cwd));
+                true
+            })
+        }
         Some(flag) if flag.starts_with("--") => Err(USAGE.to_string()),
         None => edit(None).map(|()| true),
         Some(file) if args.len() == 1 => edit(Some(Path::new(file))).map(|()| true),

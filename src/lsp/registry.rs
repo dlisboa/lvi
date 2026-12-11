@@ -1,0 +1,322 @@
+//! The running language servers: at most one per `(spec, root)`.
+//!
+//! `ensure_for` finds the server for a file, and starts it if needed:
+//!
+//! 1. Find the first `ServerSpec` for the language whose command starts.
+//! 2. Find the root: the nearest directory above the file with one of the
+//!    spec's markers (`Cargo.toml`, `.git` …), else the file's directory.
+//! 3. Start the client and send `initialize`.
+//!
+//! Until the reply to `initialize` arrives, the server is not `ready`:
+//! messages wait in its queue. The reply sets the capabilities and the
+//! position encoding; `on_message` then sends `initialized` and the queue.
+
+use std::collections::HashSet;
+use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::Sender;
+
+use super::client::{Client, ServerId, Spawner, find_program};
+use super::json::Json;
+use super::position::Encoding;
+use super::protocol::{initialize_params, notification, request, response};
+use crate::config::lsp::LspConfig;
+use crate::event::Event;
+
+/// One running server.
+#[derive(Debug)]
+pub struct Server {
+    /// The id.
+    pub id: ServerId,
+    /// The index of its spec in `LspConfig::servers`.
+    pub spec: usize,
+    /// The first language of the spec, for messages and the log name.
+    pub language: &'static str,
+    /// The project root.
+    pub root: PathBuf,
+    /// True after the reply to `initialize`.
+    pub ready: bool,
+    /// False after the server exited or was stopped.
+    pub alive: bool,
+    /// `result.capabilities` of `initialize`.
+    pub capabilities: Json,
+    /// The position encoding that the server chose.
+    pub encoding: Encoding,
+    client: Client,
+    init_id: u64,
+    queue: Vec<Json>,
+}
+
+/// A message from a server, after the registry handled the handshake.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Incoming {
+    /// The handshake is done. The app opens the documents now.
+    Initialized,
+    /// A reply to a request of lvi.
+    Response {
+        /// The request id.
+        id: u64,
+        /// `result`, or `error` as `Err`.
+        result: Result<Json, Json>,
+    },
+    /// A notification, for example `textDocument/publishDiagnostics`.
+    Notification {
+        /// The method.
+        method: String,
+        /// The params.
+        params: Json,
+    },
+}
+
+/// All running servers.
+pub struct Registry {
+    config: LspConfig,
+    spawner: Spawner,
+    events: Sender<Event>,
+    servers: Vec<Server>,
+    failed: HashSet<(usize, PathBuf)>,
+    next_id: u32,
+}
+
+impl std::fmt::Debug for Registry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Registry")
+            .field("servers", &self.servers)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Registry {
+    /// A registry that starts servers with `spawner` and sends their
+    /// messages to `events`.
+    pub fn new(config: LspConfig, spawner: Spawner, events: Sender<Event>) -> Self {
+        Self {
+            config,
+            spawner,
+            events,
+            servers: Vec::new(),
+            failed: HashSet::new(),
+            next_id: 1,
+        }
+    }
+
+    /// The server for a file of `language` at `path` (absolute), started
+    /// if needed. `None` if no server for the language starts.
+    pub fn ensure_for(&mut self, language: &str, path: &Path) -> Option<ServerId> {
+        let specs: Vec<usize> = (0..self.config.servers.len())
+            .filter(|&i| self.config.servers[i].languages.contains(&language))
+            .collect();
+        for spec in specs {
+            let root = find_root(path, &self.config.servers[spec].roots);
+            if let Some(s) = self
+                .servers
+                .iter()
+                .find(|s| s.spec == spec && s.root == root && s.alive)
+            {
+                return Some(s.id);
+            }
+            if !self.failed.contains(&(spec, root.clone())) {
+                if let Some(id) = self.start(spec, &root) {
+                    return Some(id);
+                }
+                self.failed.insert((spec, root));
+            }
+        }
+        None
+    }
+
+    /// Start the server of `spec` in `root` and send `initialize`.
+    fn start(&mut self, spec: usize, root: &Path) -> Option<ServerId> {
+        let server_spec = &self.config.servers[spec];
+        let conn = (self.spawner)(server_spec, root).ok()?;
+        let id = ServerId(self.next_id);
+        self.next_id += 1;
+        let mut client = Client::start(id, conn, self.events.clone());
+        let params = initialize_params(root, server_spec.init_options.as_ref());
+        let init_id = client.request("initialize", params);
+        self.servers.push(Server {
+            id,
+            spec,
+            language: server_spec.languages.first().copied().unwrap_or(""),
+            root: root.to_path_buf(),
+            ready: false,
+            alive: true,
+            capabilities: Json::Null,
+            encoding: Encoding::default(),
+            client,
+            init_id,
+            queue: Vec::new(),
+        });
+        Some(id)
+    }
+
+    /// The server with `id`.
+    pub fn server(&self, id: ServerId) -> Option<&Server> {
+        self.servers.iter().find(|s| s.id == id)
+    }
+
+    fn server_mut(&mut self, id: ServerId) -> Option<&mut Server> {
+        self.servers.iter_mut().find(|s| s.id == id)
+    }
+
+    /// All servers, also the stopped ones.
+    pub fn servers(&self) -> &[Server] {
+        &self.servers
+    }
+
+    /// Send a notification, or queue it until the server is ready.
+    pub fn notify(&mut self, id: ServerId, method: &str, params: Json) {
+        if let Some(server) = self.server_mut(id) {
+            server.send(notification(method, params));
+        }
+    }
+
+    /// Send a request, or queue it. Return its id.
+    pub fn request(&mut self, id: ServerId, method: &str, params: Json) -> Option<u64> {
+        let server = self.server_mut(id).filter(|s| s.alive)?;
+        let request_id = server.client.request_id();
+        server.send(request(request_id, method, params));
+        Some(request_id)
+    }
+
+    /// Handle a message from server `id`: finish the handshake, answer
+    /// requests of the server, and return the rest.
+    pub fn on_message(&mut self, id: ServerId, msg: &Json) -> Option<Incoming> {
+        let server = self.server_mut(id)?;
+        let method = msg.get("method").and_then(Json::as_str).map(str::to_string);
+        match (msg.get("id"), method) {
+            (Some(req_id), Some(method)) => {
+                let result = server_request_result(&method, msg.get("params"));
+                server.client.send(response(req_id, result));
+                None
+            }
+            (None, Some(method)) => {
+                let params = msg.get("params").cloned().unwrap_or(Json::Null);
+                Some(Incoming::Notification { method, params })
+            }
+            (Some(req_id), None) => server.on_response(req_id.as_u64()?, msg),
+            (None, None) => None,
+        }
+    }
+
+    /// Mark server `id` as stopped. Return its language.
+    pub fn on_exit(&mut self, id: ServerId) -> Option<&'static str> {
+        let server = self.server_mut(id)?;
+        let was_alive = std::mem::replace(&mut server.alive, false);
+        was_alive.then_some(server.language)
+    }
+
+    /// Stop server `id`: send `shutdown` and `exit`, then forget it.
+    pub fn stop(&mut self, id: ServerId) {
+        if let Some(server) = self.server_mut(id) {
+            server.client.request("shutdown", Json::Null);
+            server.client.notify("exit", Json::Null);
+            server.alive = false;
+        }
+        self.servers.retain(|s| s.id != id);
+    }
+
+    /// Allow `ensure_for` to try the servers that failed to start again.
+    pub fn forget_failures(&mut self) {
+        self.failed.clear();
+    }
+}
+
+impl Server {
+    /// Send now if ready, else queue.
+    fn send(&mut self, msg: Json) {
+        if self.ready {
+            self.client.send(msg);
+        } else {
+            self.queue.push(msg);
+        }
+    }
+
+    /// A reply: the handshake, or a reply for the app.
+    fn on_response(&mut self, id: u64, msg: &Json) -> Option<Incoming> {
+        let result = match msg.get("error") {
+            Some(error) => Err(error.clone()),
+            None => Ok(msg.get("result").cloned().unwrap_or(Json::Null)),
+        };
+        if id != self.init_id {
+            return Some(Incoming::Response { id, result });
+        }
+        let result = result.ok()?;
+        self.capabilities = result.get("capabilities").cloned().unwrap_or(Json::Null);
+        let name = self
+            .capabilities
+            .get("positionEncoding")
+            .and_then(Json::as_str);
+        self.encoding = Encoding::from_name(name);
+        self.ready = true;
+        self.client.notify("initialized", crate::obj! {});
+        for queued in std::mem::take(&mut self.queue) {
+            self.client.send(queued);
+        }
+        Some(Incoming::Initialized)
+    }
+}
+
+/// The answer to a request from the server. lvi has no settings for
+/// servers, so `workspace/configuration` gets `null` for each item.
+fn server_request_result(method: &str, params: Option<&Json>) -> Json {
+    match method {
+        "workspace/configuration" => {
+            let items = params.and_then(|p| p.get("items")).and_then(Json::as_arr);
+            Json::Arr(vec![Json::Null; items.map_or(0, <[Json]>::len)])
+        }
+        _ => Json::Null,
+    }
+}
+
+/// The nearest directory above `path` that holds one of `markers`, else
+/// the directory of `path`.
+pub fn find_root(path: &Path, markers: &[&str]) -> PathBuf {
+    let start = if path.is_dir() {
+        path
+    } else {
+        path.parent().unwrap_or(path)
+    };
+    start
+        .ancestors()
+        .find(|dir| markers.iter().any(|m| dir.join(m).exists()))
+        .unwrap_or(start)
+        .to_path_buf()
+}
+
+/// The `lvi --health` report: each server, whether its program is on
+/// `PATH`, and the root for `cwd`.
+pub fn health(config: &LspConfig, cwd: &Path) -> String {
+    let mut out = format!("Language servers (cwd {}):\n", cwd.display());
+    for spec in &config.servers {
+        let found = find_program(spec.program());
+        let status = found.map_or_else(
+            || "not found".to_string(),
+            |p| format!("found, {}", p.display()),
+        );
+        let root = find_root(cwd, &spec.roots);
+        let _ = writeln!(
+            out,
+            "\n  {}\n    status:    {status}",
+            spec.command.join(" ")
+        );
+        let _ = writeln!(out, "    languages: {}", spec.languages.join(", "));
+        let _ = writeln!(out, "    root:      {}", root.display());
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn root_is_nearest_marker() {
+        let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+        assert_eq!(find_root(&here.join("src/main.rs"), &["Cargo.toml"]), here);
+        assert_eq!(
+            find_root(&here.join("src/main.rs"), &["no-such-marker"]),
+            here.join("src")
+        );
+    }
+}

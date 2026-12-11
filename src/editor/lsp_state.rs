@@ -1,0 +1,81 @@
+//! The LSP data that a document keeps: its diagnostics, and the changes
+//! that the server has not seen yet.
+//!
+//! `lsp::client` and the app fill these. The editor only maps the
+//! diagnostics through edits and records changes; it does not talk to a
+//! server.
+
+use ropey::Rope;
+
+use crate::core::changeset::ChangeSet;
+
+/// How bad a diagnostic is. The numbers are the LSP values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Severity {
+    /// 1
+    Error,
+    /// 2
+    Warning,
+    /// 3
+    Info,
+    /// 4
+    Hint,
+}
+
+impl Severity {
+    /// The severity for an LSP number. A missing number is an error, as
+    /// most servers mean.
+    pub fn from_lsp(n: Option<i64>) -> Self {
+        match n {
+            Some(2) => Severity::Warning,
+            Some(3) => Severity::Info,
+            Some(4) => Severity::Hint,
+            _ => Severity::Error,
+        }
+    }
+}
+
+/// One diagnostic of a document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Diagnostic {
+    /// The chars it covers, `(start, end)`. Edits map it.
+    pub range: (usize, usize),
+    /// How bad it is.
+    pub severity: Severity,
+    /// The text.
+    pub message: String,
+    /// The tool that made it, for example `rustc`.
+    pub source: Option<String>,
+    /// The code, for example `E0308`.
+    pub code: Option<String>,
+}
+
+/// A change that the server has not seen yet.
+#[derive(Debug, Clone)]
+pub enum LspChange {
+    /// A changeset and the text before it. It becomes incremental edits.
+    Edit(ChangeSet, Rope),
+    /// The text changed in a way without a changeset (undo, redo,
+    /// reload): send the whole text.
+    Full,
+}
+
+/// The sync state of a document that a server has open.
+#[derive(Debug, Clone, Default)]
+pub struct DocLsp {
+    /// The server, as `lsp::registry::ServerId.0`.
+    pub server: u32,
+    /// The version of the last `didOpen` or `didChange`.
+    pub version: i64,
+    /// The changes since the last `didChange`.
+    pub changes: Vec<LspChange>,
+    /// True after a save, until `didSave` is sent.
+    pub saved: bool,
+}
+
+/// The most severe diagnostic that covers `pos`. An empty range covers
+/// the char at its start.
+pub fn diagnostic_at(diagnostics: &[Diagnostic], pos: usize) -> Option<&Diagnostic> {
+    let covers = |d: &&Diagnostic| d.range.0 <= pos && pos < d.range.1.max(d.range.0 + 1);
+    diagnostics.iter().filter(covers).min_by_key(|d| d.severity)
+}

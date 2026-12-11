@@ -12,6 +12,7 @@
 //! key through all of it.
 
 mod ex_requests;
+pub mod lsp;
 mod repeat;
 mod which_key;
 
@@ -72,6 +73,8 @@ pub struct App<B: Backend> {
     pub clock: Clock,
     /// When the pending keys started to wait, for the which-key delay.
     pending_since: Option<std::time::Instant>,
+    /// The LSP client, if enabled (`enable_lsp`).
+    pub lsp: Option<lsp::LspState>,
 }
 
 impl<B: Backend> App<B> {
@@ -95,6 +98,7 @@ impl<B: Backend> App<B> {
             layers: Compositor::default(),
             clock: Clock::System,
             pending_since: None,
+            lsp: None,
         }
     }
 
@@ -112,6 +116,7 @@ impl<B: Backend> App<B> {
     pub fn handle_event(&mut self, event: Event) {
         self.dispatch(event);
         self.editor.sync_views();
+        self.sync_lsp();
     }
 
     fn dispatch(&mut self, event: Event) {
@@ -120,6 +125,7 @@ impl<B: Backend> App<B> {
             Event::Paste(text) if self.editor.mode != Mode::Command => {
                 insert::paste_text(&mut self.editor, &text);
             }
+            Event::Lsp(id, event) => self.on_lsp_event(id, event),
             Event::Paste(_) | Event::Resize | Event::Focus(_) => {}
         }
     }
@@ -398,8 +404,10 @@ pub fn run_in_terminal(editor: Editor) -> io::Result<()> {
     let size = sys::terminal_size();
     let esc_timeout = Duration::from_millis(editor.config.options.esc_timeout_ms);
     let (tx, rx) = mpsc::channel();
-    let _input = spawn_input_thread(tx, esc_timeout);
+    let _input = spawn_input_thread(tx.clone(), esc_timeout);
+    let lsp_config = editor.config.lsp.clone();
     let mut app = App::new(editor, TerminalBackend::new(io::stdout(), size));
+    app.enable_lsp(lsp_config, crate::lsp::client::process_spawner(), tx);
     let result = app.run(&rx, TerminalBackend::refresh_size);
     raw::restore_terminal();
     drop(raw_mode);

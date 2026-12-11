@@ -15,6 +15,7 @@
 //! ```
 
 pub mod cmdline;
+pub mod diagnostics;
 pub mod edit;
 pub mod ex;
 pub mod insert;
@@ -145,6 +146,8 @@ pub static ALL: &[&Command] = &[
     &normal::play_macro,
     &normal::repeat_substitute,
     &normal::alternate_buffer,
+    &diagnostics::next_diagnostic,
+    &diagnostics::prev_diagnostic,
     &widen::widen,
     &widen::narrow,
     &leader::clipboard_yank,

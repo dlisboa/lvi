@@ -44,6 +44,9 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:pwd` | `:pw` | `:show-directory` |  | Show the working directory |
 | `:balt` | `:balt` | `:buffer-alternate` |  | Show the alternate buffer (as :e# and <C-^>) |
 | `:set` | `:se` | `:option` |  | Set or show options: :set nu nonu nu! ts=2 ts? |
+| `:lsp-log` | `:lsp-log` |  |  | Open the log (stderr) of the language server of this buffer |
+| `:lsp-restart` | `:lsp-restart` |  |  | Restart the language server of this buffer |
+| `:lsp-stop` | `:lsp-stop` |  |  | Stop the language server of this buffer |
 | `:nohlsearch` | `:noh` | `:clear-search-highlight` |  | Hide the search highlight until the next search |
 
 ## Options for `:set`

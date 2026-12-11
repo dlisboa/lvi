@@ -18,13 +18,17 @@ use crate::editor::Editor;
 use crate::editor::mode::Mode;
 use crate::event::Event;
 use crate::input::notation::parse_keys;
+use crate::lsp::client::Spawner;
 use crate::term::backend::TestBackend;
+use std::sync::mpsc::{self, Receiver};
 
 /// A headless editor for tests.
 #[derive(Debug)]
 pub struct Harness {
     /// The app under test.
     pub app: App<TestBackend>,
+    /// The event channel of the LSP client, after `with_lsp`.
+    events: Option<Receiver<Event>>,
 }
 
 impl Harness {
@@ -46,7 +50,39 @@ impl Harness {
         let mut app = App::new(editor, TestBackend::new(w, h));
         app.clock = crate::clock::Clock::fake();
         app.render().expect("the test backend does not fail");
-        Self { app }
+        Self { app, events: None }
+    }
+
+    /// An empty editor with the LSP client on. `spawner` starts the
+    /// servers, usually `FakeLsp::spawner`.
+    pub fn with_lsp(spawner: Spawner) -> Self {
+        let mut h = Self::new("");
+        let (tx, rx) = mpsc::channel();
+        h.app.enable_lsp(Config::default().lsp, spawner, tx);
+        h.events = Some(rx);
+        h
+    }
+
+    /// Handle LSP events until `done` is true, then draw a frame.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `done` is still false after 5 seconds, or without
+    /// `with_lsp`.
+    pub fn wait_until(&mut self, done: impl Fn(&Harness) -> bool) -> &mut Self {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while !done(self) {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "wait_until: timed out"
+            );
+            let events = self.events.as_ref().expect("wait_until needs with_lsp");
+            if let Ok(event) = events.recv_timeout(std::time::Duration::from_millis(10)) {
+                self.app.handle_event(event);
+            }
+        }
+        self.app.render().expect("the test backend does not fail");
+        self
     }
 
     /// Send the keys in `notation`, then draw a frame.

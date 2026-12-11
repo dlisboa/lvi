@@ -4,7 +4,9 @@
 //! a frame. See `docs/architecture.md`.
 
 pub mod document;
+pub mod language;
 pub mod layout;
+pub mod lsp_state;
 pub mod message;
 pub mod mode;
 pub mod register;
@@ -112,6 +114,19 @@ pub enum ExRequest {
         /// The command, or `None` for an interactive shell.
         command: Option<String>,
     },
+    /// Act on the language server of the current buffer.
+    Lsp(LspAction),
+}
+
+/// What `:lsp-log`, `:lsp-restart` and `:lsp-stop` ask for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LspAction {
+    /// Open the server's log file.
+    Log,
+    /// Stop the server and start it again.
+    Restart,
+    /// Stop the server. It does not start again until `:lsp-restart`.
+    Stop,
 }
 
 /// All editor state.
@@ -364,7 +379,9 @@ impl Editor {
             .get(&id)
             .and_then(|d| d.path.clone())
             .ok_or("E32: No file name")?;
-        let (doc, message) = Document::open(id, &path)?;
+        let (mut doc, message) = Document::open(id, &path)?;
+        doc.lsp = self.docs.get_mut(&id).and_then(|d| d.lsp.take());
+        doc.note_full_change();
         let len = doc.text.len_chars();
         self.docs.insert(id, doc);
         for view in self.views.values_mut().filter(|v| v.doc == id) {
@@ -538,7 +555,7 @@ impl Editor {
         let opts = self.config.options.clone();
         for view in self.views.values_mut() {
             if let Some(doc) = self.docs.get(&view.doc) {
-                let gutter = View::gutter_width(&doc.text, opts.number);
+                let gutter = View::gutter_width(doc, opts.number);
                 view.scroll_to_cursor(&doc.text, opts.scrolloff, opts.tab_width, gutter);
             }
         }
@@ -550,7 +567,7 @@ impl Editor {
     pub fn scroll_focused(&mut self) {
         let opts = self.config.options.clone();
         let (view, doc) = self.current_mut();
-        let gutter = View::gutter_width(&doc.text, opts.number);
+        let gutter = View::gutter_width(doc, opts.number);
         view.scroll_to_cursor(&doc.text, opts.scrolloff, opts.tab_width, gutter);
     }
 }

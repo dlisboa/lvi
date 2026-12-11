@@ -1,0 +1,200 @@
+//! The LSP client against a fake server (`testing::fake_lsp`): the
+//! handshake, document sync, diagnostics and crashes.
+
+use std::fs;
+use std::path::PathBuf;
+
+use lvi::config::Config;
+use lvi::lsp::json::Json;
+use lvi::lsp::registry::health;
+use lvi::obj;
+use lvi::testing::fake_lsp::FakeLsp;
+use lvi::testing::harness::Harness;
+
+const MAIN: &str = "fn main() {\n    let x = 1;\n}\n";
+
+/// A new Cargo project in `target/test-tmp/<name>` with `src/main.rs`.
+fn project(name: &str) -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("target/test-tmp")
+        .join(name);
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(dir.join("src")).expect("create the project");
+    fs::write(dir.join("Cargo.toml"), "[package]\n").expect("write Cargo.toml");
+    fs::write(dir.join("src/main.rs"), MAIN).expect("write main.rs");
+    dir
+}
+
+/// A harness with `src/main.rs` of a new project open and the server
+/// initialized.
+fn start(name: &str, fake: &FakeLsp) -> (Harness, PathBuf) {
+    let dir = project(name);
+    let mut h = Harness::with_lsp(fake.spawner());
+    h.keys(&format!(":e {}<CR>", dir.join("src/main.rs").display()));
+    h.wait_until(|_| fake.methods().iter().any(|m| m == "textDocument/didOpen"));
+    (h, dir)
+}
+
+fn uri_of(dir: &std::path::Path) -> String {
+    format!("file://{}", dir.join("src/main.rs").display())
+}
+
+#[test]
+fn fake_server_handshake() {
+    let fake = FakeLsp::new();
+    let (_h, dir) = start("lsp_handshake", &fake);
+    assert_eq!(
+        fake.methods()[..3],
+        ["initialize", "initialized", "textDocument/didOpen"]
+    );
+    let init = &fake.received()[0];
+    let encodings = init.path(&["params", "capabilities", "general", "positionEncodings"]);
+    assert_eq!(
+        encodings.map(Json::to_string).as_deref(),
+        Some(r#"["utf-32","utf-16"]"#)
+    );
+    let root = init.path(&["params", "rootUri"]).and_then(Json::as_str);
+    assert_eq!(root, Some(format!("file://{}", dir.display()).as_str()));
+    let open = &fake.received()[2];
+    let doc = open
+        .path(&["params", "textDocument"])
+        .expect("textDocument");
+    assert_eq!(doc.get("languageId").and_then(Json::as_str), Some("rust"));
+    assert_eq!(doc.get("text").and_then(Json::as_str), Some(MAIN));
+}
+
+#[test]
+fn did_change_versions_increase() {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start("lsp_versions", &fake);
+    h.keys("ihi<Esc>");
+    h.wait_until(|_| fake.count("textDocument/didChange") >= 2);
+    h.keys("u");
+    h.wait_until(|_| fake.count("textDocument/didChange") >= 3);
+    let changes = fake.messages("textDocument/didChange");
+    let versions: Vec<i64> = changes
+        .iter()
+        .filter_map(|m| m.path(&["params", "textDocument", "version"])?.as_i64())
+        .collect();
+    assert!(versions.windows(2).all(|w| w[0] < w[1]), "{versions:?}");
+    let first = changes[0]
+        .path(&["params", "contentChanges"])
+        .expect("changes");
+    assert_eq!(
+        first.to_string(),
+        r#"[{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}},"text":"h"}]"#
+    );
+    let undo = changes[2]
+        .path(&["params", "contentChanges"])
+        .expect("changes");
+    assert_eq!(
+        undo.to_string(),
+        format!("[{{\"text\":{}}}]", Json::from(MAIN))
+    );
+}
+
+#[test]
+fn did_save_on_write() {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start("lsp_save", &fake);
+    h.keys("x:w<CR>");
+    h.wait_until(|_| fake.count("textDocument/didSave") == 1);
+}
+
+/// A `publishDiagnostics` for `uri` with one error at line 1, chars 8..9.
+fn diagnostic(uri: &str) -> Json {
+    let pos = |line: i64, character: i64| obj! { "line" => line, "character" => character };
+    obj! {
+        "jsonrpc" => "2.0",
+        "method" => "textDocument/publishDiagnostics",
+        "params" => obj! {
+            "uri" => uri,
+            "diagnostics" => vec![obj! {
+                "range" => obj! { "start" => pos(1, 8), "end" => pos(1, 9) },
+                "severity" => 1,
+                "message" => "unused variable: `x`",
+                "source" => "rustc",
+            }],
+        },
+    }
+}
+
+#[test]
+fn diagnostics_arrive_and_render_gutter() {
+    let fake = FakeLsp::new();
+    let (mut h, dir) = start("lsp_diagnostics", &fake);
+    fake.send(&diagnostic(&uri_of(&dir)));
+    h.wait_until(|h| !h.app.editor.current().1.diagnostics.is_empty());
+    h.keys("");
+    let screen = h.screen();
+    let line = screen
+        .lines()
+        .find(|l| l.contains("let x"))
+        .expect("line 2");
+    assert!(line.starts_with('●'), "{line:?}");
+    h.keys("]d");
+    assert_eq!(h.app.editor.current().0.cursors.primary().pos, 20);
+    assert!(h.screen().contains("unused variable"));
+    h.keys("gg[d");
+    assert_eq!(h.app.editor.current().0.cursors.primary().pos, 20);
+}
+
+#[test]
+fn diagnostics_mapped_through_edit() {
+    let fake = FakeLsp::new();
+    let (mut h, dir) = start("lsp_diag_map", &fake);
+    fake.send(&diagnostic(&uri_of(&dir)));
+    h.wait_until(|h| !h.app.editor.current().1.diagnostics.is_empty());
+    h.keys("Onew<Esc>");
+    let diag = &h.app.editor.current().1.diagnostics[0];
+    assert_eq!(diag.range, (24, 25));
+}
+
+#[test]
+fn server_crash_shows_message_not_panic() {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start("lsp_crash", &fake);
+    fake.crash();
+    h.wait_until(|h| h.message().is_some_and(|m| m.contains("exited")));
+    h.keys("x");
+    assert!(h.text().starts_with("n main"));
+}
+
+#[test]
+fn no_server_for_plain_text() {
+    let fake = FakeLsp::new();
+    let dir = project("lsp_plain");
+    fs::write(dir.join("notes.txt"), "hi\n").expect("write");
+    let mut h = Harness::with_lsp(fake.spawner());
+    h.keys(&format!(":e {}<CR>x", dir.join("notes.txt").display()));
+    assert_eq!(fake.methods().len(), 0);
+}
+
+#[test]
+fn health_lists_servers() {
+    let config = Config::default();
+    let report = health(&config.lsp, &std::env::current_dir().expect("cwd"));
+    assert!(report.contains("rust-analyzer"), "{report}");
+    assert!(report.contains("rust"));
+    assert!(report.contains("root:"));
+}
+
+#[test]
+fn lsp_stop_and_restart() {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start("lsp_restart", &fake);
+    h.keys(":lsp-stop<CR>");
+    h.wait_until(|_| fake.methods().iter().any(|m| m == "exit"));
+    assert!(h.app.editor.current().1.lsp.is_none());
+    h.keys("x");
+    assert_eq!(fake.count("textDocument/didChange"), 0);
+    h.keys(":lsp-restart<CR>");
+    assert!(
+        h.message()
+            .is_some_and(|m| m.contains("No language server"))
+    );
+    let fake2 = FakeLsp::new();
+    let (mut h, _) = start("lsp_restart2", &fake2);
+    h.keys(":lsp-restart<CR>");
+    h.wait_until(|_| fake2.count("initialize") == 2 && fake2.count("textDocument/didOpen") == 2);
+}

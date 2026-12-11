@@ -44,6 +44,11 @@ sequences, input decoding and the `Backend` that writes a frame.
 **`app`** connects the layers. It receives events from a channel, runs the commands, draws a frame
 and sends the changed cells to the backend.
 
+**`lsp`** is the language server client: JSON, the transport, the client threads, the registry
+of servers and the protocol messages. It imports `core`, `editor` (for `Diagnostic`) and `config`
+(for `ServerSpec`). It does not change the `Editor`: `app::lsp` applies what servers send. See
+[lsp.md](lsp.md).
+
 **`testing`** contains the headless harness, the snapshot helper, the pty, the VT parser and the
 SVG export. Tests and `xtask` use it.
 
@@ -56,7 +61,7 @@ can read the code bottom-up.
 ### The one exception: `config`
 
 `config::Config` holds values whose types come from other layers: the `Theme` (from `ui`) and the
-`Keymaps` (from `input`). `Editor` owns a `Config`. Thus `editor` reaches types of higher layers
+`Keymaps` (from `input`) and the `LspConfig` (with `Json` from `lsp`). `Editor` owns a `Config`. Thus `editor` reaches types of higher layers
 through `config`. This is permitted because `config` holds data only: it has no logic and it
 calls no code in those layers. Do not add functions to `config` that call into `ui`, `input` or
 `commands`.
@@ -66,6 +71,8 @@ calls no code in those layers. Do not add functions to `config` that call into `
 There is one main thread. It owns the `Editor`. Other threads only produce events:
 
 - The input thread reads stdin and sends `Event::Key`, `Event::Paste` and `Event::Resize`.
-- Each language server has a reader thread and a writer thread (Phase 2).
+- Each language server has a reader thread and a writer thread (`lsp::client`). The reader sends
+  `Event::Lsp`. The main thread sends messages through a channel to the writer, so it never waits
+  for a server.
 
 The main thread never blocks on I/O, except to save a file.

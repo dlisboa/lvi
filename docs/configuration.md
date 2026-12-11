@@ -65,9 +65,36 @@ cfg.theme.cursorline = Style::new().bg(Color::hex(0x2a_2f_45));
 `config::themes::default_dark()` builds the default theme from a small palette. Phase 3 adds a
 light theme, automatic dark/light from the macOS appearance, and syntax colors.
 
+## Language servers
+
+`cfg.lsp.servers` is a list of `config::lsp::ServerSpec`, in order of preference. For a file, lvi
+uses the first spec for its language whose program is on `PATH`. `lvi --health` shows which
+servers it finds.
+
+```rust
+use crate::config::lsp::ServerSpec;
+use crate::obj;
+
+// Use pylsp before the defaults for Python.
+cfg.lsp.servers.insert(0, ServerSpec {
+    languages: vec!["python"],
+    command: vec!["pylsp".into()],
+    roots: vec!["pyproject.toml", ".git"],
+    init_options: None,
+});
+
+// Give rust-analyzer initialization options.
+if let Some(ra) = cfg.lsp.servers.iter_mut().find(|s| s.program() == "rust-analyzer") {
+    ra.init_options = Some(obj! { "checkOnSave" => false });
+}
+
+// No language servers at all.
+cfg.lsp.servers.clear();
+```
+
 ## Coming later
 
 - Key bindings (Task 1.8): `cfg.keys.normal("<C-s>", &cmd::write)`. A binding refers to a command
   value, so a wrong command name is a compile error. A bad key notation fails at start-up, and a
   test checks each default binding.
-- Language servers (Phase 2): `cfg.lsp.server("rust", ["rust-analyzer"])`.
+- Syntax colors and a light theme (Phase 3).

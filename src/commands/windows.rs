@@ -220,7 +220,7 @@ fn cursor_cell(editor: &Editor) -> Option<(u16, u16)> {
     let pos = view.cursors.primary().pos.min(text.len_chars());
     let line = text.char_to_line(pos);
     let row = u16::try_from(line.checked_sub(view.top_line)?).ok()?;
-    let gutter = crate::editor::view::View::gutter_width(text, editor.config.options.number);
+    let gutter = crate::editor::view::View::gutter_width(doc, editor.config.options.number);
     let col = crate::core::width::display_col(
         text,
         line,

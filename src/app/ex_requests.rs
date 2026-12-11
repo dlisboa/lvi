@@ -33,6 +33,7 @@ impl<B: Backend> App<B> {
                 ExRequest::Normal { lines, keys } => self.run_normal(lines, &keys),
                 ExRequest::Global { command } => self.run_global(&command),
                 ExRequest::Shell { command } => self.run_shell(command.as_deref()),
+                ExRequest::Lsp(action) => self.run_lsp_action(action),
             }
         }
     }

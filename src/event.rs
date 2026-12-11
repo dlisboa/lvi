@@ -17,6 +17,7 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use crate::input::key::KeyEvent;
+use crate::lsp::client::{LspEvent, ServerId};
 use crate::term::decode::{DecodedInput, Decoder};
 use crate::term::sys;
 
@@ -35,8 +36,8 @@ pub fn pause_input(paused: bool) {
     PAUSED.store(paused, Ordering::SeqCst);
 }
 
-/// One input event for the main loop.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// One event for the main loop.
+#[derive(Debug, Clone, PartialEq)]
 pub enum Event {
     /// A key press.
     Key(KeyEvent),
@@ -46,6 +47,8 @@ pub enum Event {
     Resize,
     /// The terminal got or lost the focus.
     Focus(bool),
+    /// A message from a language server, or its exit (`lsp::client`).
+    Lsp(ServerId, LspEvent),
 }
 
 impl From<DecodedInput> for Event {

@@ -2,6 +2,7 @@
 //!
 //! See `docs/testing.md` (Task 1.12) for the three test layers.
 
+pub mod fake_lsp;
 pub mod harness;
 pub mod markup;
 pub mod pty;

@@ -7,6 +7,7 @@
 //! Tests use `Config::default()`, so a change in `user_config.rs` does not
 //! change test results.
 
+pub mod lsp;
 pub mod options;
 pub mod themes;
 pub mod user_config;
@@ -25,6 +26,8 @@ pub struct Config {
     pub theme: Theme,
     /// Key bindings for each mode.
     pub keys: Keymaps,
+    /// The language servers.
+    pub lsp: lsp::LspConfig,
 }
 
 impl Default for Config {
@@ -33,6 +36,7 @@ impl Default for Config {
             options: Options::default(),
             theme: themes::default_dark(),
             keys: default_keymaps(),
+            lsp: lsp::LspConfig::defaults(),
         }
     }
 }

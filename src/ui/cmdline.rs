@@ -5,6 +5,7 @@
 use super::surface::Surface;
 use crate::core::rect::Rect;
 use crate::editor::Editor;
+use crate::editor::lsp_state::diagnostic_at;
 use crate::editor::message::Level;
 use crate::editor::mode::Mode;
 
@@ -23,6 +24,9 @@ pub fn render(editor: &Editor, area: Rect, surface: &mut Surface) -> Option<(u16
             .saturating_add(1)
             .saturating_add(area.x);
         return (x < area.right()).then_some((x, area.y));
+    }
+    if editor.message.is_none() {
+        draw_diagnostic(editor, area, surface);
     }
     if let Some(message) = &editor.message {
         let style = match message.level {
@@ -43,6 +47,24 @@ pub fn render(editor: &Editor, area: Rect, surface: &mut Surface) -> Option<(u16
         }
     }
     None
+}
+
+/// In normal mode, with no message: the diagnostic under the cursor.
+fn draw_diagnostic(editor: &Editor, area: Rect, surface: &mut Surface) {
+    if editor.mode != Mode::Normal {
+        return;
+    }
+    let (view, doc) = editor.current();
+    let pos = view.cursors.primary().pos;
+    if let Some(diag) = diagnostic_at(&doc.diagnostics, pos) {
+        let style = super::editor_view::severity_style(&editor.config.theme, diag.severity);
+        let source = diag
+            .source
+            .as_deref()
+            .map_or_else(String::new, |s| format!("{s}: "));
+        let text = format!("{source}{}", diag.message.lines().next().unwrap_or(""));
+        surface.set_str(area.x, area.y, &text, style, area.right());
+    }
 }
 
 /// The number of cells that `s` uses.
