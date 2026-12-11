@@ -132,74 +132,41 @@ fn delete(editor: &mut Editor, ranges: &[(OpRange, bool)]) {
     let text = &editor.current().1.text;
     let len = text.len_chars();
     let ends_with_newline = len > 0 && text.char(len - 1) == '\n';
+    // A linewise delete of the last line without a final line break takes
+    // the line break before it.
+    let takes_eol_before =
+        |r: &OpRange| r.linewise && r.end == len && r.start > 0 && !ends_with_newline;
     let edits: Vec<Edit> = ranges
         .iter()
-        .map(|(r, _)| {
-            let start = if r.linewise && r.end == len && r.start > 0 && !ends_with_newline {
-                r.start - 1
-            } else {
-                r.start
-            };
-            Edit {
-                start,
-                end: r.end,
-                text: None,
-            }
+        .map(|(r, _)| Edit {
+            start: r.start - usize::from(takes_eol_before(r)),
+            end: r.end,
+            text: None,
         })
-        .collect();
-    let starts: Vec<(usize, bool, bool)> = ranges
-        .iter()
-        .map(|(r, p)| (r.start, *p, r.linewise))
         .collect();
     let cs = apply(editor, edits);
     let text = &editor.current().1.text;
-    let positions: Vec<(usize, bool)> = starts
-        .into_iter()
-        .map(|(start, primary, linewise)| {
-            let pos = cs.map_pos(start, Assoc::Before);
-            (
-                if linewise {
-                    super::first_non_blank_at(text, pos)
-                } else {
-                    pos
-                },
-                primary,
-            )
-        })
-        .collect();
+    let cursor = |(r, primary): &(OpRange, bool)| {
+        let pos = cs.map_pos(r.start, Assoc::Before);
+        (
+            if r.linewise {
+                super::first_non_blank_at(text, pos)
+            } else {
+                pos
+            },
+            *primary,
+        )
+    };
+    let positions: Vec<(usize, bool)> = ranges.iter().map(cursor).collect();
     set_cursors(editor, &positions, false);
 }
 
 fn change(editor: &mut Editor, ranges: &[(OpRange, bool)]) {
     let (view, doc) = editor.current_mut();
     doc.history.begin_step(&view.cursors);
-    let text = &doc.text;
     let edits: Vec<Edit> = ranges
         .iter()
-        .map(|(r, _)| {
-            if !r.linewise {
-                return Edit {
-                    start: r.start,
-                    end: r.end,
-                    text: None,
-                };
-            }
-            let indent = text
-                .slice(r.start..r.end)
-                .chars()
-                .take_while(|&c| c == ' ' || c == '\t')
-                .count();
-            let content_end = if r.end > r.start && text.char(r.end - 1) == '\n' {
-                r.end - 1
-            } else {
-                r.end
-            };
-            Edit {
-                start: (r.start + indent).min(content_end),
-                end: content_end,
-                text: None,
-            }
-        })
+        .map(|(r, _)| change_edit(&doc.text, *r))
         .collect();
     let starts: Vec<(usize, bool)> = edits
         .iter()
@@ -213,6 +180,33 @@ fn change(editor: &mut Editor, ranges: &[(OpRange, bool)]) {
         .collect();
     set_cursors(editor, &positions, true);
     editor.mode = Mode::Insert;
+}
+
+/// The delete of `c` for one range. A linewise range keeps its indent and
+/// its line break, as `cc` does.
+fn change_edit(text: &ropey::Rope, r: OpRange) -> Edit {
+    if !r.linewise {
+        return Edit {
+            start: r.start,
+            end: r.end,
+            text: None,
+        };
+    }
+    let indent = text
+        .slice(r.start..r.end)
+        .chars()
+        .take_while(|&c| c == ' ' || c == '\t')
+        .count();
+    let content_end = if r.end > r.start && text.char(r.end - 1) == '\n' {
+        r.end - 1
+    } else {
+        r.end
+    };
+    Edit {
+        start: (r.start + indent).min(content_end),
+        end: content_end,
+        text: None,
+    }
 }
 
 fn case(editor: &mut Editor, op: Operator, ranges: &[(OpRange, bool)]) {

@@ -234,33 +234,7 @@ impl<B: Backend> App<B> {
     /// A key in insert mode: a bound command, `<Esc>`, or a char to type.
     fn insert_key(&mut self, key: KeyEvent) {
         self.record_insert_key(key);
-        if std::mem::take(&mut self.insert_register) {
-            let text = key
-                .plain_char()
-                .and_then(|c| self.editor.registers.get(Some(c)));
-            if let Some(yank) = text {
-                insert::insert_text(&mut self.editor, &yank.text);
-            }
-            return;
-        }
-        if std::mem::take(&mut self.insert_ctrl_x) {
-            if key == KeyEvent::new(KeyCode::Char('o'), crate::input::key::Mods::CTRL) {
-                self.editor
-                    .lsp_request(crate::editor::lsp_state::LspRequest::Completion);
-            }
-            return;
-        }
-        if key == KeyEvent::new(KeyCode::Char('r'), crate::input::key::Mods::CTRL) {
-            self.insert_register = true;
-            return;
-        }
-        if key == KeyEvent::new(KeyCode::Char('x'), crate::input::key::Mods::CTRL) {
-            self.insert_ctrl_x = true;
-            return;
-        }
-        if key == KeyEvent::new(KeyCode::Char('o'), crate::input::key::Mods::CTRL) {
-            self.one_normal_command = true;
-            self.editor.mode = Mode::Normal;
+        if self.insert_prefix_key(key) {
             return;
         }
         if key.code == KeyCode::Esc {
@@ -276,20 +250,47 @@ impl<B: Backend> App<B> {
             self.editor.config.keys.insert.lookup(&[key])
         {
             let what = Resolution::Command(command);
-            commands::execute(
-                &mut self.editor,
-                Resolved {
-                    count: None,
-                    register: None,
-                    char_arg: None,
-                    char_arg2: None,
-                    what,
-                },
-            );
+            let resolved = Resolved {
+                count: None,
+                register: None,
+                char_arg: None,
+                char_arg2: None,
+                what,
+            };
+            commands::execute(&mut self.editor, resolved);
         } else if let Some(c) = key.plain_char() {
             insert::insert_text(&mut self.editor, &c.to_string());
             self.auto_complete(c);
         }
+    }
+
+    /// The insert keys that wait for the next key (`<C-r>{reg}`,
+    /// `<C-x><C-o>`) or leave insert mode for one command (`<C-o>`), and
+    /// the key after them. Return true if `key` was one of them.
+    fn insert_prefix_key(&mut self, key: KeyEvent) -> bool {
+        let ctrl = |c| KeyEvent::new(KeyCode::Char(c), crate::input::key::Mods::CTRL);
+        if std::mem::take(&mut self.insert_register) {
+            let text = key
+                .plain_char()
+                .and_then(|c| self.editor.registers.get(Some(c)));
+            if let Some(yank) = text {
+                insert::insert_text(&mut self.editor, &yank.text);
+            }
+        } else if std::mem::take(&mut self.insert_ctrl_x) {
+            if key == ctrl('o') {
+                self.editor.lsp_request(LspRequest::Completion);
+            }
+        } else if key == ctrl('r') {
+            self.insert_register = true;
+        } else if key == ctrl('x') {
+            self.insert_ctrl_x = true;
+        } else if key == ctrl('o') {
+            self.one_normal_command = true;
+            self.editor.mode = Mode::Normal;
+        } else {
+            return false;
+        }
+        true
     }
 
     /// A key in command-line mode edits the line, or runs it on `<CR>`.

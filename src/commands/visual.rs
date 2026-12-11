@@ -290,49 +290,20 @@ fn block_operator(editor: &mut Editor, op: Operator, spans: &[Span]) {
     let Some(top) = spans.first().map(|s| s.start) else {
         return;
     };
-    let text = &editor.current().1.text;
-    let joined: Vec<String> = spans
-        .iter()
-        .map(|s| text.slice(s.start..s.end).to_string())
-        .collect();
     if matches!(op, Operator::Yank | Operator::Delete | Operator::Change) {
-        let kind = if op == Operator::Yank {
-            YankKind::Yank
-        } else {
-            YankKind::Delete
-        };
-        editor.registers.set(
-            editor.register,
-            Yank {
-                parts: Vec::new(),
-                text: joined.join("\n"),
-                linewise: false,
-            },
-            kind,
-        );
+        store_block(editor, op, spans);
     }
     let (view, doc) = editor.current_mut();
     if op == Operator::Change {
         doc.history.begin_step(&view.cursors);
     }
     match op {
-        Operator::Yank
-        | Operator::Indent
-        | Operator::Dedent
-        | Operator::Reindent
-        | Operator::Filter
-        | Operator::Format
-        | Operator::Surround => {}
         Operator::Delete | Operator::Change => edit_spans(editor, spans, |_| None),
         Operator::Lower | Operator::Upper | Operator::ToggleCase => {
-            edit_spans(editor, spans, |old| {
-                Some(change_case(
-                    old,
-                    op == Operator::Lower,
-                    op == Operator::Upper,
-                ))
-            });
+            let (lower, upper) = (op == Operator::Lower, op == Operator::Upper);
+            edit_spans(editor, spans, |old| Some(change_case(old, lower, upper)));
         }
+        _ => {}
     }
     if op == Operator::Change {
         insert_at_columns(editor, &spans.iter().map(|s| s.start).collect::<Vec<_>>());
@@ -341,6 +312,26 @@ fn block_operator(editor: &mut Editor, op: Operator, spans: &[Span]) {
     } else {
         set_cursor(editor, top);
     }
+}
+
+/// Store the text of a block in the register: one line per span.
+fn store_block(editor: &mut Editor, op: Operator, spans: &[Span]) {
+    let text = &editor.current().1.text;
+    let lines: Vec<String> = spans
+        .iter()
+        .map(|s| text.slice(s.start..s.end).to_string())
+        .collect();
+    let kind = if op == Operator::Yank {
+        YankKind::Yank
+    } else {
+        YankKind::Delete
+    };
+    let yank = Yank {
+        parts: Vec::new(),
+        text: lines.join("\n"),
+        linewise: false,
+    };
+    editor.registers.set(editor.register, yank, kind);
 }
 
 /// Replace the text of each span with `f(old)` (`None` deletes), as one

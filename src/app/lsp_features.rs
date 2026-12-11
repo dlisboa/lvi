@@ -118,55 +118,60 @@ impl<B: Backend> App<B> {
         let Some(t) = self.target() else {
             return self.editor.set_error("The language server is not ready");
         };
+        let Some((method, params, kind)) = self.request_parts(request, &t) else {
+            return;
+        };
+        let pending = PendingRequest {
+            kind,
+            doc: t.doc,
+            version: t.version,
+        };
+        self.send_request(t.server, method, params, pending);
+    }
+
+    /// The method, params and kind of `request` at the target position.
+    /// `None` for a request that sends nothing.
+    fn request_parts(
+        &mut self,
+        request: LspRequest,
+        t: &Target,
+    ) -> Option<(&'static str, Json, RequestKind)> {
         let text = &self.editor.current().1.text;
-        let at = text_document_position(&t.uri, text, t.pos, t.enc);
-        let (method, params, kind) = match request {
+        let mut at = text_document_position(&t.uri, text, t.pos, t.enc);
+        Some(match request {
             LspRequest::Goto(goto) => (goto.method(), at, RequestKind::Goto(goto)),
             LspRequest::References => {
-                let mut params = at;
-                params.set("context", obj! { "includeDeclaration" => true });
-                ("textDocument/references", params, RequestKind::References)
+                at.set("context", obj! { "includeDeclaration" => true });
+                ("textDocument/references", at, RequestKind::References)
             }
             LspRequest::Hover => ("textDocument/hover", at, RequestKind::Hover),
             LspRequest::Rename(name) => {
-                let mut params = at;
-                params.set("newName", name);
-                ("textDocument/rename", params, RequestKind::Rename)
+                at.set("newName", name);
+                ("textDocument/rename", at, RequestKind::Rename)
             }
             LspRequest::CodeActions => (
                 "textDocument/codeAction",
-                self.code_action_params(&t),
+                self.code_action_params(t),
                 RequestKind::CodeActions,
             ),
-            LspRequest::Format(range) => match self.format_params(&t, range) {
-                Some((method, params)) => (method, params, RequestKind::Format),
-                None => return,
-            },
+            LspRequest::Format(range) => {
+                let (method, params) = self.format_params(t, range)?;
+                (method, params, RequestKind::Format)
+            }
             LspRequest::Completion => {
                 let start = word_start(text, t.pos);
-                let mut params = at;
-                params.set("context", obj! { "triggerKind" => 1 });
+                at.set("context", obj! { "triggerKind" => 1 });
                 (
                     "textDocument/completion",
-                    params,
+                    at,
                     RequestKind::Completion { start },
                 )
             }
             LspRequest::SignatureHelp => {
                 ("textDocument/signatureHelp", at, RequestKind::SignatureHelp)
             }
-            LspRequest::PickCodeAction(_) | LspRequest::AcceptCompletion(_) => return,
-        };
-        self.send_request(
-            t.server,
-            method,
-            params,
-            PendingRequest {
-                kind,
-                doc: t.doc,
-                version: t.version,
-            },
-        );
+            LspRequest::PickCodeAction(_) | LspRequest::AcceptCompletion(_) => return None,
+        })
     }
 
     /// Send a request to `server` and remember what it is for.
@@ -428,17 +433,7 @@ impl<B: Backend> App<B> {
     }
 
     fn on_completion(&mut self, server: ServerId, result: Json, start: usize) {
-        let (view, doc) = self.editor.current();
-        let cursor = view.cursors.primary().pos.min(doc.text.len_chars());
-        if self.editor.mode != Mode::Insert || cursor < start {
-            return;
-        }
-        let current = word_start(&doc.text, cursor);
-        if current != start {
-            // The reply is for a word that is gone. Ask again for this one.
-            if cursor - current >= 2 {
-                self.editor.lsp_requests.push(LspRequest::Completion);
-            }
+        if !self.completion_still_wanted(start) {
             return;
         }
         let items: Vec<Json> = match result {
@@ -448,15 +443,13 @@ impl<B: Backend> App<B> {
                 .and_then(Json::as_arr)
                 .map_or_else(Vec::new, <[Json]>::to_vec),
         };
-        let labels = items
-            .iter()
-            .map(|i| {
-                i.get("label")
-                    .and_then(Json::as_str)
-                    .unwrap_or("")
-                    .to_string()
-            })
-            .collect();
+        let label = |i: &Json| {
+            i.get("label")
+                .and_then(Json::as_str)
+                .unwrap_or("")
+                .to_string()
+        };
+        let labels = items.iter().map(label).collect();
         if let Some(lsp) = self.lsp.as_mut() {
             lsp.completion = Some(CompletionSession { server, items });
         }
@@ -468,6 +461,22 @@ impl<B: Backend> App<B> {
         );
         self.layers.push(Box::new(menu));
         self.layers.prune(&self.editor);
+    }
+
+    /// True if a completion reply for the word at `start` still fits:
+    /// insert mode, and the cursor is still in that word. If the word under
+    /// the cursor is another one, ask again for it.
+    fn completion_still_wanted(&mut self, start: usize) -> bool {
+        let (view, doc) = self.editor.current();
+        let cursor = view.cursors.primary().pos.min(doc.text.len_chars());
+        if self.editor.mode != Mode::Insert || cursor < start {
+            return false;
+        }
+        let current = word_start(&doc.text, cursor);
+        if current != start && cursor - current >= 2 {
+            self.editor.lsp_requests.push(LspRequest::Completion);
+        }
+        current == start
     }
 
     /// Apply completion item `index`: replace the typed word with its

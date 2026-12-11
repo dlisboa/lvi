@@ -14,44 +14,64 @@ pub fn render(editor: &Editor, area: Rect, surface: &mut Surface) -> Option<(u16
     if area.is_empty() {
         return None;
     }
-    let theme = &editor.config.theme;
     if editor.mode == Mode::Command {
-        let line = &editor.cmdline;
-        let lead = if line.label.is_empty() {
-            line.prefix.to_string()
-        } else {
-            line.label.clone()
-        };
-        let text = format!("{lead}{}", line.text);
-        surface.set_str(area.x, area.y, &text, theme.text, area.right());
-        let before: String = line.text.chars().take(line.cursor).collect();
-        let x = surface_width(&before)
-            .saturating_add(surface_width(&lead))
-            .saturating_add(area.x);
-        return (x < area.right()).then_some((x, area.y));
+        return draw_command_line(editor, area, surface);
     }
-    if editor.message.is_none() {
-        draw_diagnostic(editor, area, surface);
-    }
-    if let Some(message) = &editor.message {
-        let style = match message.level {
-            Level::Info => theme.message_info,
-            Level::Warn | Level::Error => theme.message_error,
-        };
-        let lines: Vec<&str> = message.text.lines().collect();
-        let top = area
-            .y
-            .saturating_sub(u16::try_from(lines.len().saturating_sub(1)).unwrap_or(u16::MAX));
-        for (i, line) in lines.iter().enumerate() {
-            let y = top + u16::try_from(i).unwrap_or(0);
-            if y > area.y {
-                break;
-            }
-            surface.fill(Rect::new(area.x, y, area.w, 1), theme.text);
-            surface.set_str(area.x, y, line, style, area.right());
-        }
+    match &editor.message {
+        Some(message) => draw_message(editor, message, area, surface),
+        None => draw_diagnostic(editor, area, surface),
     }
     None
+}
+
+/// The command line: the prefix (or the prompt label), the text, and the
+/// cursor cell.
+fn draw_command_line(editor: &Editor, area: Rect, surface: &mut Surface) -> Option<(u16, u16)> {
+    let line = &editor.cmdline;
+    let lead = if line.label.is_empty() {
+        line.prefix.to_string()
+    } else {
+        line.label.clone()
+    };
+    let text = format!("{lead}{}", line.text);
+    surface.set_str(
+        area.x,
+        area.y,
+        &text,
+        editor.config.theme.text,
+        area.right(),
+    );
+    let before: String = line.text.chars().take(line.cursor).collect();
+    let x = surface_width(&before)
+        .saturating_add(surface_width(&lead))
+        .saturating_add(area.x);
+    (x < area.right()).then_some((x, area.y))
+}
+
+/// The message. A message of several lines covers the rows above the
+/// last row.
+fn draw_message(
+    editor: &Editor,
+    message: &crate::editor::message::Message,
+    area: Rect,
+    surface: &mut Surface,
+) {
+    let theme = &editor.config.theme;
+    let style = match message.level {
+        Level::Info => theme.message_info,
+        Level::Warn | Level::Error => theme.message_error,
+    };
+    let lines: Vec<&str> = message.text.lines().collect();
+    let above = u16::try_from(lines.len().saturating_sub(1)).unwrap_or(u16::MAX);
+    let top = area.y.saturating_sub(above);
+    for (i, line) in lines.iter().enumerate() {
+        let y = top + u16::try_from(i).unwrap_or(0);
+        if y > area.y {
+            break;
+        }
+        surface.fill(Rect::new(area.x, y, area.w, 1), theme.text);
+        surface.set_str(area.x, y, line, style, area.right());
+    }
 }
 
 /// In normal mode, with no message: the diagnostic under the cursor.

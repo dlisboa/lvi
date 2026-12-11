@@ -95,30 +95,51 @@ fn draw_row(ctx: &ViewCtx<'_>, surface: &mut Surface, row: u16) {
             theme.cursorline,
         );
     }
-    if let Mode::Visual(kind) = ctx.editor.mode
-        && ctx.focused
-    {
-        let tab = opts.tab_width;
-        for cursor in ctx.view.cursors.iter() {
-            for span in selection_spans(ctx.text, cursor, kind, tab) {
-                style_line_part(ctx, surface, body_row, line, span, theme.selection);
-            }
-        }
-    }
     if ctx.focused {
+        draw_selections(ctx, surface, body_row, line);
         draw_secondary_cursors(ctx, surface, body_row, line);
     }
+    draw_search_matches(ctx, surface, body_row, line);
+}
+
+/// In a visual mode: the selection of each cursor on `line`.
+fn draw_selections(ctx: &ViewCtx<'_>, surface: &mut Surface, row: Rect, line: usize) {
+    let Mode::Visual(kind) = ctx.editor.mode else {
+        return;
+    };
+    let tab = ctx.editor.config.options.tab_width;
+    for cursor in ctx.view.cursors.iter() {
+        for span in selection_spans(ctx.text, cursor, kind, tab) {
+            style_line_part(
+                ctx,
+                surface,
+                row,
+                line,
+                span,
+                ctx.editor.config.theme.selection,
+            );
+        }
+    }
+}
+
+/// The matches of the search preview, or of the last search while
+/// `hlsearch` is on.
+fn draw_search_matches(ctx: &ViewCtx<'_>, surface: &mut Surface, row: Rect, line: usize) {
     let editor = ctx.editor;
-    let pattern = editor.search_preview.as_ref().or_else(|| {
-        editor
-            .search
-            .as_ref()
-            .filter(|_| editor.hlsearch)
-            .map(|s| &s.pattern)
-    });
-    if let Some(pattern) = pattern {
+    let last = editor
+        .search
+        .as_ref()
+        .filter(|_| editor.hlsearch)
+        .map(|s| &s.pattern);
+    if let Some(pattern) = editor.search_preview.as_ref().or(last) {
         for (start, end) in matches_in_line(ctx.text, line, pattern) {
-            style_span(ctx, surface, body_row, (start, end), theme.search_match);
+            style_span(
+                ctx,
+                surface,
+                row,
+                (start, end),
+                editor.config.theme.search_match,
+            );
         }
     }
 }

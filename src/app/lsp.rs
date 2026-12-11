@@ -22,7 +22,7 @@ use std::sync::mpsc::Sender;
 use super::App;
 use super::lsp_features::{CompletionSession, PendingRequest};
 use crate::config::lsp::LspConfig;
-use crate::editor::document::DocId;
+use crate::editor::document::{DocId, Document};
 use crate::editor::language::language_for;
 use crate::editor::lsp_state::{DocLsp, LspChange};
 use crate::editor::{Editor, LspAction};
@@ -236,18 +236,15 @@ fn sync_doc(lsp: &mut LspState, editor: &mut Editor, id: DocId) {
         return;
     };
     let Some(state) = doc.lsp.as_ref() else {
-        if lsp.no_server.contains(&id) {
-            return;
-        }
-        match attach(lsp, doc.path.as_deref(), &doc.text) {
-            Some(server) => {
-                doc.lsp = Some(DocLsp {
-                    server,
-                    ..DocLsp::default()
-                });
-            }
-            None => {
-                lsp.no_server.insert(id);
+        if !lsp.no_server.contains(&id) {
+            match attach(lsp, doc.path.as_deref(), &doc.text) {
+                Some(server) => {
+                    doc.lsp = Some(DocLsp {
+                        server,
+                        ..DocLsp::default()
+                    });
+                }
+                None => _ = lsp.no_server.insert(id),
             }
         }
         return;
@@ -265,23 +262,44 @@ fn sync_doc(lsp: &mut LspState, editor: &mut Editor, id: DocId) {
         return;
     };
     let uri = path_to_uri(&path);
-    let language = language_for(&path, &first_line(&doc.text)).unwrap_or("plaintext");
-    let state = doc.lsp.as_mut().expect("checked above");
-    if state.version == 0 {
-        state.version = 1;
-        state.changes.clear();
-        let item = text_document_item(&uri, language, 1, &doc.text);
-        lsp.registry.notify(
-            server,
-            "textDocument/didOpen",
-            obj! { "textDocument" => item },
-        );
-        lsp.open.insert(id, (server, uri.clone()));
+    if doc.lsp.as_ref().is_some_and(|s| s.version == 0) {
+        open_doc(lsp, doc, server, &path, &uri);
     }
+    send_changes(lsp, doc, server, &uri, enc);
+}
+
+/// `didOpen` for `doc`, with version 1. Changes before it are in its text.
+fn open_doc(lsp: &mut LspState, doc: &mut Document, server: ServerId, path: &Path, uri: &str) {
+    let language = language_for(path, &first_line(&doc.text)).unwrap_or("plaintext");
+    let Some(state) = doc.lsp.as_mut() else {
+        return;
+    };
+    state.version = 1;
+    state.changes.clear();
+    let item = text_document_item(uri, language, 1, &doc.text);
+    lsp.registry.notify(
+        server,
+        "textDocument/didOpen",
+        obj! { "textDocument" => item },
+    );
+    lsp.open.insert(doc.id, (server, uri.to_string()));
+}
+
+/// `didChange` with the recorded changes, then `didSave` after a save.
+fn send_changes(
+    lsp: &mut LspState,
+    doc: &mut Document,
+    server: ServerId,
+    uri: &str,
+    enc: Encoding,
+) {
+    let Some(state) = doc.lsp.as_mut() else {
+        return;
+    };
     if !state.changes.is_empty() {
         state.version += 1;
         let changes = content_changes(&std::mem::take(&mut state.changes), &doc.text, enc);
-        let text_doc = obj! { "uri" => uri.as_str(), "version" => state.version };
+        let text_doc = obj! { "uri" => uri, "version" => state.version };
         let params = obj! { "textDocument" => text_doc, "contentChanges" => changes };
         lsp.registry
             .notify(server, "textDocument/didChange", params);
@@ -290,7 +308,7 @@ fn sync_doc(lsp: &mut LspState, editor: &mut Editor, id: DocId) {
         lsp.registry.notify(
             server,
             "textDocument/didSave",
-            obj! { "textDocument" => doc_id(&uri) },
+            obj! { "textDocument" => doc_id(uri) },
         );
     }
 }
