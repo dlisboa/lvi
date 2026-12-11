@@ -456,6 +456,8 @@ pub fn run_headless(
     keys: &str,
 ) -> Result<App<TestBackend>, String> {
     let mut app = App::new(editor, TestBackend::new(size.0, size.1));
+    // The first frame lays out the windows; window commands need the areas.
+    app.render().map_err(|e| e.to_string())?;
     for key in parse_keys(keys)? {
         app.handle_event(Event::Key(key));
         if app.editor.should_quit {

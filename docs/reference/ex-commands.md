@@ -51,6 +51,7 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:copen` | `:cope` | `:quickfix-list` |  | List the quickfix items |
 | `:cnext` | `:cn` | `:quickfix-next` |  | Go to the next quickfix item |
 | `:cprevious` | `:cp` | `:cprev`, `:quickfix-prev` |  | Go to the previous quickfix item |
+| `:help` | `:h` |  |  | Show the help for a tag, or the help index |
 | `:nohlsearch` | `:noh` | `:clear-search-highlight` |  | Hide the search highlight until the next search |
 
 ## Options for `:set`

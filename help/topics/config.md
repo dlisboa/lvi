@@ -1,0 +1,16 @@
+# Configuration
+
+lvi has no config file. Change `src/config/user_config.rs` and build lvi
+again. A wrong command name is then a compile error, not a surprise at
+start-up.
+
+```rust
+pub fn user_config(cfg: &mut Config) {
+    cfg.options.tab_width = 2;
+    cfg.keys.normal("<C-s>", &cmd::write);
+}
+```
+
+You can change the options (|options|), the key bindings, the theme and
+the language servers (|lsp|). The repository file `docs/configuration.md`
+has the details.

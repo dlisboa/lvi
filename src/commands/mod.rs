@@ -18,6 +18,7 @@ pub mod cmdline;
 pub mod diagnostics;
 pub mod edit;
 pub mod ex;
+pub mod help;
 pub mod insert;
 pub mod leader;
 pub mod lsp;
@@ -149,6 +150,7 @@ pub static ALL: &[&Command] = &[
     &normal::play_macro,
     &normal::repeat_substitute,
     &normal::alternate_buffer,
+    &help::follow_help_tag,
     &lsp::goto_definition,
     &lsp::goto_declaration,
     &lsp::goto_type_definition,

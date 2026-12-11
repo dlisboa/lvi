@@ -1,0 +1,22 @@
+---
+tags: i_<C-r> i_<C-o> i_<C-x> i_<Esc>
+---
+# Insert mode
+
+Start it with |i| |a| |I| |A| |o| |O| |gi|, or with |c| and |s|. `<Esc>`
+leaves it. One insert session is one undo step, and |.| repeats it.
+
+|i_<CR>|        a new line with the same indent
+|i_<BS>|        delete the char before the cursor
+|i_<Del>|       delete the char under the cursor
+|i_<Tab>|       a tab or spaces (|'expandtab'|)
+|i_<C-w>|       delete the word before the cursor
+|i_<C-u>|       delete to the start of the line
+|i_<Left>| |i_<Right>| |i_<Up>| |i_<Down>| |i_<Home>| |i_<End>|   move
+|i_<C-k>|       the signature of the call (|lsp|)
+|i_<C-x><C-o>|  complete with the language server
+
+`<C-r>{reg}` inserts the text of a register. `<C-o>` runs one normal-mode
+command, then insert mode goes on.
+
+With a count, the typed text repeats at `<Esc>`: `3ihi<Esc>`.

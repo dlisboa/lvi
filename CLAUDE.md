@@ -28,6 +28,7 @@ Rust is in `~/.cargo/bin`. Add it to `PATH` if `cargo` is not found.
 - **Positions** in `core` and `editor` are char indices (`usize`) into the rope.
 - **Tests first.** Write the failing test, see it fail, then write the code.
 - **Docs in the same commit.** When behavior changes, update `docs/` and the walkthroughs in `docs/walkthroughs/` in the same commit.
+- **Help pages.** Each command, key action, ex command, option and flag has a page in `help/` (see `docs/help.md`). `tests/help.rs` fails without one. Keep lines at 76 chars or fewer.
 
 ## Writing style: Simplified Technical English (ASD-STE100)
 

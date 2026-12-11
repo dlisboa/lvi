@@ -21,6 +21,7 @@
 
 pub mod buffers;
 pub mod files;
+pub mod help;
 pub mod lines;
 pub mod lsp;
 pub mod parser;
@@ -105,6 +106,7 @@ pub static EX_COMMANDS: LazyLock<Vec<ExCommand>> = LazyLock::new(|| {
         set::COMMANDS.as_slice(),
         lsp::COMMANDS.as_slice(),
         lsp::FEATURE_COMMANDS.as_slice(),
+        help::COMMANDS.as_slice(),
         misc.as_slice(),
     ]
     .concat()

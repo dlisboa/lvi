@@ -1,0 +1,7 @@
+# :vnew: a new vertical window with an empty buffer
+
+`:vne`
+
+Open a new window on the left, with a new empty buffer.
+
+See also: |:new|

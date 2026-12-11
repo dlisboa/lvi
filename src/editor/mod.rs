@@ -469,6 +469,19 @@ impl Editor {
         }
     }
 
+    /// A new help document with `text`, titled `title`. Help documents
+    /// that no window shows are dropped first. Return its id.
+    pub fn new_help_doc(&mut self, title: &str, text: &str) -> DocId {
+        let shown: Vec<DocId> = self.views.values().map(|v| v.doc).collect();
+        self.docs
+            .retain(|id, d| d.help.is_none() || shown.contains(id));
+        let id = self.next_doc_id();
+        let mut doc = Document::from_str(id, text);
+        doc.help = Some(title.to_string());
+        self.docs.insert(id, doc);
+        id
+    }
+
     /// A new empty document. Return its id.
     pub fn new_scratch_doc(&mut self) -> DocId {
         let id = self.next_doc_id();

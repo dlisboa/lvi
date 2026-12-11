@@ -17,8 +17,8 @@
 //!
 //! `:` and the searches have separate histories of up to `HISTORY_LEN`
 //! entries. Completion knows command names and aliases, file paths after
-//! the file commands, buffer names after `:b`, and option names after
-//! `:set`. The matches are shown on the message row.
+//! the file commands, buffer names after `:b`, option names after
+//! `:set`, and help tags after `:help`. The matches are shown on the message row.
 
 use crate::command;
 use crate::commands::ex::{EX_COMMANDS, files::expand_path, find, set::OPTION_SPECS};
@@ -243,6 +243,18 @@ fn argument_candidates(editor: &Editor, command: Option<&str>, word: &str) -> Ve
                 .filter_map(|d| d.path.as_ref())
                 .map(|p| p.display().to_string());
             names.filter(|n| n.contains(word)).collect()
+        }
+        Some("help") => {
+            let tags = super::help::tags(&editor.config.keys);
+            let mut names: Vec<String> = tags
+                .into_iter()
+                .map(|(t, _)| t)
+                .filter(|t| {
+                    t.starts_with(word) || t.get(1..).is_some_and(|rest| rest.starts_with(word))
+                })
+                .collect();
+            names.sort_by_key(String::len);
+            names
         }
         Some("set") => OPTION_SPECS
             .iter()

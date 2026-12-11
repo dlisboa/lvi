@@ -5,8 +5,8 @@
 
 use super::keymap::{Action, CharTarget, Keymap, Keymaps};
 use crate::commands::{
-    Operator, cmdline, diagnostics, edit, insert, leader, lsp, marks, multicursor, normal, replace,
-    scroll, search, surround, visual, widen, windows,
+    Operator, cmdline, diagnostics, edit, help, insert, leader, lsp, marks, multicursor, normal,
+    replace, scroll, search, surround, visual, widen, windows,
 };
 use crate::core::motion::Motion;
 use crate::core::textobject::TextObject;
@@ -31,6 +31,8 @@ pub fn default_keymaps() -> Keymaps {
     bind_visual_entries(&mut maps.normal);
     bind_leader(&mut maps.normal, &mut maps.visual);
     bind_lsp(&mut maps.normal, &mut maps.insert);
+    maps.normal
+        .bind("<C-]>", Action::Command(&help::follow_help_tag));
     maps.normal
         .bind("]d", Action::Command(&diagnostics::next_diagnostic));
     maps.normal

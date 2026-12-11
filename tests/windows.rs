@@ -170,3 +170,10 @@ fn splits_screen() {
     h.keys(":sp<CR>:vsp<CR>j");
     h.assert_screen("p2_splits");
 }
+
+#[test]
+fn headless_lays_out_before_the_keys() {
+    let editor = lvi::editor::Editor::new(lvi::config::Config::default());
+    let app = lvi::app::run_headless(editor, (80, 24), ":sp<CR><C-w>_").expect("valid keys");
+    assert_eq!(app.editor.current().0.area.h, 21);
+}

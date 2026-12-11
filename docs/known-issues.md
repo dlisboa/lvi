@@ -19,6 +19,8 @@ task that removes it.
 | The hover popup and the completion menu show plain text: no Markdown styling, no syntax colors. | Phase 3 |
 | The completion menu has no scroll: it shows the first 12 matches. | Phase 3 |
 | `:copen` lists the quickfix items on the message line, not in a window. | Phase 3 |
+| The help window shows `\|tag\|` links with their bars and with line numbers; it is a normal buffer that you can edit. | Phase 3 (help styling) |
+| `<C-o>` does not go back after `<C-]>` in the help. | open |
 | `<Up>` and `<Down>` in insert mode cannot put the cursor after the last char of a longer line. | open |
 | A message stays on the last row until another message or `<Esc>` replaces it. | Phase 3 (message timeout) |
 | No soft wrap: long lines scroll sideways. | Task 3.5 |

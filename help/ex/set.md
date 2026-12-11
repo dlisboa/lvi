@@ -1,0 +1,15 @@
+# :set: options
+
+`:set {option}`, `:set no{option}`, `:set {option}!`,
+`:set {option}={value}`, `:set {option}?`
+
+Change or show an option. Several can follow one `:set`:
+`:set nu ts=2`.
+
+- `:set nu`, `:set nonu`: turn an on/off option on or off
+- `:set nu!`, `:set invnu`: toggle it
+- `:set ts=2`: set a number
+- `:set ts?`: show the value
+
+Options set with `:set` last until lvi ends. To change the default, edit
+`user_config.rs` (|config|). The list of options is in |options|.

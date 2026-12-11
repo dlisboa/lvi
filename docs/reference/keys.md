@@ -89,6 +89,7 @@
 | `[q` | Go to the previous quickfix item ([q, :cprev) |
 | `]d` | Go to the next diagnostic (]d) |
 | `]q` | Go to the next quickfix item (]q, :cnext) |
+| `<C-]>` | In a help window: show the help of the |tag| under the cursor (<C-]>) |
 | `^` | First non-blank char of line |
 | `<C-^>` | Show the alternate buffer (<C-^>) |
 | ``` | Position of mark (`) |

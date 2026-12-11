@@ -59,6 +59,9 @@ pub struct Document {
     pub diagnostics: Vec<Diagnostic>,
     /// The sync state, while a language server has the document open.
     pub lsp: Option<DocLsp>,
+    /// For a help document (`:help`): its title. A help document is never
+    /// modified, so `:q` closes it without a warning.
+    pub help: Option<String>,
     saved_revision: usize,
 }
 
@@ -86,6 +89,7 @@ impl Document {
             change_log: Vec::new(),
             diagnostics: Vec::new(),
             lsp: None,
+            help: None,
             saved_revision: 0,
         }
     }
@@ -158,7 +162,7 @@ impl Document {
 
     /// True if the text differs from the last save (or from the load).
     pub fn is_modified(&self) -> bool {
-        self.history.revision() != self.saved_revision
+        self.help.is_none() && self.history.revision() != self.saved_revision
     }
 
     /// Mark the current text as saved.
@@ -264,6 +268,9 @@ impl Document {
 
     /// The file name for the status line, or `[No Name]`.
     pub fn display_name(&self) -> String {
+        if let Some(title) = &self.help {
+            return format!("[help] {title}");
+        }
         self.path.as_ref().and_then(|p| p.file_name()).map_or_else(
             || "[No Name]".to_string(),
             |n| n.to_string_lossy().into_owned(),

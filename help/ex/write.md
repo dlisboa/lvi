@@ -1,0 +1,12 @@
+# :write: write the buffer
+
+`:w`, `:w {file}`, `:w!`
+
+Write the buffer to its file, or to {file}. A buffer without a file name
+takes {file} as its name. The write is atomic: lvi writes a temporary file
+next to the target and renames it, so a crash never leaves half a file.
+
+If the file changed on disk since lvi read it, `:w` refuses; `:w!` writes
+anyway.
+
+See also: |:wq| |:wall| |:xit|
