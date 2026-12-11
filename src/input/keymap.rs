@@ -19,6 +19,7 @@ use super::key::KeyEvent;
 use super::notation::parse_keys;
 use crate::commands::{Command, Operator};
 use crate::core::motion::Motion;
+use crate::core::textobject::TextObject;
 
 /// What a key sequence that needs one more char does: `f{c}` or `r{c}`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,6 +46,14 @@ pub enum Action {
     Operator(Operator),
     /// Wait for one more char.
     AwaitChar(CharTarget),
+    /// A text object: after an operator it gives the range; in visual
+    /// mode it sets the selection.
+    TextObject {
+        /// The object.
+        obj: TextObject,
+        /// True for `i…`, false for `a…`.
+        inner: bool,
+    },
     /// Open the search prompt (`/` if `forward`, else `?`). After an
     /// operator, the search gives the operator's range.
     Search {
@@ -81,6 +90,7 @@ impl Action {
                 forward: false,
                 till: true,
             }) => "Till char backward (T)",
+            Action::TextObject { obj, .. } => obj.doc(),
             Action::Search { forward: true } => "Search forward",
             Action::Search { forward: false } => "Search backward",
         }

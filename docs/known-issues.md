@@ -13,6 +13,7 @@ task that removes it.
 | `<Up>` and `<Down>` in insert mode cannot put the cursor after the last char of a longer line. | Task 2A.4 |
 | A message stays on the last row until another message or `<Esc>` replaces it. | Phase 3 (message timeout) |
 | No soft wrap: long lines scroll sideways. | Task 3.5 |
-| `dw` on an empty line deletes nothing. Vim deletes the line break. | Task 2A.2 |
+| `dw` on an empty line deletes nothing. Vim deletes the line break. | open |
+| A text object in visual mode replaces the selection; it does not extend a selection that is already larger. | open |
 | Alt keys need "Use Option as Meta key" in the terminal settings. | — (terminal setting) |
 | The VT parser in the tests understands only CSI sequences and UTF-8 text, because lvi writes nothing else. | — (by design) |

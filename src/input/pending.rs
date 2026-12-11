@@ -24,6 +24,7 @@ use super::key::{KeyCode, KeyEvent};
 use super::keymap::{Action, CharTarget, Keymap, Keymaps, Lookup};
 use crate::commands::{Command, Operator};
 use crate::core::motion::{CharSearch, Motion};
+use crate::core::textobject::TextObject;
 
 /// The largest count. A larger typed count is reduced to this value, so
 /// that a command that repeats its work cannot run out of memory.
@@ -64,6 +65,10 @@ pub enum Resolution {
     OperatorMotion(Operator, Motion),
     /// An operator on whole lines: `dd`.
     OperatorLine(Operator),
+    /// An operator with a text object: `diw`.
+    OperatorObject(Operator, TextObject, bool),
+    /// A text object in visual mode: select it.
+    SelectObject(TextObject, bool),
     /// Open the search prompt. The operator, if any, waits for the search.
     Search {
         /// True for `/`.
@@ -178,6 +183,12 @@ impl Pending {
                 self.operator = Some(op);
                 self.op_keys = std::mem::take(&mut self.keys);
                 Step::Wait
+            }
+            (Action::TextObject { obj, inner }, Some(op)) => {
+                self.run(Resolution::OperatorObject(op, obj, inner), None)
+            }
+            (Action::TextObject { obj, inner }, None) => {
+                self.run(Resolution::SelectObject(obj, inner), None)
             }
             (Action::Search { forward }, operator) => {
                 self.run(Resolution::Search { forward, operator }, None)

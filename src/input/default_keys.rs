@@ -6,6 +6,7 @@
 use super::keymap::{Action, CharTarget, Keymap, Keymaps};
 use crate::commands::{Operator, cmdline, edit, insert, normal, scroll, search, visual};
 use crate::core::motion::Motion;
+use crate::core::textobject::TextObject;
 
 /// All default keymaps.
 pub fn default_keymaps() -> Keymaps {
@@ -21,6 +22,8 @@ pub fn default_keymaps() -> Keymaps {
     bind_search_motions(&mut maps.operator_pending);
     bind_insert_mode(&mut maps.insert);
     bind_motions(&mut maps.visual);
+    bind_text_objects(&mut maps.operator_pending);
+    bind_text_objects(&mut maps.visual);
     bind_visual_mode(&mut maps.visual);
     bind_visual_entries(&mut maps.normal);
     maps
@@ -213,4 +216,97 @@ fn bind_visual_mode(map: &mut Keymap) {
         Action::AwaitChar(CharTarget::Command(&visual::visual_replace)),
     );
     map.bind(":", Action::Command(&cmdline::open_ex));
+}
+
+/// The text objects, under `i` (inner) and `a` (around).
+fn bind_text_objects(map: &mut Keymap) {
+    let objects = [
+        ("w", TextObject::Word { big: false }),
+        ("W", TextObject::Word { big: true }),
+        ("s", TextObject::Sentence),
+        ("p", TextObject::Paragraph),
+        (
+            "(",
+            TextObject::Pair {
+                open: '(',
+                close: ')',
+            },
+        ),
+        (
+            ")",
+            TextObject::Pair {
+                open: '(',
+                close: ')',
+            },
+        ),
+        (
+            "b",
+            TextObject::Pair {
+                open: '(',
+                close: ')',
+            },
+        ),
+        (
+            "[",
+            TextObject::Pair {
+                open: '[',
+                close: ']',
+            },
+        ),
+        (
+            "]",
+            TextObject::Pair {
+                open: '[',
+                close: ']',
+            },
+        ),
+        (
+            "{",
+            TextObject::Pair {
+                open: '{',
+                close: '}',
+            },
+        ),
+        (
+            "}",
+            TextObject::Pair {
+                open: '{',
+                close: '}',
+            },
+        ),
+        (
+            "B",
+            TextObject::Pair {
+                open: '{',
+                close: '}',
+            },
+        ),
+        (
+            "<lt>",
+            TextObject::Pair {
+                open: '<',
+                close: '>',
+            },
+        ),
+        (
+            ">",
+            TextObject::Pair {
+                open: '<',
+                close: '>',
+            },
+        ),
+        ("\"", TextObject::Quote('"')),
+        ("'", TextObject::Quote('\'')),
+        ("`", TextObject::Quote('`')),
+        ("t", TextObject::Tag),
+    ];
+    for (keys, obj) in objects {
+        map.bind(&format!("i{keys}"), Action::TextObject { obj, inner: true });
+        map.bind(
+            &format!("a{keys}"),
+            Action::TextObject { obj, inner: false },
+        );
+    }
+    map.label("i", "inner");
+    map.label("a", "around");
 }

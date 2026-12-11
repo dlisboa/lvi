@@ -103,11 +103,47 @@
 | `T` | Till char backward (T) |
 | `W` | Next WORD start |
 | `^` | First non-blank char of line |
+| `a"` | " string |
+| `a'` | ' string |
+| `a(` | ( ) block |
+| `a)` | ( ) block |
+| `a<lt>` | < > block |
+| `a>` | < > block |
+| `aB` | { } block |
+| `aW` | WORD |
+| `a[` | [ ] block |
+| `a]` | [ ] block |
+| `a`` | ` string |
+| `ab` | ( ) block |
+| `ap` | paragraph |
+| `as` | sentence |
+| `at` | tag block |
+| `aw` | word |
+| `a{` | { } block |
+| `a}` | { } block |
 | `b` | Previous word start |
 | `e` | Next word end |
 | `f` | Find char forward (f) |
 | `gg` | First line (or line N) |
 | `h` | Left |
+| `i"` | " string |
+| `i'` | ' string |
+| `i(` | ( ) block |
+| `i)` | ( ) block |
+| `i<lt>` | < > block |
+| `i>` | < > block |
+| `iB` | { } block |
+| `iW` | WORD |
+| `i[` | [ ] block |
+| `i]` | [ ] block |
+| `i`` | ` string |
+| `ib` | ( ) block |
+| `ip` | paragraph |
+| `is` | sentence |
+| `it` | tag block |
+| `iw` | word |
+| `i{` | { } block |
+| `i}` | { } block |
 | `j` | Down a line |
 | `k` | Up a line |
 | `l` | Right |

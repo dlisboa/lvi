@@ -196,6 +196,12 @@ pub fn execute(editor: &mut Editor, resolved: Resolved) {
             operators::operate(editor, op, motion, resolved.count);
         }
         Resolution::OperatorLine(op) => operators::operate_lines(editor, op, resolved.count),
+        Resolution::OperatorObject(op, obj, inner) => {
+            operators::operate_object(editor, op, obj, inner, resolved.count);
+        }
+        Resolution::SelectObject(obj, inner) => {
+            visual::select_object(editor, obj, inner, resolved.count);
+        }
         Resolution::Search { .. } => cmdline::open(editor, '/'),
     }
 }

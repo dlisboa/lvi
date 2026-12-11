@@ -23,6 +23,7 @@ use crate::core::chars::{CharClass, char_class};
 use crate::core::cursor::Cursor;
 use crate::core::motion::{Motion, MotionCtx, MotionKind, MotionResult, apply_motion};
 use crate::core::position::{clamp_normal, last_line, line_end_char};
+use crate::core::textobject::{TextObject, select};
 use crate::editor::Editor;
 use crate::editor::mode::Mode;
 use crate::editor::register::Yank;
@@ -56,6 +57,40 @@ pub fn operate(editor: &mut Editor, op: Operator, motion: Motion, count: Option<
     };
     let Some(range) = range else { return false };
     run_operator(editor, op, range);
+    true
+}
+
+/// Run `op` on the text object `obj` at the primary cursor (`diw`).
+/// Return false if there is no such object.
+pub fn operate_object(
+    editor: &mut Editor,
+    op: Operator,
+    obj: TextObject,
+    inner: bool,
+    count: Option<usize>,
+) -> bool {
+    let (view, doc) = editor.current();
+    let Some(r) = select(
+        &doc.text,
+        view.cursors.primary().pos,
+        obj,
+        inner,
+        count.unwrap_or(1),
+    ) else {
+        return false;
+    };
+    if r.start == r.end && op != Operator::Change {
+        return false;
+    }
+    run_operator(
+        editor,
+        op,
+        OpRange {
+            start: r.start,
+            end: r.end,
+            linewise: r.linewise,
+        },
+    );
     true
 }
 

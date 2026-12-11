@@ -1,0 +1,111 @@
+//! Text objects with operators (`diw`, `ci(`) and in visual mode (`vi"`).
+
+use lvi::editor::mode::{Mode, VisualKind};
+use lvi::testing::harness::Harness;
+
+#[track_caller]
+fn case(before: &str, keys: &str, after: &str) {
+    let mut h = Harness::new(before);
+    h.keys(keys);
+    assert_eq!(h.markup(), after, "{keys:?} on {before:?}");
+}
+
+#[test]
+fn words() {
+    case("foo b|ar baz", "diw", "foo | baz");
+    case("foo b|ar baz", "daw", "foo |baz");
+    case("foo b|ar", "daw", "fo|o");
+    case("foo|   bar", "diw", "foo|bar");
+    case("foo|   bar", "daw", "fo|o");
+    case("|a b c d", "d3iw", "| c d");
+    case("|a b c d", "d2aw", "|c d");
+    case("a.b|.c d", "diW", "| d");
+}
+
+#[test]
+fn sentences() {
+    case("One. Tw|o three. Four.", "dis", "One. | Four.");
+    case("One. Tw|o three. Four.", "das", "One. |Four.");
+}
+
+#[test]
+fn paragraphs() {
+    case("a\n|b\n\nc\n", "dip", "|\nc\n");
+    case("a\n|b\n\nc\n", "dap", "|c\n");
+    case("a\n\n|\n\nb", "dip", "a\n|b");
+}
+
+#[test]
+fn pairs() {
+    case("f(a, |b)", "di(", "f(|)");
+    case("f(a, |b)", "da(", "|f");
+    case("f(a, |b)", "dib", "f(|)");
+    case("x[1|2]", "di]", "x[|]");
+    case("{ a |b }", "diB", "{|}");
+    case("<a|b>", "di<", "<|>");
+}
+
+#[test]
+fn ci_paren_from_outside_on_line() {
+    case("|foo(bar)", "ci(x<Esc>", "foo(|x)");
+}
+
+#[test]
+fn count_a_paren_outer() {
+    case("((a|b))", "d2i(", "(|)");
+    case("f(g(|x))", "d2a(", "|f");
+}
+
+#[test]
+fn multiline_pair_inner_is_whole_lines() {
+    case("f(\n    |a\n    b\n)", "di(", "f(\n|)");
+}
+
+#[test]
+fn quotes() {
+    case("say \"he|llo\" now", "di\"", "say \"|\" now");
+    case("say \"he|llo\" now", "da\"", "say |now");
+    case("|x = 'abc'", "ci'z<Esc>", "x = '|z'");
+    case("a \"b\\\"|c\" d", "di\"", "a \"|\" d");
+    case("`|x`", "da`", "|");
+}
+
+#[test]
+fn tags() {
+    case("<a><b>t|xt</b></a>", "dit", "<a><b>|</b></a>");
+    case("<a><b>t|xt</b></a>", "dat", "<a>|</a>");
+    case("<a><b>t|xt</b></a>", "d2it", "<a>|</a>");
+    case(
+        "<div class=\"x\">a|b</div>",
+        "dit",
+        "<div class=\"x\">|</div>",
+    );
+}
+
+#[test]
+fn visual_text_objects() {
+    let mut h = Harness::new("say \"he|llo\" now");
+    h.keys("vi\"");
+    assert_eq!(h.mode(), Mode::Visual(VisualKind::Char));
+    h.keys("d");
+    assert_eq!(h.text(), "say \"\" now");
+    let mut h = Harness::new("a\n|b\n\nc");
+    h.keys("vip");
+    assert_eq!(h.mode(), Mode::Visual(VisualKind::Line));
+    h.keys("d");
+    assert_eq!(h.text(), "\nc");
+}
+
+#[test]
+fn yank_text_object_keeps_cursor_at_start() {
+    case("foo b|ar baz", "yiwP", "foo ba|rbar baz");
+}
+
+#[test]
+fn textobject_on_empty_buffer_does_nothing() {
+    for keys in ["diw", "daw", "dip", "di(", "di\"", "dit", "dis"] {
+        let mut h = Harness::new("|");
+        h.keys(keys);
+        assert_eq!(h.text(), "", "{keys}");
+    }
+}

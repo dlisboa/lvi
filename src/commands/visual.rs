@@ -19,6 +19,7 @@ use crate::core::changeset::{ChangeSet, Edit};
 use crate::core::cursor::{Cursor, Cursors};
 use crate::core::position::{clamp_normal, line_end_char};
 use crate::core::selection::{Span, VisualKind, block_columns, selection_spans};
+use crate::core::textobject::{TextObject, select};
 use crate::core::width::char_col_at_display;
 use crate::editor::mode::Mode;
 use crate::editor::register::Yank;
@@ -362,4 +363,30 @@ fn insert_at_columns(editor: &mut Editor, positions: &[usize]) {
 fn set_cursor(editor: &mut Editor, pos: usize) {
     let (view, doc) = editor.current_mut();
     view.cursors = Cursors::single(clamp_normal(&doc.text, pos));
+}
+
+/// A text object in visual mode: select it at the primary cursor. A
+/// linewise object (a paragraph) switches to linewise visual mode.
+pub fn select_object(editor: &mut Editor, obj: TextObject, inner: bool, count: Option<usize>) {
+    let (view, doc) = editor.current();
+    let Some(r) = select(
+        &doc.text,
+        view.cursors.primary().pos,
+        obj,
+        inner,
+        count.unwrap_or(1),
+    ) else {
+        return;
+    };
+    if r.start >= r.end {
+        return;
+    }
+    let (view, _) = editor.current_mut();
+    let cursor = view.cursors.primary_mut();
+    cursor.anchor = Some(r.start);
+    cursor.pos = r.end - 1;
+    cursor.want_col = None;
+    if r.linewise {
+        editor.mode = Mode::Visual(VisualKind::Line);
+    }
 }

@@ -12,4 +12,5 @@ pub mod position;
 pub mod rect;
 pub mod search;
 pub mod selection;
+pub mod textobject;
 pub mod width;

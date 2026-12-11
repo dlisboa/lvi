@@ -15,6 +15,7 @@ This page describes the parts in lvi:
 3. [Operators](#3-operators): how an operator uses a motion.
 4. [Insert mode, scrolling and search](#4-insert-mode-scrolling-and-search).
 5. [Visual modes](#5-visual-modes).
+6. [Text objects](#6-text-objects).
 
 ## 1. Motions
 
@@ -410,3 +411,34 @@ Block `I` and `A` do not wait for `<Esc>` to copy the text, as Vim does. They pu
 line and start insert mode. Insert mode types at each cursor (see §4), so the text appears on all
 lines while you type. `<Esc>` keeps only the top cursor. The whole insert is one undo step. For `A`,
 a line that ends inside the block gets the text at its end.
+
+## 6. Text objects
+
+Code: `src/core/textobject.rs`.
+
+A text object is a region around the cursor. In the keymaps it is an `Action::TextObject { obj,
+inner }` under `i` (inner) and `a` (around), in the operator-pending and visual maps only. `Pending`
+resolves it to `Resolution::OperatorObject` after an operator (`diw`) or to
+`Resolution::SelectObject` in visual mode (`vi"`). `core::textobject::select` computes the range.
+
+| Keys | Object | Inner | Around |
+|---|---|---|---|
+| `iw` `aw` | word | the run of same-class chars | plus trailing blanks; at the end of a line, plus leading blanks |
+| `iW` `aW` | WORD | as `w`, with punctuation in the word | |
+| `is` `as` | sentence | to and with `.` `!` `?` | plus trailing blanks |
+| `ip` `ap` | paragraph (**linewise**) | the block of non-blank (or blank) lines | plus the blank lines after it |
+| `i(` `ib` `a(` … | `( )` | between the pair | with the pair |
+| `i[` `i{` `iB` `i<` | `[ ]` `{ }` `< >` | as `(` | |
+| `i"` `i'` `` i` `` | quotes, on one line | between the quotes | with the quotes and trailing blanks |
+| `it` `at` | tag pair | between `<x>` and `</x>` | with the tags |
+
+Rules:
+
+- **Counts.** `d3iw` deletes three runs (a word, the blanks, a word). `d2i(` uses the second pair
+  out. `d2it` uses the second tag pair out.
+- **Search ahead.** If the cursor is not inside a pair or a pair of quotes, the object is the first
+  one after the cursor on the line, as in Vim 9: `ci(` on `|foo(bar)` changes `bar`.
+- **Multi-line pairs.** If `(` is the last char on its line and `)` has only blanks before it, `i(`
+  covers the whole lines between them. `di(` then leaves `(` and `)` on their own lines.
+- **Quotes.** Quotes pair up from the left of the line. An escaped quote (`\"`) is skipped.
+- **Visual mode.** A text object sets the selection. A paragraph switches to linewise visual mode.
