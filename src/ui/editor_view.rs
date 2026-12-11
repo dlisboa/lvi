@@ -34,9 +34,12 @@ pub fn render(
     let cursor_line = doc
         .text
         .char_to_line(view.cursors.primary().pos.min(doc.text.len_chars()));
+    let rows = view.top_line..view.top_line + usize::from(text_area.h);
+    let highlights = syntax_styles(editor, doc, rows);
     let ctx = ViewCtx {
         editor,
         view,
+        highlights,
         text: &doc.text,
         text_area,
         gutter,
@@ -55,6 +58,8 @@ pub fn render(
 struct ViewCtx<'a> {
     editor: &'a Editor,
     view: &'a View,
+    /// The syntax spans on the screen, in paint order, with their styles.
+    highlights: Vec<(usize, usize, Style)>,
     text: &'a Rope,
     text_area: Rect,
     gutter: Rect,
@@ -89,6 +94,7 @@ fn draw_row(ctx: &ViewCtx<'_>, surface: &mut Surface, row: u16) {
         ctx.view.left_col,
         opts.tab_width,
     );
+    draw_syntax(ctx, surface, body_row, line);
     if ctx.focused && opts.cursorline && line == ctx.cursor_line {
         surface.set_style(
             Rect::new(ctx.text_area.x, y, ctx.text_area.w, 1),
@@ -204,6 +210,34 @@ fn style_span(
             u16::try_from(to - from).unwrap_or(0),
         );
         surface.set_style(Rect::new(row.x + x, row.y, w, 1), style);
+    }
+}
+
+/// The syntax highlights of `lines`, with the theme style of each scope.
+fn syntax_styles(
+    editor: &Editor,
+    doc: &crate::editor::document::Document,
+    lines: std::ops::Range<usize>,
+) -> Vec<(usize, usize, Style)> {
+    let Some(syntax) = &doc.syntax else {
+        return Vec::new();
+    };
+    let theme = &editor.config.theme;
+    let style = |h: crate::syntax::Highlight| (h.start, h.end, theme.get(syntax.scope(h.capture)));
+    syntax
+        .highlights(&doc.text, lines)
+        .into_iter()
+        .map(style)
+        .collect()
+}
+
+/// Paint the syntax spans that touch `line`, each clipped to the line.
+fn draw_syntax(ctx: &ViewCtx<'_>, surface: &mut Surface, row: Rect, line: usize) {
+    let (start, end) = (ctx.text.line_to_char(line), line_end_char(ctx.text, line));
+    for &(s, e, style) in &ctx.highlights {
+        if s < end && e > start && style != Style::new() {
+            style_span(ctx, surface, row, (s.max(start), e.min(end)), style);
+        }
     }
 }
 

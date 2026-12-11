@@ -21,6 +21,8 @@ task that removes it.
 | `:copen` lists the quickfix items on the message line, not in a window. | Phase 3 |
 | The help window shows `\|tag\|` links with their bars and with line numbers; it is a normal buffer that you can edit. | Phase 3 (help styling) |
 | `<C-o>` does not go back after `<C-]>` in the help. | open |
+| No syntax injections: code in a Markdown fence, inline Markdown, and JavaScript in HTML are not highlighted. | open |
+| `:e` of a new file name picks no grammar until the file is opened again. | open |
 | `<Up>` and `<Down>` in insert mode cannot put the cursor after the last char of a longer line. | open |
 | A message stays on the last row until another message or `<Esc>` replaces it. | Phase 3 (message timeout) |
 | No soft wrap: long lines scroll sideways. | Task 3.5 |

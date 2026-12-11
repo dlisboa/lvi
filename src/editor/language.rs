@@ -30,6 +30,7 @@ fn by_extension(ext: &str) -> Option<&'static str> {
         "css" | "scss" => "css",
         "html" | "htm" => "html",
         "sh" | "bash" | "zsh" => "shellscript",
+        "yaml" | "yml" => "yaml",
         _ => return None,
     })
 }

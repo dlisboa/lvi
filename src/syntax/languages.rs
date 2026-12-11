@@ -1,0 +1,184 @@
+//! The grammars and their highlight queries, by LSP language id.
+//!
+//! Each grammar is behind a cargo feature `lang-<name>` (ADR 0009). The
+//! queries come from the grammar crates. TypeScript and TSX build on the
+//! JavaScript query, as the grammars' own docs say.
+
+use std::sync::{LazyLock, OnceLock};
+
+use tree_sitter::{Language, Query};
+
+/// One language: its grammar and its highlight query, compiled on first
+/// use.
+pub struct LanguageConfig {
+    /// The LSP language ids that use this grammar.
+    pub ids: &'static [&'static str],
+    /// The grammar.
+    pub language: Language,
+    parts: Vec<&'static str>,
+    query: OnceLock<Option<Query>>,
+}
+
+impl std::fmt::Debug for LanguageConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LanguageConfig")
+            .field("ids", &self.ids)
+            .finish_non_exhaustive()
+    }
+}
+
+impl LanguageConfig {
+    /// The highlight query. Compiling one takes milliseconds, so each
+    /// language compiles its own on first use. `None` if it does not
+    /// compile.
+    pub fn query(&self) -> Option<&Query> {
+        self.query
+            .get_or_init(|| Query::new(&self.language, &self.parts.concat()).ok())
+            .as_ref()
+    }
+}
+
+/// The source of one entry: ids, grammar and the query parts to join.
+type Source = (&'static [&'static str], Language, Vec<&'static str>);
+
+/// All built-in grammars. Only the grammar tables load here; the queries
+/// compile on first use.
+static LANGUAGES: LazyLock<Vec<LanguageConfig>> = LazyLock::new(|| {
+    let config = |(ids, language, parts): Source| LanguageConfig {
+        ids,
+        language,
+        parts,
+        query: OnceLock::new(),
+    };
+    sources().into_iter().map(config).collect()
+});
+
+/// The grammar for the LSP language id `id`.
+pub fn for_id(id: &str) -> Option<&'static LanguageConfig> {
+    LANGUAGES.iter().find(|l| l.ids.contains(&id))
+}
+
+#[allow(
+    clippy::vec_init_then_push,
+    unused_mut,
+    reason = "each push is behind a feature"
+)]
+fn sources() -> Vec<Source> {
+    let mut out: Vec<Source> = Vec::new();
+    #[cfg(feature = "lang-rust")]
+    out.push((
+        &["rust"],
+        tree_sitter_rust::LANGUAGE.into(),
+        vec![tree_sitter_rust::HIGHLIGHTS_QUERY],
+    ));
+    #[cfg(feature = "lang-toml")]
+    out.push((
+        &["toml"],
+        tree_sitter_toml_ng::LANGUAGE.into(),
+        vec![tree_sitter_toml_ng::HIGHLIGHTS_QUERY],
+    ));
+    #[cfg(feature = "lang-markdown")]
+    out.push((
+        &["markdown"],
+        tree_sitter_md::LANGUAGE.into(),
+        vec![tree_sitter_md::HIGHLIGHT_QUERY_BLOCK],
+    ));
+    #[cfg(feature = "lang-json")]
+    out.push((
+        &["json"],
+        tree_sitter_json::LANGUAGE.into(),
+        vec![tree_sitter_json::HIGHLIGHTS_QUERY],
+    ));
+    #[cfg(feature = "lang-python")]
+    out.push((
+        &["python"],
+        tree_sitter_python::LANGUAGE.into(),
+        vec![tree_sitter_python::HIGHLIGHTS_QUERY],
+    ));
+    #[cfg(feature = "lang-javascript")]
+    out.push(javascript());
+    #[cfg(feature = "lang-typescript")]
+    out.extend(typescript());
+    #[cfg(feature = "lang-go")]
+    out.push((
+        &["go"],
+        tree_sitter_go::LANGUAGE.into(),
+        vec![tree_sitter_go::HIGHLIGHTS_QUERY],
+    ));
+    #[cfg(feature = "lang-bash")]
+    out.push((
+        &["shellscript"],
+        tree_sitter_bash::LANGUAGE.into(),
+        vec![tree_sitter_bash::HIGHLIGHT_QUERY],
+    ));
+    #[cfg(feature = "lang-c")]
+    out.push((
+        &["c"],
+        tree_sitter_c::LANGUAGE.into(),
+        vec![tree_sitter_c::HIGHLIGHT_QUERY],
+    ));
+    #[cfg(feature = "lang-lua")]
+    out.push((
+        &["lua"],
+        tree_sitter_lua::LANGUAGE.into(),
+        vec![tree_sitter_lua::HIGHLIGHTS_QUERY],
+    ));
+    #[cfg(feature = "lang-html")]
+    out.push((
+        &["html"],
+        tree_sitter_html::LANGUAGE.into(),
+        vec![tree_sitter_html::HIGHLIGHTS_QUERY],
+    ));
+    #[cfg(feature = "lang-css")]
+    out.push((
+        &["css"],
+        tree_sitter_css::LANGUAGE.into(),
+        vec![tree_sitter_css::HIGHLIGHTS_QUERY],
+    ));
+    #[cfg(feature = "lang-yaml")]
+    out.push((
+        &["yaml"],
+        tree_sitter_yaml::LANGUAGE.into(),
+        vec![tree_sitter_yaml::HIGHLIGHTS_QUERY],
+    ));
+    out
+}
+
+#[cfg(feature = "lang-javascript")]
+fn javascript() -> Source {
+    let parts = vec![
+        tree_sitter_javascript::HIGHLIGHT_QUERY,
+        tree_sitter_javascript::JSX_HIGHLIGHT_QUERY,
+    ];
+    (
+        &["javascript", "javascriptreact"],
+        tree_sitter_javascript::LANGUAGE.into(),
+        parts,
+    )
+}
+
+/// TypeScript and TSX: the TypeScript query first, so that its patterns
+/// win, then the JavaScript query.
+#[cfg(feature = "lang-typescript")]
+fn typescript() -> [Source; 2] {
+    let ts = tree_sitter_typescript::HIGHLIGHTS_QUERY;
+    #[cfg(feature = "lang-javascript")]
+    let (js, jsx) = (
+        tree_sitter_javascript::HIGHLIGHT_QUERY,
+        tree_sitter_javascript::JSX_HIGHLIGHT_QUERY,
+    );
+    #[cfg(not(feature = "lang-javascript"))]
+    let (js, jsx) = ("", "");
+    [
+        (
+            &["typescript"],
+            tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into(),
+            vec![ts, js],
+        ),
+        (
+            &["typescriptreact"],
+            tree_sitter_typescript::LANGUAGE_TSX.into(),
+            vec![ts, js, jsx],
+        ),
+    ]
+}

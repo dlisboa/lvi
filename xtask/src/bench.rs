@@ -21,7 +21,10 @@ pub fn run() -> Result<(), String> {
     cargo(&["build", "--release", "--quiet", "-p", "lvi"])?;
     let binary = root().join("target/release/lvi");
     let size = fs::metadata(&binary).map_err(|e| e.to_string())?.len();
-    let small = root().join("tests/fixtures/hello.txt");
+    // A Rust file, so that the time includes the parser and the highlight
+    // query. LVI_BACKGROUND skips the terminal query, which the test
+    // terminal does not answer.
+    let small = root().join("tests/fixtures/sample.rs");
     let startup = median_startup(&binary, &small)?;
     let big = big_file()?;
     let rss = peak_rss(&binary, &big)?;
@@ -46,8 +49,13 @@ fn median_startup(binary: &Path, file: &Path) -> Result<Duration, String> {
     let mut times = Vec::new();
     for _ in 0..RUNS {
         let start = Instant::now();
-        let mut pty = Pty::spawn(binary, &[file.to_str().unwrap_or("")], (80, 24), &[])
-            .map_err(|e| e.to_string())?;
+        let mut pty = Pty::spawn(
+            binary,
+            &[file.to_str().unwrap_or("")],
+            (80, 24),
+            &[("LVI_BACKGROUND", "1a1b26")],
+        )
+        .map_err(|e| e.to_string())?;
         let mut out = Vec::new();
         while !contains(&out, b"\x1b[?2026l") && start.elapsed() < Duration::from_secs(2) {
             out.extend(

@@ -478,6 +478,7 @@ impl Editor {
         let id = self.next_doc_id();
         let mut doc = Document::from_str(id, text);
         doc.help = Some(title.to_string());
+        doc.set_language(Some("markdown"));
         self.docs.insert(id, doc);
         id
     }

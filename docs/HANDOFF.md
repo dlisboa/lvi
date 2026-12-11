@@ -11,8 +11,9 @@ For the next agent or model. Read this, then `CLAUDE.md` (the rules), then `docs
 | Task | State |
 |---|---|
 | 3.1 Theme system | done (`f31d266`): see `docs/themes.md` |
-| 3.2 Tree-sitter highlighting | next |
-| 3.3 – 3.9 | not started |
+| 3.2 Tree-sitter highlighting | done: see `docs/syntax.md`, ADR 0009 |
+| 3.3 Syntax-aware widen and text objects | next |
+| 3.4 – 3.9 | not started |
 
 The owner's feedback that drives Phase 3: the UI must fit the terminal theme, dark or light. Text
 uses the terminal's own colors (`Theme::text` is empty); shades come from the terminal background
@@ -65,17 +66,15 @@ uses the terminal's own colors (`Theme::text` is empty); shades come from the te
   (`testing/vt.rs`) does not answer; lvi then waits up to 150 ms.
 - `tests/lsp_real.rs` is ignored; run it with `-- --ignored` when rust-analyzer is installed.
 
-## Next steps for Task 3.2 (tree-sitter)
+## Next steps for Task 3.3 (syntax objects)
 
-1. ADR 0009 for `tree-sitter` and the grammar crates (spec §4 lists them). Prefer the grammar
-   crates that ship their `HIGHLIGHTS_QUERY`, so no query files need copying; note the licenses.
-2. `src/syntax/`: `Syntax::parse`, incremental `update` from a `ChangeSet` (convert char
-   positions to bytes and `InputEdit`s), `highlights` for the visible lines only.
-3. Map capture names to `Theme::get(scope)`; the scopes in `config::themes::syntax_scopes` follow
-   the usual capture names.
-4. Draw in `ui::editor_view::draw_row`: syntax style first, then the cursor line, selection and
-   search on top.
-5. Tests from the plan, a `p3_rust_highlight` snapshot and a picture in both themes.
+1. `core::widen::SelectionLadder` exists; add a `SyntaxLadder` in `src/syntax/` (not `core`:
+   `core` must not import tree-sitter): the smallest named node that strictly contains the range.
+   `commands::widen` picks it when `doc.syntax` is `Some`.
+2. Text objects `af if ac ic aa ia a/ i/` need `textobjects.scm` queries. The grammar crates do not
+   ship them; write small queries in `src/syntax/queries/<lang>/textobjects.scm` (note the source
+   and license of any copied query in `src/syntax/queries/LICENSES.md`).
+3. `]f [f ]c [c` motions from the same queries.
 
-Keep an eye on the binary size (now 2.0 MB; the Phase 3 limit is 15 MB) and the start-up time
-(limit 40 ms with tree-sitter): `cargo xtask bench`.
+Keep an eye on the binary size (now 10.0 MB; limit 15 MB) and the start-up time (19.6 ms; limit
+40 ms): `cargo xtask bench`. Run `cargo xtask gallery` and look at the pictures for UI tasks.

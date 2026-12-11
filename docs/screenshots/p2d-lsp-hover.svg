@@ -2,91 +2,91 @@
 <style>text{font:14px 'SF Mono',Menlo,monospace;white-space:pre}</style>
 <rect width="100%" height="100%" fill="#1a1b26"/>
 <text x="25.199999" y="13.5" fill="#54586e" xml:space="preserve">1</text>
-<text x="42" y="13.5" fill="#c0caf5" xml:space="preserve">/</text>
-<text x="50.399998" y="13.5" fill="#c0caf5" xml:space="preserve">/</text>
-<text x="58.799995" y="13.5" fill="#c0caf5" xml:space="preserve">/</text>
-<text x="75.6" y="13.5" fill="#c0caf5" xml:space="preserve">A</text>
-<text x="84" y="13.5" fill="#c0caf5" xml:space="preserve">d</text>
-<text x="92.399994" y="13.5" fill="#c0caf5" xml:space="preserve">d</text>
-<text x="109.2" y="13.5" fill="#c0caf5" xml:space="preserve">t</text>
-<text x="117.59999" y="13.5" fill="#c0caf5" xml:space="preserve">w</text>
-<text x="125.99999" y="13.5" fill="#c0caf5" xml:space="preserve">o</text>
-<text x="142.79999" y="13.5" fill="#c0caf5" xml:space="preserve">n</text>
-<text x="151.2" y="13.5" fill="#c0caf5" xml:space="preserve">u</text>
-<text x="159.59999" y="13.5" fill="#c0caf5" xml:space="preserve">m</text>
-<text x="168" y="13.5" fill="#c0caf5" xml:space="preserve">b</text>
-<text x="176.4" y="13.5" fill="#c0caf5" xml:space="preserve">e</text>
-<text x="184.79999" y="13.5" fill="#c0caf5" xml:space="preserve">r</text>
-<text x="193.2" y="13.5" fill="#c0caf5" xml:space="preserve">s</text>
-<text x="201.59999" y="13.5" fill="#c0caf5" xml:space="preserve">.</text>
+<text x="42" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">/</text>
+<text x="50.399998" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">/</text>
+<text x="58.799995" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">/</text>
+<text x="75.6" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">A</text>
+<text x="84" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">d</text>
+<text x="92.399994" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">d</text>
+<text x="109.2" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">t</text>
+<text x="117.59999" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">w</text>
+<text x="125.99999" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">o</text>
+<text x="142.79999" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">n</text>
+<text x="151.2" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">u</text>
+<text x="159.59999" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">m</text>
+<text x="168" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">b</text>
+<text x="176.4" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">e</text>
+<text x="184.79999" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">r</text>
+<text x="193.2" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">s</text>
+<text x="201.59999" y="13.5" fill="#6c749c" xml:space="preserve" font-style="italic">.</text>
 <text x="25.199999" y="31.5" fill="#54586e" xml:space="preserve">2</text>
-<text x="42" y="31.5" fill="#c0caf5" xml:space="preserve">f</text>
-<text x="50.399998" y="31.5" fill="#c0caf5" xml:space="preserve">n</text>
-<text x="67.2" y="31.5" fill="#c0caf5" xml:space="preserve">a</text>
-<text x="75.6" y="31.5" fill="#c0caf5" xml:space="preserve">d</text>
-<text x="84" y="31.5" fill="#c0caf5" xml:space="preserve">d</text>
-<text x="92.399994" y="31.5" fill="#c0caf5" xml:space="preserve">(</text>
-<text x="100.799995" y="31.5" fill="#c0caf5" xml:space="preserve">a</text>
-<text x="109.2" y="31.5" fill="#c0caf5" xml:space="preserve">:</text>
-<text x="125.99999" y="31.5" fill="#c0caf5" xml:space="preserve">i</text>
-<text x="134.4" y="31.5" fill="#c0caf5" xml:space="preserve">3</text>
-<text x="142.79999" y="31.5" fill="#c0caf5" xml:space="preserve">2</text>
-<text x="151.2" y="31.5" fill="#c0caf5" xml:space="preserve">,</text>
-<text x="168" y="31.5" fill="#c0caf5" xml:space="preserve">b</text>
-<text x="176.4" y="31.5" fill="#c0caf5" xml:space="preserve">:</text>
-<text x="193.2" y="31.5" fill="#c0caf5" xml:space="preserve">i</text>
-<text x="201.59999" y="31.5" fill="#c0caf5" xml:space="preserve">3</text>
-<text x="209.99998" y="31.5" fill="#c0caf5" xml:space="preserve">2</text>
-<text x="218.4" y="31.5" fill="#c0caf5" xml:space="preserve">)</text>
+<text x="42" y="31.5" fill="#bb9af7" xml:space="preserve">f</text>
+<text x="50.399998" y="31.5" fill="#bb9af7" xml:space="preserve">n</text>
+<text x="67.2" y="31.5" fill="#7aa2f7" xml:space="preserve">a</text>
+<text x="75.6" y="31.5" fill="#7aa2f7" xml:space="preserve">d</text>
+<text x="84" y="31.5" fill="#7aa2f7" xml:space="preserve">d</text>
+<text x="92.399994" y="31.5" fill="#737aa2" xml:space="preserve">(</text>
+<text x="100.799995" y="31.5" fill="#e0af68" xml:space="preserve">a</text>
+<text x="109.2" y="31.5" fill="#737aa2" xml:space="preserve">:</text>
+<text x="125.99999" y="31.5" fill="#7dcfff" xml:space="preserve">i</text>
+<text x="134.4" y="31.5" fill="#7dcfff" xml:space="preserve">3</text>
+<text x="142.79999" y="31.5" fill="#7dcfff" xml:space="preserve">2</text>
+<text x="151.2" y="31.5" fill="#737aa2" xml:space="preserve">,</text>
+<text x="168" y="31.5" fill="#e0af68" xml:space="preserve">b</text>
+<text x="176.4" y="31.5" fill="#737aa2" xml:space="preserve">:</text>
+<text x="193.2" y="31.5" fill="#7dcfff" xml:space="preserve">i</text>
+<text x="201.59999" y="31.5" fill="#7dcfff" xml:space="preserve">3</text>
+<text x="209.99998" y="31.5" fill="#7dcfff" xml:space="preserve">2</text>
+<text x="218.4" y="31.5" fill="#737aa2" xml:space="preserve">)</text>
 <text x="235.19998" y="31.5" fill="#c0caf5" xml:space="preserve">-</text>
 <text x="243.59999" y="31.5" fill="#c0caf5" xml:space="preserve">&gt;</text>
-<text x="260.4" y="31.5" fill="#c0caf5" xml:space="preserve">i</text>
-<text x="268.8" y="31.5" fill="#c0caf5" xml:space="preserve">3</text>
-<text x="277.19998" y="31.5" fill="#c0caf5" xml:space="preserve">2</text>
-<text x="294" y="31.5" fill="#c0caf5" xml:space="preserve">{</text>
+<text x="260.4" y="31.5" fill="#7dcfff" xml:space="preserve">i</text>
+<text x="268.8" y="31.5" fill="#7dcfff" xml:space="preserve">3</text>
+<text x="277.19998" y="31.5" fill="#7dcfff" xml:space="preserve">2</text>
+<text x="294" y="31.5" fill="#737aa2" xml:space="preserve">{</text>
 <text x="25.199999" y="49.5" fill="#54586e" xml:space="preserve">3</text>
 <text x="75.6" y="49.5" fill="#c0caf5" xml:space="preserve">a</text>
 <text x="92.399994" y="49.5" fill="#c0caf5" xml:space="preserve">+</text>
 <text x="109.2" y="49.5" fill="#c0caf5" xml:space="preserve">b</text>
 <text x="25.199999" y="67.5" fill="#54586e" xml:space="preserve">4</text>
-<text x="42" y="67.5" fill="#c0caf5" xml:space="preserve">}</text>
+<text x="42" y="67.5" fill="#737aa2" xml:space="preserve">}</text>
 <text x="25.199999" y="85.5" fill="#54586e" xml:space="preserve">5</text>
 <text x="25.199999" y="103.5" fill="#54586e" xml:space="preserve">6</text>
-<text x="42" y="103.5" fill="#c0caf5" xml:space="preserve">f</text>
-<text x="50.399998" y="103.5" fill="#c0caf5" xml:space="preserve">n</text>
-<text x="67.2" y="103.5" fill="#c0caf5" xml:space="preserve">m</text>
-<text x="75.6" y="103.5" fill="#c0caf5" xml:space="preserve">a</text>
-<text x="84" y="103.5" fill="#c0caf5" xml:space="preserve">i</text>
-<text x="92.399994" y="103.5" fill="#c0caf5" xml:space="preserve">n</text>
-<text x="100.799995" y="103.5" fill="#c0caf5" xml:space="preserve">(</text>
-<text x="109.2" y="103.5" fill="#c0caf5" xml:space="preserve">)</text>
-<text x="125.99999" y="103.5" fill="#c0caf5" xml:space="preserve">{</text>
+<text x="42" y="103.5" fill="#bb9af7" xml:space="preserve">f</text>
+<text x="50.399998" y="103.5" fill="#bb9af7" xml:space="preserve">n</text>
+<text x="67.2" y="103.5" fill="#7aa2f7" xml:space="preserve">m</text>
+<text x="75.6" y="103.5" fill="#7aa2f7" xml:space="preserve">a</text>
+<text x="84" y="103.5" fill="#7aa2f7" xml:space="preserve">i</text>
+<text x="92.399994" y="103.5" fill="#7aa2f7" xml:space="preserve">n</text>
+<text x="100.799995" y="103.5" fill="#737aa2" xml:space="preserve">(</text>
+<text x="109.2" y="103.5" fill="#737aa2" xml:space="preserve">)</text>
+<text x="125.99999" y="103.5" fill="#737aa2" xml:space="preserve">{</text>
 <rect x="0" y="108" width="672" height="18" fill="#242632"/>
 <text x="25.199999" y="121.5" fill="#979ec1" xml:space="preserve">7</text>
-<text x="75.6" y="121.5" fill="#c0caf5" xml:space="preserve">l</text>
-<text x="84" y="121.5" fill="#c0caf5" xml:space="preserve">e</text>
-<text x="92.399994" y="121.5" fill="#c0caf5" xml:space="preserve">t</text>
+<text x="75.6" y="121.5" fill="#bb9af7" xml:space="preserve">l</text>
+<text x="84" y="121.5" fill="#bb9af7" xml:space="preserve">e</text>
+<text x="92.399994" y="121.5" fill="#bb9af7" xml:space="preserve">t</text>
 <text x="109.2" y="121.5" fill="#c0caf5" xml:space="preserve">t</text>
 <text x="117.59999" y="121.5" fill="#c0caf5" xml:space="preserve">o</text>
 <text x="125.99999" y="121.5" fill="#c0caf5" xml:space="preserve">t</text>
 <text x="134.4" y="121.5" fill="#c0caf5" xml:space="preserve">a</text>
 <text x="142.79999" y="121.5" fill="#c0caf5" xml:space="preserve">l</text>
 <text x="159.59999" y="121.5" fill="#c0caf5" xml:space="preserve">=</text>
-<text x="176.4" y="121.5" fill="#c0caf5" xml:space="preserve">a</text>
-<text x="184.79999" y="121.5" fill="#c0caf5" xml:space="preserve">d</text>
-<text x="193.2" y="121.5" fill="#c0caf5" xml:space="preserve">d</text>
-<text x="201.59999" y="121.5" fill="#c0caf5" xml:space="preserve">(</text>
-<text x="209.99998" y="121.5" fill="#c0caf5" xml:space="preserve">1</text>
-<text x="218.4" y="121.5" fill="#c0caf5" xml:space="preserve">,</text>
-<text x="235.19998" y="121.5" fill="#c0caf5" xml:space="preserve">2</text>
-<text x="243.59999" y="121.5" fill="#c0caf5" xml:space="preserve">)</text>
-<text x="251.99998" y="121.5" fill="#c0caf5" xml:space="preserve">;</text>
+<text x="176.4" y="121.5" fill="#7aa2f7" xml:space="preserve">a</text>
+<text x="184.79999" y="121.5" fill="#7aa2f7" xml:space="preserve">d</text>
+<text x="193.2" y="121.5" fill="#7aa2f7" xml:space="preserve">d</text>
+<text x="201.59999" y="121.5" fill="#737aa2" xml:space="preserve">(</text>
+<text x="209.99998" y="121.5" fill="#ff9e64" xml:space="preserve">1</text>
+<text x="218.4" y="121.5" fill="#737aa2" xml:space="preserve">,</text>
+<text x="235.19998" y="121.5" fill="#ff9e64" xml:space="preserve">2</text>
+<text x="243.59999" y="121.5" fill="#737aa2" xml:space="preserve">)</text>
+<text x="251.99998" y="121.5" fill="#737aa2" xml:space="preserve">;</text>
 <rect x="184.79999" y="126" width="277.19998" height="18" fill="#262734"/>
 <text x="0" y="139.5" fill="#e0af68" xml:space="preserve">●</text>
 <text x="25.199999" y="139.5" fill="#54586e" xml:space="preserve">8</text>
-<text x="75.6" y="139.5" fill="#c0caf5" xml:space="preserve">l</text>
-<text x="84" y="139.5" fill="#c0caf5" xml:space="preserve">e</text>
-<text x="92.399994" y="139.5" fill="#c0caf5" xml:space="preserve">t</text>
+<text x="75.6" y="139.5" fill="#bb9af7" xml:space="preserve">l</text>
+<text x="84" y="139.5" fill="#bb9af7" xml:space="preserve">e</text>
+<text x="92.399994" y="139.5" fill="#bb9af7" xml:space="preserve">t</text>
 <text x="109.2" y="139.5" fill="#c0caf5" xml:space="preserve">u</text>
 <text x="117.59999" y="139.5" fill="#c0caf5" xml:space="preserve">n</text>
 <text x="125.99999" y="139.5" fill="#c0caf5" xml:space="preserve">u</text>
@@ -129,19 +129,19 @@
 <text x="453.59998" y="139.5" fill="#7aa2f7" xml:space="preserve">╮</text>
 <rect x="184.79999" y="144" width="277.19998" height="18" fill="#262734"/>
 <text x="25.199999" y="157.5" fill="#54586e" xml:space="preserve">9</text>
-<text x="75.6" y="157.5" fill="#c0caf5" xml:space="preserve">p</text>
-<text x="84" y="157.5" fill="#c0caf5" xml:space="preserve">r</text>
-<text x="92.399994" y="157.5" fill="#c0caf5" xml:space="preserve">i</text>
-<text x="100.799995" y="157.5" fill="#c0caf5" xml:space="preserve">n</text>
-<text x="109.2" y="157.5" fill="#c0caf5" xml:space="preserve">t</text>
-<text x="117.59999" y="157.5" fill="#c0caf5" xml:space="preserve">l</text>
-<text x="125.99999" y="157.5" fill="#c0caf5" xml:space="preserve">n</text>
-<text x="134.4" y="157.5" fill="#c0caf5" xml:space="preserve">!</text>
-<text x="142.79999" y="157.5" fill="#c0caf5" xml:space="preserve">(</text>
-<text x="151.2" y="157.5" fill="#c0caf5" xml:space="preserve">"</text>
-<text x="159.59999" y="157.5" fill="#c0caf5" xml:space="preserve">{</text>
-<text x="168" y="157.5" fill="#c0caf5" xml:space="preserve">t</text>
-<text x="176.4" y="157.5" fill="#c0caf5" xml:space="preserve">o</text>
+<text x="75.6" y="157.5" fill="#7dcfff" xml:space="preserve">p</text>
+<text x="84" y="157.5" fill="#7dcfff" xml:space="preserve">r</text>
+<text x="92.399994" y="157.5" fill="#7dcfff" xml:space="preserve">i</text>
+<text x="100.799995" y="157.5" fill="#7dcfff" xml:space="preserve">n</text>
+<text x="109.2" y="157.5" fill="#7dcfff" xml:space="preserve">t</text>
+<text x="117.59999" y="157.5" fill="#7dcfff" xml:space="preserve">l</text>
+<text x="125.99999" y="157.5" fill="#7dcfff" xml:space="preserve">n</text>
+<text x="134.4" y="157.5" fill="#7dcfff" xml:space="preserve">!</text>
+<text x="142.79999" y="157.5" fill="#737aa2" xml:space="preserve">(</text>
+<text x="151.2" y="157.5" fill="#9ece6a" xml:space="preserve">"</text>
+<text x="159.59999" y="157.5" fill="#9ece6a" xml:space="preserve">{</text>
+<text x="168" y="157.5" fill="#9ece6a" xml:space="preserve">t</text>
+<text x="176.4" y="157.5" fill="#9ece6a" xml:space="preserve">o</text>
 <text x="184.79999" y="157.5" fill="#7aa2f7" xml:space="preserve">│</text>
 <text x="201.59999" y="157.5" fill="#c0caf5" xml:space="preserve">l</text>
 <text x="209.99998" y="157.5" fill="#c0caf5" xml:space="preserve">s</text>
@@ -155,7 +155,7 @@
 <rect x="184.79999" y="162" width="277.19998" height="18" fill="#262734"/>
 <text x="16.8" y="175.5" fill="#54586e" xml:space="preserve">1</text>
 <text x="25.199999" y="175.5" fill="#54586e" xml:space="preserve">0</text>
-<text x="42" y="175.5" fill="#c0caf5" xml:space="preserve">}</text>
+<text x="42" y="175.5" fill="#737aa2" xml:space="preserve">}</text>
 <text x="184.79999" y="175.5" fill="#7aa2f7" xml:space="preserve">│</text>
 <text x="453.59998" y="175.5" fill="#7aa2f7" xml:space="preserve">│</text>
 <rect x="184.79999" y="180" width="277.19998" height="18" fill="#262734"/>

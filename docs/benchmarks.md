@@ -21,3 +21,15 @@ Results of `cargo xtask bench` on the development machine (Apple Silicon, macOS 
 The binary grew by the `regex` crate and the LSP client. With all `regex` features it was 2.17 MB;
 ADR 0006 records the trimmed feature set. The spec sets no size limit for Phase 2 (Phase 3:
 < 15 MB), but the Phase 1 limit still holds.
+
+## Phase 3, after tree-sitter (2026-12-11)
+
+| Measure | Value | Phase 3 target |
+|---|---|---|
+| release binary | 9.99 MB | < 15 MB |
+| start-up to first frame (a Rust file, highlighted) | 19.6 ms | < 40 ms |
+| peak RSS, 10 MB file | 34.8 MB | < 40 MB |
+
+The start-up measure now opens `tests/fixtures/sample.rs`, so it includes the parser and the
+highlight query. It sets `LVI_BACKGROUND`, because the test terminal does not answer the background
+query.

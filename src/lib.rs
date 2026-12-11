@@ -21,6 +21,7 @@ pub mod event;
 pub mod help;
 pub mod input;
 pub mod lsp;
+pub mod syntax;
 pub mod term;
 pub mod testing;
 pub mod ui;

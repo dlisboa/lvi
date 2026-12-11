@@ -20,7 +20,9 @@ use crate::core::changeset::{Assoc, ChangeSet};
 use crate::core::cursor::Cursors;
 use crate::core::history::History;
 use crate::core::line_ending::{self, LineEnding};
+use crate::editor::language::language_for;
 use crate::editor::lsp_state::{Diagnostic, DocLsp, LspChange};
+use crate::syntax::Syntax;
 
 /// A unique id for a document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -59,6 +61,8 @@ pub struct Document {
     pub diagnostics: Vec<Diagnostic>,
     /// The sync state, while a language server has the document open.
     pub lsp: Option<DocLsp>,
+    /// The syntax tree, for a language with a grammar (`crate::syntax`).
+    pub syntax: Option<Syntax>,
     /// For a help document (`:help`): its title. A help document is never
     /// modified, so `:q` closes it without a warning.
     pub help: Option<String>,
@@ -90,6 +94,7 @@ impl Document {
             diagnostics: Vec::new(),
             lsp: None,
             help: None,
+            syntax: None,
             saved_revision: 0,
         }
     }
@@ -106,7 +111,11 @@ impl Document {
             lsp.changes
                 .push(LspChange::Edit(cs.clone(), self.text.clone()));
         }
+        let old = self.syntax.is_some().then(|| self.text.clone());
         cs.apply(&mut self.text);
+        if let (Some(syntax), Some(old)) = (&mut self.syntax, old) {
+            syntax.update(&cs, &old, &self.text);
+        }
         cursors.map(&cs);
         self.map_positions(&cs);
         if let Some(first) = cs.first_change() {
@@ -138,6 +147,20 @@ impl Document {
         if let Some(lsp) = &mut self.lsp {
             lsp.changes.push(LspChange::Full);
         }
+        if let Some(syntax) = &mut self.syntax {
+            syntax.reparse(&self.text, false);
+        }
+    }
+
+    /// Parse the text with the grammar of `language` (an LSP language id).
+    /// Return false if the language has a grammar but the text is too
+    /// large for it.
+    pub fn set_language(&mut self, language: Option<&str>) -> bool {
+        self.syntax = language.and_then(|l| Syntax::parse(&self.text, l));
+        let has_grammar = language
+            .and_then(crate::syntax::languages::for_id)
+            .is_some();
+        self.syntax.is_some() || !has_grammar
     }
 
     /// Undo one step. Return the cursors from before it.
@@ -197,7 +220,13 @@ impl Document {
         let mut doc = Document::from_str(id, &text);
         doc.path = Some(path.to_path_buf());
         doc.mtime = modified_time(path);
-        let message = format!("\"{}\" {}", doc.display_name(), count_label(&text));
+        let language = language_for(path, text.lines().next().unwrap_or(""));
+        let note = if doc.set_language(language) {
+            ""
+        } else {
+            " (too large for syntax colors)"
+        };
+        let message = format!("\"{}\" {}{note}", doc.display_name(), count_label(&text));
         Ok((doc, message))
     }
 
