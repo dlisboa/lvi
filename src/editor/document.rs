@@ -2,8 +2,16 @@
 //!
 //! `Document::apply` is the only function that changes the text. It
 //! applies a changeset, records it in the history and maps the cursors.
+//!
+//! `open` reads a file and `save` writes it. `docs/walkthroughs/save-to-disk.md`
+//! follows a save step by step. A save is atomic: lvi writes a temporary
+//! file next to the target, calls `fsync`, and renames it over the target.
+//! A crash during a save never leaves a half-written file.
 
-use std::path::PathBuf;
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use ropey::Rope;
 
@@ -29,8 +37,11 @@ pub struct Document {
     pub history: History,
     /// The line ending of the file on disk.
     pub line_ending: LineEnding,
-    /// True if the file ended with a line break when it was read.
+    /// True if the file ended with a line break when it was read. A new
+    /// buffer counts as true, so a save adds the final line break.
     pub had_final_newline: bool,
+    /// The modification time of the file at the last read or save.
+    pub mtime: Option<SystemTime>,
     saved_revision: usize,
 }
 
@@ -52,6 +63,7 @@ impl Document {
             path: None,
             history: History::default(),
             line_ending,
+            mtime: None,
             saved_revision: 0,
         }
     }
@@ -82,6 +94,99 @@ impl Document {
         self.saved_revision = self.history.revision();
     }
 
+    /// Read the file at `path`. Return the document and the message for the
+    /// user. A missing file gives an empty document with that path.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the path is a directory, cannot be read, or is
+    /// not valid UTF-8.
+    pub fn open(id: DocId, path: &Path) -> Result<(Document, String), String> {
+        let shown = path.display();
+        if path.is_dir() {
+            return Err(format!("\"{shown}\" is a directory"));
+        }
+        let bytes = match fs::read(path) {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                let mut doc = Document::scratch(id);
+                doc.path = Some(path.to_path_buf());
+                let message = format!("\"{}\" [New]", doc.display_name());
+                return Ok((doc, message));
+            }
+            Err(e) => return Err(format!("\"{shown}\" {e}")),
+        };
+        let text =
+            String::from_utf8(bytes).map_err(|_| format!("\"{shown}\" is not valid UTF-8"))?;
+        let mut doc = Document::from_str(id, &text);
+        doc.path = Some(path.to_path_buf());
+        doc.mtime = modified_time(path);
+        let message = format!("\"{}\" {}", doc.display_name(), count_label(&text));
+        Ok((doc, message))
+    }
+
+    /// Write the text to `path`, or to the document's own path. `force`
+    /// skips the check for a change on disk. Return the message for the
+    /// user. A buffer with no path takes `path` as its path.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if there is no path, the file changed on disk
+    /// since the last read (without `force`), or the write fails. The
+    /// buffer does not change on an error.
+    pub fn save(&mut self, path: Option<&Path>, force: bool) -> Result<String, String> {
+        let target = path
+            .map(Path::to_path_buf)
+            .or_else(|| self.path.clone())
+            .ok_or("E32: No file name")?;
+        let own_file = self.path.as_deref() == Some(target.as_path());
+        if own_file && !force && self.changed_on_disk(&target) {
+            return Err(
+                "WARNING: The file has been changed since reading it!!! (add ! to override)"
+                    .to_string(),
+            );
+        }
+        let content = self.disk_text();
+        write_atomic(&target, content.as_bytes()).map_err(|e| {
+            format!(
+                "\"{}\" E212: Can't open file for writing: {e}",
+                target.display()
+            )
+        })?;
+        if self.path.is_none() {
+            self.path = Some(target.clone());
+        }
+        if self.path.as_deref() == Some(target.as_path()) {
+            self.mark_saved();
+            self.mtime = modified_time(&target);
+        }
+        let name = target
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        Ok(format!("\"{name}\" {} written", count_label(&content)))
+    }
+
+    /// True if the file at `path` is newer than the last read or save.
+    fn changed_on_disk(&self, path: &Path) -> bool {
+        match (self.mtime, modified_time(path)) {
+            (Some(known), Some(now)) => now > known,
+            _ => false,
+        }
+    }
+
+    /// The text as it goes to disk: with the final line break rule and the
+    /// file's line ending.
+    fn disk_text(&self) -> String {
+        let mut text = String::with_capacity(self.text.len_bytes() + 1);
+        for chunk in self.text.chunks() {
+            text.push_str(chunk);
+        }
+        if self.had_final_newline && !text.is_empty() && !text.ends_with('\n') {
+            text.push('\n');
+        }
+        line_ending::apply(self.line_ending, &text)
+    }
+
     /// The file name for the status line, or `[No Name]`.
     pub fn display_name(&self) -> String {
         self.path.as_ref().and_then(|p| p.file_name()).map_or_else(
@@ -89,6 +194,38 @@ impl Document {
             |n| n.to_string_lossy().into_owned(),
         )
     }
+}
+
+/// `"3L, 42B"`: the number of lines and bytes of `text`, as vi shows them.
+fn count_label(text: &str) -> String {
+    let lines = text.matches('\n').count() + usize::from(!text.is_empty() && !text.ends_with('\n'));
+    format!("{lines}L, {}B", text.len())
+}
+
+fn modified_time(path: &Path) -> Option<SystemTime> {
+    fs::metadata(path).and_then(|m| m.modified()).ok()
+}
+
+/// Write `bytes` to `path` atomically: write `path.lvi-tmp` in the same
+/// directory, `fsync` it, copy the permissions of the old file, then
+/// rename it over `path`. On an error, remove the temporary file.
+fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut tmp_name = path.as_os_str().to_owned();
+    tmp_name.push(".lvi-tmp");
+    let tmp = PathBuf::from(tmp_name);
+    let result = (|| {
+        let mut file = fs::File::create(&tmp)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        if let Ok(meta) = fs::metadata(path) {
+            fs::set_permissions(&tmp, meta.permissions())?;
+        }
+        fs::rename(&tmp, path)
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    result
 }
 
 #[cfg(test)]

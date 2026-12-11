@@ -163,6 +163,33 @@ impl Editor {
         });
     }
 
+    /// Replace the document of the focused view with the file at `path`.
+    /// Return the message for the user.
+    ///
+    /// # Errors
+    ///
+    /// Returns the message of `Document::open`. The buffer does not change.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the focused view is missing, which is a bug.
+    pub fn open_path(&mut self, path: &std::path::Path) -> Result<String, String> {
+        let id = self.current().1.id;
+        let (doc, message) = Document::open(id, path)?;
+        self.docs.insert(id, doc);
+        let view = self
+            .views
+            .get_mut(&self.focus)
+            .expect("the focused view exists");
+        *view = View::new(view.id, id);
+        Ok(message)
+    }
+
+    /// True if any document has changes that are not saved.
+    pub fn any_modified(&self) -> bool {
+        self.docs.values().any(Document::is_modified)
+    }
+
     /// Leave insert mode: close the undo step of the insert session and
     /// move each cursor one char left, as vi does.
     pub fn exit_insert(&mut self) {

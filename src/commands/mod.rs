@@ -16,6 +16,7 @@
 
 pub mod cmdline;
 pub mod edit;
+pub mod ex;
 pub mod insert;
 pub mod motions;
 pub mod normal;

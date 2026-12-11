@@ -133,9 +133,7 @@ impl<B: Backend> App<B> {
                     '/' | '?' => {
                         search::submit(&mut self.editor, &text, prefix == '/', operator, count);
                     }
-                    _ => self
-                        .editor
-                        .set_error(format!("E492: Not an editor command: {text}")),
+                    _ => commands::ex::execute(&mut self.editor, &text),
                 }
             }
         }
