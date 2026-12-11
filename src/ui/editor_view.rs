@@ -9,11 +9,13 @@ use ropey::Rope;
 use super::statusline;
 use super::style::Style;
 use super::surface::Surface;
-use crate::core::position::last_line;
+use crate::core::position::{last_line, line_end_char};
 use crate::core::rect::Rect;
 use crate::core::search::matches_in_line;
+use crate::core::selection::{Span, selection_spans};
 use crate::core::width::{char_width, display_col};
 use crate::editor::Editor;
+use crate::editor::mode::Mode;
 use crate::editor::view::View;
 
 /// Draw `view`. Return the screen position of its primary cursor, if the
@@ -91,10 +93,40 @@ fn draw_row(ctx: &ViewCtx<'_>, surface: &mut Surface, row: u16) {
             theme.cursorline,
         );
     }
+    if let Mode::Visual(kind) = ctx.editor.mode
+        && ctx.focused
+    {
+        let tab = opts.tab_width;
+        for cursor in ctx.view.cursors.iter() {
+            for span in selection_spans(ctx.text, cursor, kind, tab) {
+                style_line_part(ctx, surface, body_row, line, span, theme.selection);
+            }
+        }
+    }
     if let Some(search) = &ctx.editor.search {
         for (start, end) in matches_in_line(ctx.text, line, &search.needle) {
             style_span(ctx, surface, body_row, (start, end), theme.search_match);
         }
+    }
+}
+
+/// Style the part of `span` that is on `line`. An empty line inside the
+/// span gets one styled cell, so a linewise selection shows on it.
+fn style_line_part(
+    ctx: &ViewCtx<'_>,
+    surface: &mut Surface,
+    row: Rect,
+    line: usize,
+    span: Span,
+    style: Style,
+) {
+    let line_start = ctx.text.line_to_char(line);
+    let line_end = line_end_char(ctx.text, line);
+    let (start, end) = (span.start.max(line_start), span.end.min(line_end));
+    if start < end {
+        style_span(ctx, surface, row, (start, end), style);
+    } else if span.start <= line_start && span.end > line_end && ctx.view.left_col == 0 {
+        surface.set_style(Rect::new(row.x, row.y, 1.min(row.w), 1), style);
     }
 }
 

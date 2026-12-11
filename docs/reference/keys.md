@@ -30,6 +30,7 @@
 | `O` | Open a new line above, with the same indent, and insert (O) |
 | `P` | Paste before the cursor, or above the line for lines |
 | `T` | Till char backward (T) |
+| `V` | Start or end linewise visual mode (V) |
 | `W` | Next WORD start |
 | `X` | Delete the char before the cursor (dh) |
 | `Y` | Yank whole lines (yy) |
@@ -45,6 +46,7 @@
 | `f` | Find char forward (f) |
 | `<C-f>` | Scroll down one screen (<C-f>) |
 | `gg` | First line (or line N) |
+| `gv` | Select the last visual selection again (gv) |
 | `h` | Left |
 | `i` | Insert before the cursor (i) |
 | `j` | Down a line |
@@ -59,6 +61,8 @@
 | `t` | Till char forward (t) |
 | `u` | Undo the last change |
 | `<C-u>` | Scroll up half a screen; the cursor moves too (<C-u>) |
+| `v` | Start or end charwise visual mode (v) |
+| `<C-v>` | Start or end blockwise visual mode (<C-v>) |
 | `w` | Next word start |
 | `x` | Delete the char under the cursor (dl) |
 | `y` | Yank (operator) |

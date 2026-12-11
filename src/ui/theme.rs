@@ -22,6 +22,8 @@ pub struct Theme {
     pub status_insert: Style,
     /// The mode label in command-line mode.
     pub status_command: Style,
+    /// The mode label in the visual modes.
+    pub status_visual: Style,
     /// The status line of the focused view.
     pub status_text: Style,
     /// The status line of other views (Phase 2).

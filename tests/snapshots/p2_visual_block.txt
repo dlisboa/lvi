@@ -1,0 +1,7 @@
+cursor: Some((6, 1)) Block
+  1 abcd
+  2 efgh
+  3 ijkl
+    ~
+ V-B  [No Name] 2:3 66%
+

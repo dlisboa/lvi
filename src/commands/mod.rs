@@ -23,6 +23,7 @@ pub mod normal;
 pub mod operators;
 pub mod scroll;
 pub mod search;
+pub mod visual;
 
 use ropey::Rope;
 
@@ -106,6 +107,12 @@ pub enum Operator {
     Change,
     /// `y`
     Yank,
+    /// `gu`, visual `u`
+    Lower,
+    /// `gU`, visual `U`
+    Upper,
+    /// `g~`, visual `~`
+    ToggleCase,
 }
 
 /// All commands, for the generated reference docs.
@@ -141,6 +148,23 @@ pub static ALL: &[&Command] = &[
     &search::search_next,
     &search::search_prev,
     &cmdline::open_ex,
+    &visual::visual_char,
+    &visual::visual_line,
+    &visual::visual_block,
+    &visual::visual_exit,
+    &visual::visual_swap_ends,
+    &visual::reselect,
+    &visual::visual_delete,
+    &visual::visual_yank,
+    &visual::visual_change,
+    &visual::visual_lower,
+    &visual::visual_upper,
+    &visual::visual_toggle_case,
+    &visual::visual_replace,
+    &visual::visual_join,
+    &visual::visual_paste,
+    &visual::block_insert,
+    &visual::block_append,
     &edit::delete_char,
     &edit::delete_char_before,
     &edit::delete_to_eol,

@@ -62,6 +62,9 @@ impl Action {
             Action::Operator(Operator::Delete) => "Delete (operator)",
             Action::Operator(Operator::Change) => "Change (operator)",
             Action::Operator(Operator::Yank) => "Yank (operator)",
+            Action::Operator(Operator::Lower) => "Lowercase (operator)",
+            Action::Operator(Operator::Upper) => "Uppercase (operator)",
+            Action::Operator(Operator::ToggleCase) => "Toggle case (operator)",
             Action::AwaitChar(CharTarget::Find {
                 forward: true,
                 till: false,
@@ -233,6 +236,8 @@ pub struct Keymaps {
     pub insert: Keymap,
     /// Command-line mode (Task 1.10).
     pub command: Keymap,
+    /// The visual modes: motions move the head, operators act at once.
+    pub visual: Keymap,
 }
 
 impl Keymaps {

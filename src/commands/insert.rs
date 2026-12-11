@@ -213,6 +213,7 @@ pub fn begin_insert(editor: &mut Editor, count: usize, repeat_prefix: String) {
         count,
         repeat_prefix,
         typed: String::new(),
+        collapse_on_exit: false,
     });
 }
 
@@ -228,16 +229,18 @@ pub fn insert_text(editor: &mut Editor, s: &str) {
 }
 
 /// On `<Esc>`: insert the typed text `count - 1` more times. The caller
-/// then runs `Editor::exit_insert`.
-pub fn finish_insert(editor: &mut Editor) {
+/// then runs `Editor::exit_insert`. Return true if the caller must then
+/// keep only the primary cursor (block `I` and `A`).
+pub fn finish_insert(editor: &mut Editor) -> bool {
     let Some(session) = editor.insert.take() else {
-        return;
+        return false;
     };
     if session.count > 1 && !session.typed.is_empty() {
         let once = format!("{}{}", session.repeat_prefix, session.typed);
         insert_text(editor, &once.repeat(session.count - 1));
         editor.insert = None;
     }
+    session.collapse_on_exit
 }
 
 /// A paste: in insert mode, type the text; in normal mode, insert it

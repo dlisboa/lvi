@@ -45,7 +45,7 @@ pub fn render(editor: &Editor, surface: &mut Surface) -> CursorState {
 /// The cursor shape for each mode.
 fn cursor_shape(mode: Mode) -> CursorShape {
     match mode {
-        Mode::Normal => CursorShape::Block,
+        Mode::Normal | Mode::Visual(_) => CursorShape::Block,
         Mode::Insert | Mode::Command => CursorShape::Bar,
     }
 }

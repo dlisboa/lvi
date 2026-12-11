@@ -79,7 +79,7 @@ impl<B: Backend> App<B> {
 
     fn handle_key(&mut self, key: KeyEvent) {
         match self.editor.mode {
-            Mode::Normal => self.normal_key(key),
+            Mode::Normal | Mode::Visual(_) => self.normal_key(key),
             Mode::Insert => self.insert_key(key),
             Mode::Command => self.command_key(key),
         }
@@ -87,7 +87,8 @@ impl<B: Backend> App<B> {
 
     /// A key in normal mode goes through the pending-key machine.
     fn normal_key(&mut self, key: KeyEvent) {
-        let Step::Run(resolved) = self.pending.push(key, &self.editor.config.keys) else {
+        let visual = matches!(self.editor.mode, Mode::Visual(_));
+        let Step::Run(resolved) = self.pending.push(key, &self.editor.config.keys, visual) else {
             return;
         };
         if let Resolution::Search { forward, operator } = resolved.what {
@@ -101,8 +102,11 @@ impl<B: Backend> App<B> {
     /// A key in insert mode: a bound command, `<Esc>`, or a char to type.
     fn insert_key(&mut self, key: KeyEvent) {
         if key.code == KeyCode::Esc {
-            insert::finish_insert(&mut self.editor);
+            let collapse = insert::finish_insert(&mut self.editor);
             self.editor.exit_insert();
+            if collapse {
+                self.editor.current_mut().0.cursors.collapse_to_primary();
+            }
             return;
         }
         if let Lookup::Found(Action::Command(command)) =

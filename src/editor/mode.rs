@@ -1,7 +1,8 @@
 //! The editor mode.
 
-/// The mode decides which keymap handles a key. Phase 2 adds Visual and
-/// Replace.
+pub use crate::core::selection::VisualKind;
+
+/// The mode decides which keymap handles a key. Task 2A.4 adds Replace.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Mode {
     /// Normal mode: keys are commands.
@@ -11,6 +12,9 @@ pub enum Mode {
     Insert,
     /// Command-line mode: keys edit the `:` or `/` line.
     Command,
+    /// A visual mode: the cursors have anchors, and operators act on the
+    /// selection.
+    Visual(VisualKind),
 }
 
 impl Mode {
@@ -20,6 +24,9 @@ impl Mode {
             Mode::Normal => "NOR",
             Mode::Insert => "INS",
             Mode::Command => "CMD",
+            Mode::Visual(VisualKind::Char) => "VIS",
+            Mode::Visual(VisualKind::Line) => "V-L",
+            Mode::Visual(VisualKind::Block) => "V-B",
         }
     }
 }

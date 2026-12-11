@@ -16,6 +16,7 @@ const BLUE: Color = Color::hex(0x7a_a2_f7);
 const GREEN: Color = Color::hex(0x9e_ce_6a);
 const YELLOW: Color = Color::hex(0xe0_af_68);
 const RED: Color = Color::hex(0xf7_76_8e);
+const PURPLE: Color = Color::hex(0xbb_9a_f7);
 const CYAN: Color = Color::hex(0x7d_cf_ff);
 const SEARCH: Color = Color::hex(0x3d_59_a1);
 const SELECTION: Color = Color::hex(0x28_34_57);
@@ -31,6 +32,7 @@ pub fn default_dark() -> Theme {
         status_normal: pill(BLUE),
         status_insert: pill(GREEN),
         status_command: pill(YELLOW),
+        status_visual: pill(PURPLE),
         status_text: Style::new().fg(FG_STATUS).bg(BG_STATUS),
         status_inactive: Style::new().fg(FG_INACTIVE).bg(BG_DARK),
         message_info: Style::new().fg(CYAN),

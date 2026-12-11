@@ -14,6 +14,7 @@ This page describes the parts in lvi:
 2. [Pending keys](#2-pending-keys): how keys become a command.
 3. [Operators](#3-operators): how an operator uses a motion.
 4. [Insert mode, scrolling and search](#4-insert-mode-scrolling-and-search).
+5. [Visual modes](#5-visual-modes).
 
 ## 1. Motions
 
@@ -354,3 +355,58 @@ on the cursor line stays visible.
 
 The command line (`cmdline.rs`) supports typing, `<BS>` (on an empty line it cancels), `<C-u>`,
 `<Left>`, `<Right>`, `<Esc>` and `<CR>`. `:` opens it for ex commands (Task 1.11).
+
+## 5. Visual modes
+
+Code: `src/core/selection.rs`, `src/commands/visual.rs`.
+
+`v`, `V` and `<C-v>` set `Cursor::anchor` to the cursor position and switch to
+`Mode::Visual(VisualKind)`. The same key again ends the mode; another of the three keys switches
+the kind and keeps the anchor. In a visual mode, `Pending` uses the visual keymap: the motions are
+the same as in normal mode and move the head (`Cursor::pos`), and an operator key acts at once on
+the selection.
+
+### What a selection covers
+
+`core::selection::selection_spans` turns a cursor into spans of chars:
+
+| Kind | Spans |
+|---|---|
+| `Char` | one span from the anchor to the head, both included |
+| `Line` | one span of whole lines, with the line break of the last line |
+| `Block` | one span on each line, between two **display** columns |
+
+A block uses display columns, so it is a rectangle on the screen also with tabs and wide chars.
+Its right edge is the far edge of the char under the head or the anchor. After `$`
+(`want_col == usize::MAX`), the block goes to the end of each line. A line that ends before the
+block's left edge has no span.
+
+The UI uses the same function to draw the selection with the `selection` style, so the screen
+always shows the text that an operator changes.
+
+### Keys
+
+| Key | Action |
+|---|---|
+| `d` `x` `<Del>` | delete |
+| `y` | yank |
+| `c` `s` | change: delete, then insert. For a block, insert on each line. |
+| `u` `U` `~` | lowercase, uppercase, toggle case |
+| `r{c}` | replace each char (not the line breaks) with `c` |
+| `J` | join the selected lines |
+| `p` `P` | replace the selection with the register; the old text goes to the register |
+| `o` | go to the other end of the selection |
+| `I` `A` | block only: insert before or after the block on each line |
+| `<Esc>` | end the mode |
+| `gv` (normal mode) | select the last selection again |
+
+Char and line selections run the operator with `operators::run_operator`, so `d`, `y` and `c` follow
+the same rules as with a motion (for example, a linewise delete of the last line also deletes the
+line break before it). A block operator edits all spans in one changeset.
+
+### Block insert with several cursors
+
+Block `I` and `A` do not wait for `<Esc>` to copy the text, as Vim does. They put one cursor on each
+line and start insert mode. Insert mode types at each cursor (see §4), so the text appears on all
+lines while you type. `<Esc>` keeps only the top cursor. The whole insert is one undo step. For `A`,
+a line that ends inside the block gets the text at its end.

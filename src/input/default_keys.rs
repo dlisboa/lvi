@@ -4,7 +4,7 @@
 //! them with their docs.
 
 use super::keymap::{Action, CharTarget, Keymap, Keymaps};
-use crate::commands::{Operator, cmdline, edit, insert, normal, scroll, search};
+use crate::commands::{Operator, cmdline, edit, insert, normal, scroll, search, visual};
 use crate::core::motion::Motion;
 
 /// All default keymaps.
@@ -20,6 +20,9 @@ pub fn default_keymaps() -> Keymaps {
     bind_scroll_and_search(&mut maps.normal);
     bind_search_motions(&mut maps.operator_pending);
     bind_insert_mode(&mut maps.insert);
+    bind_motions(&mut maps.visual);
+    bind_visual_mode(&mut maps.visual);
+    bind_visual_entries(&mut maps.normal);
     maps
 }
 
@@ -169,4 +172,45 @@ fn bind_insert_mode(map: &mut Keymap) {
     for (keys, command) in commands {
         map.bind(keys, Action::Command(command));
     }
+}
+
+/// The keys that start a visual mode from normal mode.
+fn bind_visual_entries(map: &mut Keymap) {
+    map.bind("v", Action::Command(&visual::visual_char));
+    map.bind("V", Action::Command(&visual::visual_line));
+    map.bind("<C-v>", Action::Command(&visual::visual_block));
+    map.bind("gv", Action::Command(&visual::reselect));
+}
+
+/// The keys of the visual modes. The motions are bound separately.
+fn bind_visual_mode(map: &mut Keymap) {
+    let commands = [
+        ("v", &visual::visual_char),
+        ("V", &visual::visual_line),
+        ("<C-v>", &visual::visual_block),
+        ("<Esc>", &visual::visual_exit),
+        ("o", &visual::visual_swap_ends),
+        ("d", &visual::visual_delete),
+        ("x", &visual::visual_delete),
+        ("<Del>", &visual::visual_delete),
+        ("y", &visual::visual_yank),
+        ("c", &visual::visual_change),
+        ("s", &visual::visual_change),
+        ("u", &visual::visual_lower),
+        ("U", &visual::visual_upper),
+        ("~", &visual::visual_toggle_case),
+        ("J", &visual::visual_join),
+        ("p", &visual::visual_paste),
+        ("P", &visual::visual_paste),
+        ("I", &visual::block_insert),
+        ("A", &visual::block_append),
+    ];
+    for (keys, command) in commands {
+        map.bind(keys, Action::Command(command));
+    }
+    map.bind(
+        "r",
+        Action::AwaitChar(CharTarget::Command(&visual::visual_replace)),
+    );
+    map.bind(":", Action::Command(&cmdline::open_ex));
 }

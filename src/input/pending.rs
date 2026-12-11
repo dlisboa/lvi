@@ -97,16 +97,17 @@ impl Pending {
             && self.awaiting_char.is_none()
     }
 
-    /// Handle one key. See the module doc.
-    pub fn push(&mut self, key: KeyEvent, maps: &Keymaps) -> Step {
-        let step = self.step(key, maps);
+    /// Handle one key. See the module doc. `visual` selects the visual
+    /// keymap instead of the normal keymap.
+    pub fn push(&mut self, key: KeyEvent, maps: &Keymaps, visual: bool) -> Step {
+        let step = self.step(key, maps, visual);
         if step != Step::Wait {
             *self = Pending::default();
         }
         step
     }
 
-    fn step(&mut self, key: KeyEvent, maps: &Keymaps) -> Step {
+    fn step(&mut self, key: KeyEvent, maps: &Keymaps, visual: bool) -> Step {
         if key.code == KeyCode::Esc && !self.is_idle() {
             return Step::Cancel;
         }
@@ -124,10 +125,10 @@ impl Pending {
             return Step::Wait;
         }
         self.keys.push(key);
-        let map = if self.operator.is_some() {
-            &maps.operator_pending
-        } else {
-            &maps.normal
+        let map = match (self.operator.is_some(), visual) {
+            (true, _) => &maps.operator_pending,
+            (false, true) => &maps.visual,
+            (false, false) => &maps.normal,
         };
         match map.lookup(&self.keys) {
             Lookup::Prefix(_) => Step::Wait,
@@ -255,7 +256,7 @@ mod tests {
         let mut pending = Pending::default();
         let mut step = Step::Wait;
         for key in parse_keys(notation).expect("valid notation") {
-            step = pending.push(key, &maps);
+            step = pending.push(key, &maps, false);
         }
         step
     }
@@ -368,10 +369,10 @@ mod tests {
         let maps = default_keymaps();
         let mut pending = Pending::default();
         for key in parse_keys("3dw").expect("ok") {
-            pending.push(key, &maps);
+            pending.push(key, &maps, false);
         }
         assert!(pending.is_idle());
-        let step = pending.push(parse_keys("w").expect("ok")[0], &maps);
+        let step = pending.push(parse_keys("w").expect("ok")[0], &maps, false);
         assert!(matches!(step, Step::Run(Resolved { count: None, .. })));
     }
 }

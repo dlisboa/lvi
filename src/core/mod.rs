@@ -1,6 +1,7 @@
 //! Pure text algorithms. This layer has no I/O and imports nothing from
 //! the rest of lvi. See `docs/text-model.md` and `docs/rope.md`.
 
+pub mod case;
 pub mod changeset;
 pub mod chars;
 pub mod cursor;
@@ -10,4 +11,5 @@ pub mod motion;
 pub mod position;
 pub mod rect;
 pub mod search;
+pub mod selection;
 pub mod width;

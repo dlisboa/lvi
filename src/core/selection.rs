@@ -1,0 +1,168 @@
+//! Visual selections: which chars a selection covers.
+//!
+//! A selection is a cursor with an anchor (`Cursor::anchor`) in a visual
+//! mode. `selection_spans` turns it into char ranges:
+//!
+//! ```text
+//! Char   one span from the anchor to the head, both included
+//! Line   one span of whole lines, with the last line break
+//! Block  one span per line, between two display columns
+//! ```
+//!
+//! A block uses display columns, so tabs and wide chars line up as they
+//! do on the screen. The block's right edge is the far edge of the char
+//! under the head or the anchor. With `want_col == usize::MAX` (after
+//! `$`), the block goes to the end of each line.
+
+use ropey::Rope;
+
+use crate::core::cursor::Cursor;
+use crate::core::position::line_len_no_eol;
+use crate::core::width::{char_col_at_display, char_width, display_col};
+
+/// The three visual modes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VisualKind {
+    /// `v`: chars.
+    Char,
+    /// `V`: whole lines.
+    Line,
+    /// `<C-v>`: a rectangle.
+    Block,
+}
+
+/// A range of chars, `start..end`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Span {
+    /// The first char.
+    pub start: usize,
+    /// The char after the last char.
+    pub end: usize,
+}
+
+/// The spans that `cursor` selects in mode `kind`. A cursor with no
+/// anchor selects the char under it.
+pub fn selection_spans(text: &Rope, cursor: &Cursor, kind: VisualKind, tab: usize) -> Vec<Span> {
+    let len = text.len_chars();
+    let head = cursor.pos.min(len);
+    let anchor = cursor.anchor.unwrap_or(head).min(len);
+    let (lo, hi) = (anchor.min(head), anchor.max(head));
+    match kind {
+        VisualKind::Char => vec![Span {
+            start: lo,
+            end: (hi + 1).min(len),
+        }],
+        VisualKind::Line => vec![line_span(
+            text,
+            text.char_to_line(lo),
+            text.char_to_line(hi),
+        )],
+        VisualKind::Block => {
+            block_spans(text, anchor, head, cursor.want_col == Some(usize::MAX), tab)
+        }
+    }
+}
+
+/// The display columns `(left, right)` of a block, both included.
+pub fn block_columns(
+    text: &Rope,
+    anchor: usize,
+    head: usize,
+    to_eol: bool,
+    tab: usize,
+) -> (usize, usize) {
+    let (a_left, a_right) = char_columns(text, anchor, tab);
+    let (h_left, h_right) = char_columns(text, head, tab);
+    let right = if to_eol {
+        usize::MAX
+    } else {
+        a_right.max(h_right)
+    };
+    (a_left.min(h_left), right)
+}
+
+/// Whole lines `first..=last` with the line break of `last`.
+fn line_span(text: &Rope, first: usize, last: usize) -> Span {
+    let end = if last + 1 < text.len_lines() {
+        text.line_to_char(last + 1)
+    } else {
+        text.len_chars()
+    };
+    Span {
+        start: text.line_to_char(first),
+        end,
+    }
+}
+
+fn block_spans(text: &Rope, anchor: usize, head: usize, to_eol: bool, tab: usize) -> Vec<Span> {
+    let (left, right) = block_columns(text, anchor, head, to_eol, tab);
+    let (first, last) = (
+        text.char_to_line(anchor.min(head)),
+        text.char_to_line(anchor.max(head)),
+    );
+    (first..=last)
+        .filter_map(|line| {
+            let start_col = char_col_at_display(text, line, left, tab);
+            let end_col = char_col_at_display(text, line, right, tab)
+                .saturating_add(1)
+                .min(line_len_no_eol(text, line));
+            let line_start = text.line_to_char(line);
+            (start_col < end_col).then_some(Span {
+                start: line_start + start_col,
+                end: line_start + end_col,
+            })
+        })
+        .collect()
+}
+
+/// The first and last display column of the char at `pos`.
+fn char_columns(text: &Rope, pos: usize, tab: usize) -> (usize, usize) {
+    let line = text.char_to_line(pos);
+    let col = pos - text.line_to_char(line);
+    let left = display_col(text, line, col, tab);
+    let width = text
+        .get_char(pos)
+        .filter(|&c| c != '\n')
+        .map_or(1, |c| char_width(c, tab, left).max(1));
+    (left, left + width - 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn spans(text: &str, anchor: usize, pos: usize, kind: VisualKind) -> Vec<(usize, usize)> {
+        let cursor = Cursor {
+            pos,
+            anchor: Some(anchor),
+            want_col: None,
+        };
+        selection_spans(&Rope::from_str(text), &cursor, kind, 4)
+            .into_iter()
+            .map(|s| (s.start, s.end))
+            .collect()
+    }
+
+    #[test]
+    fn char_and_line_spans() {
+        assert_eq!(spans("abcdef", 4, 1, VisualKind::Char), vec![(1, 5)]);
+        assert_eq!(spans("ab\ncd\nef", 1, 4, VisualKind::Line), vec![(0, 6)]);
+        assert_eq!(spans("ab\ncd", 4, 4, VisualKind::Line), vec![(3, 5)]);
+    }
+
+    #[test]
+    fn block_spans_skip_short_lines() {
+        assert_eq!(
+            spans("abcd\nx\nijkl", 1, 10, VisualKind::Block),
+            vec![(1, 4), (8, 11)]
+        );
+    }
+
+    #[test]
+    fn block_with_wide_chars_uses_display_columns() {
+        assert_eq!(
+            spans("日本x\nabcd", 0, 5, VisualKind::Block),
+            vec![(0, 1), (4, 6)]
+        );
+    }
+}

@@ -60,6 +60,7 @@ fn mode_style(editor: &Editor) -> Style {
         Mode::Normal => theme.status_normal,
         Mode::Insert => theme.status_insert,
         Mode::Command => theme.status_command,
+        Mode::Visual(_) => theme.status_visual,
     }
 }
 

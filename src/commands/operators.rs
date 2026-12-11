@@ -191,17 +191,37 @@ fn change_word_range(
 
 /// Yank, delete or change `range`.
 pub fn run_operator(editor: &mut Editor, op: Operator, range: OpRange) {
-    let yank = yank_text(&editor.current().1.text, range);
-    editor.registers.set(None, yank);
+    if matches!(op, Operator::Yank | Operator::Delete | Operator::Change) {
+        let yank = yank_text(&editor.current().1.text, range);
+        editor.registers.set(None, yank);
+    }
     match op {
         Operator::Yank => yank_range(editor, range),
         Operator::Delete => delete_range(editor, range),
         Operator::Change => change_range(editor, range),
+        Operator::Lower | Operator::Upper | Operator::ToggleCase => case_range(editor, op, range),
     }
 }
 
+pub use crate::core::case::change_case;
+
+/// `gu`, `gU`, `g~`: change the case of the range. The cursor goes to the
+/// start of the range.
+fn case_range(editor: &mut Editor, op: Operator, range: OpRange) {
+    let (view, doc) = editor.current_mut();
+    let old = doc.text.slice(range.start..range.end).to_string();
+    let new = change_case(&old, op == Operator::Lower, op == Operator::Upper);
+    if new != old {
+        doc.apply(
+            ChangeSet::replace(doc.text.len_chars(), range.start..range.end, &new),
+            &mut view.cursors,
+        );
+    }
+    *view.cursors.primary_mut() = Cursor::at(clamp_normal(&doc.text, range.start));
+}
+
 /// The text of `range` as a yank. A linewise yank always ends with `\n`.
-fn yank_text(text: &Rope, range: OpRange) -> Yank {
+pub fn yank_text(text: &Rope, range: OpRange) -> Yank {
     let mut s = text.slice(range.start..range.end).to_string();
     if range.linewise && !s.ends_with('\n') {
         s.push('\n');

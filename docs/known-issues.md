@@ -5,7 +5,8 @@ task that removes it.
 
 | Issue | Planned fix |
 |---|---|
-| Operators, `x`, `p` and `J` act on the primary cursor only. Insert mode already types at each cursor. | Phase 2C (multiple cursors) |
+| Operators, `x`, `p` and `J` act on the primary cursor only. Insert mode already types at each cursor. Visual operators use the primary selection. | Phase 2C (multiple cursors) |
+| A blockwise yank is stored as charwise text, so `p` pastes it as lines of text, not as a block. | Task 2A.3 (registers) |
 | `:e file` replaces the buffer in the view. There is no buffer list. | Task 2B.4 (buffers) |
 | Search is literal and case-sensitive. A pattern cannot cross a line break. | Task 2A.4 (regex search) |
 | A count on an insert command repeats only typed text. Arrow keys in the session are not repeated. | Task 2A.3 (dot repeat records the session) |

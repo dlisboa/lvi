@@ -31,6 +31,8 @@ pub struct InsertSession {
     pub repeat_prefix: String,
     /// The text typed in this session.
     pub typed: String,
+    /// Keep only the primary cursor after the session (block `I` and `A`).
+    pub collapse_on_exit: bool,
 }
 
 /// The last `/` or `?` search, for `n`, `N` and the highlight.
@@ -40,6 +42,17 @@ pub struct SearchState {
     pub needle: String,
     /// True for `/`, false for `?`.
     pub forward: bool,
+}
+
+/// The last visual selection, for `gv`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LastVisual {
+    /// The visual mode.
+    pub kind: mode::VisualKind,
+    /// The anchor.
+    pub anchor: usize,
+    /// The head.
+    pub head: usize,
 }
 
 /// All editor state.
@@ -63,6 +76,8 @@ pub struct Editor {
     pub insert: Option<InsertSession>,
     /// The last `/` or `?` search.
     pub search: Option<SearchState>,
+    /// The last visual selection, for `gv`.
+    pub last_visual: Option<LastVisual>,
     /// The registers for yank, delete and paste.
     pub registers: Registers,
     /// The last `f t F T` search, for `;` and `,`.
@@ -85,6 +100,7 @@ impl Editor {
             config,
             insert: None,
             search: None,
+            last_visual: None,
             registers: Registers::default(),
             last_find: None,
             should_quit: false,
