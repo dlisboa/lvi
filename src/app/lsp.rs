@@ -112,11 +112,51 @@ impl<B: Backend> App<B> {
     fn on_notification(&mut self, id: ServerId, method: &str, params: &Json) {
         match method {
             "textDocument/publishDiagnostics" => self.on_diagnostics(id, params),
+            "$/progress" => self.on_progress(params),
             "window/showMessage" => {
                 if let Some(text) = params.get("message").and_then(Json::as_str) {
                     self.editor.set_info(text.to_string());
                 }
             }
+            _ => {}
+        }
+    }
+
+    fn on_progress(&mut self, params: &Json) {
+        let Some(value) = params.get("value") else {
+            return;
+        };
+        let pct = value
+            .get("percentage")
+            .and_then(Json::as_u64)
+            .and_then(|p| u8::try_from(p.min(100)).ok());
+        match value.get("kind").and_then(Json::as_str) {
+            Some("begin") => {
+                let title = value
+                    .get("title")
+                    .and_then(Json::as_str)
+                    .unwrap_or("LSP")
+                    .to_string();
+                self.editor.lsp_progress = Some(crate::editor::LspProgress {
+                    title,
+                    percentage: pct,
+                    frame: 0,
+                });
+            }
+            Some("report") => {
+                if let Some(prog) = &mut self.editor.lsp_progress {
+                    if let Some(msg) = value.get("message").and_then(Json::as_str)
+                        && !msg.is_empty()
+                    {
+                        prog.title = msg.to_string();
+                    }
+                    if pct.is_some() {
+                        prog.percentage = pct;
+                    }
+                    prog.frame = prog.frame.wrapping_add(1);
+                }
+            }
+            Some("end") => self.editor.lsp_progress = None,
             _ => {}
         }
     }

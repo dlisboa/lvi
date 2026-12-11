@@ -7,9 +7,10 @@
 
 use ropey::Rope;
 
-use super::style::Style;
+use super::style::{Modifiers, Style};
 use super::surface::Surface;
 use super::{gutter, statusline};
+use crate::config::options::InlineDiagnostics;
 use crate::core::motion::bracket_match;
 use crate::core::position::{last_line, line_end_char, line_len_no_eol};
 use crate::core::rect::Rect;
@@ -197,6 +198,79 @@ fn draw_decorations(
         draw_secondary_cursors(ctx, surface, body_row, line, start_col);
     }
     draw_search_matches(ctx, surface, body_row, line, start_col);
+    draw_diagnostic_undercurl(ctx, surface, body_row, line, start_col);
+    draw_inline_diagnostic(ctx, surface, body_row, line, start_col);
+}
+
+/// Apply `UNDERCURL` with severity underline color to diagnostics on `line`.
+fn draw_diagnostic_undercurl(
+    ctx: &ViewCtx<'_>,
+    surface: &mut Surface,
+    row: Rect,
+    line: usize,
+    start_col: usize,
+) {
+    let line_start = ctx.text.line_to_char(line);
+    let line_end = line_end_char(ctx.text, line);
+    let theme = &ctx.editor.config.theme;
+    for diag in &ctx.doc.diagnostics {
+        let (s, e) = (diag.range.0.max(line_start), diag.range.1.min(line_end));
+        if s >= line_end || diag.range.1 <= line_start {
+            continue;
+        }
+        let end = e.max(s + 1).min(line_end);
+        if s < end {
+            let mut style = Style::new().add(Modifiers::UNDERCURL);
+            style.underline_color = severity_style(theme, diag.severity).fg;
+            style_span(ctx, surface, row, (s, end), start_col, style);
+        }
+    }
+}
+
+/// Draw truncated `■ message` at the end of `line` according to `inline_diagnostics`.
+fn draw_inline_diagnostic(
+    ctx: &ViewCtx<'_>,
+    surface: &mut Surface,
+    row: Rect,
+    line: usize,
+    start_col: usize,
+) {
+    let show = match ctx.editor.config.options.inline_diagnostics {
+        InlineDiagnostics::Off => false,
+        InlineDiagnostics::CursorLine => ctx.focused && line == ctx.cursor_line,
+        InlineDiagnostics::All => true,
+    };
+    if !show {
+        return;
+    }
+    let worst = ctx
+        .doc
+        .diagnostics
+        .iter()
+        .filter(|d| ctx.text.char_to_line(d.range.0.min(ctx.text.len_chars())) == line)
+        .min_by_key(|d| d.severity);
+    let Some(diag) = worst else {
+        return;
+    };
+    let tab = ctx.editor.config.options.tab_width;
+    let end_col = display_col(ctx.text, line, line_len_no_eol(ctx.text, line), tab) + 2;
+    let Some(dx) = end_col.checked_sub(start_col) else {
+        return;
+    };
+    let x = row.x.saturating_add(u16::try_from(dx).unwrap_or(u16::MAX));
+    if x + 3 >= row.right() {
+        return;
+    }
+    let msg = diag.message.lines().next().unwrap_or("");
+    let text = format!("■ {msg}");
+    let style = severity_style(&ctx.editor.config.theme, diag.severity);
+    let bg_style = if ctx.focused && ctx.editor.config.options.cursorline && line == ctx.cursor_line
+    {
+        style.patch(ctx.editor.config.theme.cursorline)
+    } else {
+        style
+    };
+    surface.set_str(x, row.y, &text, bg_style, row.right());
 }
 
 /// Highlight the cursor's bracket and its match when either falls on `line`.

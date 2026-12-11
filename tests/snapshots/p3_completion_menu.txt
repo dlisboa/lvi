@@ -1,0 +1,17 @@
+cursor: Some((10, 1)) Bar
+  1 fn main() {
+  2     pr
+  3 }     ╭────────────╮╭────────────────────────────────────────────╮
+    ~     │ f println! ││ macro_rules! println                       │
+    ~     │ f print!   ││                                            │
+    ~     │ m process  ││ Prints to standard output, with a newline. │
+    ~     ╰────────────╯╰────────────────────────────────────────────╯
+    ~
+    ~
+    ~
+    ~
+    ~
+    ~
+    ~
+ INS  [No Name]                                                 2:7 66%
+

@@ -108,7 +108,7 @@ fn render_segment(
         StatusSegment::ReadOnly if doc.read_only => one("[RO]".to_string()),
         StatusSegment::GitBranch => doc.git_branch.clone().map_or_default(one),
         StatusSegment::Diagnostics => diagnostics_parts(editor, doc, base),
-        StatusSegment::LspStatus if doc.lsp.is_some() => one("LSP".to_string()),
+        StatusSegment::LspStatus => lsp_status_parts(editor, doc, base),
         StatusSegment::Cursors if view.cursors.len() > 1 => {
             one(format!("{} cursors", view.cursors.len()))
         }
@@ -131,6 +131,23 @@ fn render_segment(
         StatusSegment::Spacer => one(" ".to_string()),
         _ => Vec::new(),
     }
+}
+
+const SPINNER: &[char] = &['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+
+fn lsp_status_parts(editor: &Editor, doc: &Document, base: Style) -> Vec<Part> {
+    if let Some(prog) = &editor.lsp_progress {
+        let spin = SPINNER[prog.frame % SPINNER.len()];
+        let label = match prog.percentage {
+            Some(p) => format!("{spin} {} {p}%", prog.title),
+            None => format!("{spin} {}", prog.title),
+        };
+        return vec![(label, base)];
+    }
+    if doc.lsp.is_some() {
+        return vec![("LSP".to_string(), base)];
+    }
+    Vec::new()
 }
 
 fn diagnostics_parts(editor: &Editor, doc: &Document, base: Style) -> Vec<Part> {

@@ -72,6 +72,7 @@ pub fn initialize_params(root: &Path, init_options: Option<&Json>) -> Json {
         "general" => obj! { "positionEncodings" => vec!["utf-32", "utf-16"] },
         "textDocument" => text_document,
         "workspace" => obj! { "workspaceEdit" => obj! { "documentChanges" => true } },
+        "window" => obj! { "workDoneProgress" => true },
     };
     let name = root
         .file_name()

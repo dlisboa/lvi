@@ -93,6 +93,18 @@ pub enum SurroundRequest {
     Replace(Vec<crate::core::surround::Delimiters>),
 }
 
+/// Active LSP work-done progress (`$/progress`) shown as a spinner in the
+/// status line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LspProgress {
+    /// Short task title from the language server.
+    pub title: String,
+    /// Optional completion percentage (0..=100).
+    pub percentage: Option<u8>,
+    /// Spinner animation frame index.
+    pub frame: usize,
+}
+
 /// A picker that a command asks `App` to open.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PickerRequest {
@@ -223,6 +235,8 @@ pub struct Editor {
     pub picker_request: Option<PickerRequest>,
     /// Requests for the language server, sent by the app after the event.
     pub lsp_requests: Vec<lsp_state::LspRequest>,
+    /// Active LSP progress notification for the status line spinner.
+    pub lsp_progress: Option<LspProgress>,
     /// The quickfix list.
     pub quickfix: quickfix::Quickfix,
     /// True if `:!` can use the real terminal. False in tests and
@@ -282,6 +296,7 @@ impl Editor {
             ex_requests: Vec::new(),
             picker_request: None,
             lsp_requests: Vec::new(),
+            lsp_progress: None,
             quickfix: quickfix::Quickfix::default(),
             shell_interactive: false,
             registers: Registers::default(),

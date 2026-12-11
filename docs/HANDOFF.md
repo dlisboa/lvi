@@ -16,8 +16,9 @@ For the next agent or model. Read this, then `CLAUDE.md` (the rules), then `docs
 | 3.4 Popups, which-key, cmdline completion, polished | done: `docs/rendering.md` |
 | 3.5 Statusline, gutter, editor decorations | done: `docs/configuration.md` |
 | 3.6 Fuzzy matcher and pickers | done |
-| 3.7 Polished LSP UI | next |
-| 3.8 – 3.9 | not started |
+| 3.7 Polished LSP UI | done |
+| 3.8 Graphemes, live `:s` preview, start screen | next |
+| 3.9 Phase 3 gate | not started |
 
 The owner's feedback that drives Phase 3: the UI must fit the terminal theme, dark or light. Text
 uses the terminal's own colors (`Theme::text` is empty); shades come from the terminal background

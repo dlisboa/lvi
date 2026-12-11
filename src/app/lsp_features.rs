@@ -28,7 +28,7 @@ use crate::lsp::protocol::{doc_id, hover_text, locations, text_document_position
 use crate::obj;
 use crate::term::backend::Backend;
 use crate::ui::hover::Hover;
-use crate::ui::menu::{ActionMenu, MenuKind};
+use crate::ui::menu::{ActionMenu, CompletionEntry, MenuKind};
 
 /// What a request was for, to handle its reply.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -443,22 +443,12 @@ impl<B: Backend> App<B> {
                 .and_then(Json::as_arr)
                 .map_or_else(Vec::new, <[Json]>::to_vec),
         };
-        let label = |i: &Json| {
-            i.get("label")
-                .and_then(Json::as_str)
-                .unwrap_or("")
-                .to_string()
-        };
-        let labels = items.iter().map(label).collect();
+        let entries: Vec<CompletionEntry> = items.iter().map(completion_entry).collect();
         if let Some(lsp) = self.lsp.as_mut() {
             lsp.completion = Some(CompletionSession { server, items });
         }
         self.layers.remove("menu");
-        let menu = ActionMenu::new(
-            MenuKind::Completion { start },
-            labels,
-            self.last_cursor.unwrap_or((0, 0)),
-        );
+        let menu = ActionMenu::completion(start, entries, self.last_cursor.unwrap_or((0, 0)));
         self.layers.push(Box::new(menu));
         self.layers.prune(&self.editor);
     }
@@ -505,13 +495,18 @@ impl<B: Backend> App<B> {
             .get("signatures")
             .and_then(Json::as_arr)
             .unwrap_or_default();
-        let label = signatures
-            .get(active)
-            .or(signatures.first())
-            .and_then(|s| s.get("label")?.as_str());
-        match label {
-            Some(label) => self.editor.set_info(label.to_string()),
-            None => self.editor.set_info("No signature"),
+        let sig = signatures.get(active).or(signatures.first());
+        let Some(label) = sig.and_then(|s| s.get("label")?.as_str()) else {
+            return self.editor.set_info("No signature");
+        };
+        self.editor.set_info(label.to_string());
+        if let Some(doc) = sig.and_then(|s| extract_doc(s.get("documentation"))) {
+            let md = format!("```\n{label}\n```\n\n{doc}");
+            self.layers.remove("hover");
+            self.layers.push(Box::new(Hover::new(
+                &md,
+                self.last_cursor.unwrap_or((0, 0)),
+            )));
         }
     }
 
@@ -536,6 +531,40 @@ impl<B: Backend> App<B> {
             self.editor.lsp_requests.push(LspRequest::Completion);
         }
     }
+}
+
+fn completion_entry(item: &Json) -> CompletionEntry {
+    let label = item
+        .get("label")
+        .and_then(Json::as_str)
+        .unwrap_or("")
+        .to_string();
+    let kind = item
+        .get("kind")
+        .and_then(Json::as_u64)
+        .and_then(|k| u8::try_from(k).ok());
+    let detail = item
+        .get("detail")
+        .and_then(Json::as_str)
+        .map(str::to_string);
+    let doc = extract_doc(item.get("documentation"));
+    CompletionEntry {
+        label,
+        kind,
+        detail,
+        doc,
+    }
+}
+
+fn extract_doc(val: Option<&Json>) -> Option<String> {
+    let val = val?;
+    if let Some(s) = val.as_str() {
+        return (!s.trim().is_empty()).then(|| s.to_string());
+    }
+    val.get("value")
+        .and_then(Json::as_str)
+        .filter(|s| !s.trim().is_empty())
+        .map(str::to_string)
 }
 
 fn is_word_char(c: char) -> bool {

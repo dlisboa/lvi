@@ -374,6 +374,56 @@ impl MenuItem for SimpleItem {
     }
 }
 
+/// One LSP completion entry with optional kind badge, detail and documentation.
+#[derive(Debug, Clone)]
+pub struct CompletionEntry {
+    /// Completion label shown in the list.
+    pub label: String,
+    /// LSP `CompletionItemKind` code (1..=25).
+    pub kind: Option<u8>,
+    /// Short type/signature detail.
+    pub detail: Option<String>,
+    /// Full documentation text.
+    pub doc: Option<String>,
+}
+
+/// Rendered menu item with a pre-built styled `Line` and optional doc.
+#[derive(Debug, Clone)]
+struct StyledItem {
+    line: Line,
+    doc: Option<String>,
+}
+
+impl MenuItem for StyledItem {
+    fn label(&self) -> Line {
+        self.line.clone()
+    }
+
+    fn doc(&self) -> Option<String> {
+        self.doc.clone()
+    }
+}
+
+/// Single-letter badge and color for an LSP `CompletionItemKind`.
+fn kind_badge(kind: Option<u8>, theme: &Theme) -> (&'static str, Style) {
+    let p = &theme.palette;
+    let fg = |rgb: (u8, u8, u8)| {
+        Style::new()
+            .fg(super::style::Color::Rgb(rgb.0, rgb.1, rgb.2))
+            .bold()
+    };
+    match kind {
+        Some(2..=4) => ("f", fg(p.blue)),
+        Some(5 | 6 | 10) => ("v", fg(p.yellow)),
+        Some(7 | 8 | 13 | 22 | 25) => ("t", fg(p.cyan)),
+        Some(9) => ("m", fg(p.purple)),
+        Some(14) => ("k", fg(p.purple)),
+        Some(12 | 20 | 21) => ("c", fg(p.orange)),
+        Some(15) => ("s", fg(p.green)),
+        _ => ("·", fg(p.fg_dim)),
+    }
+}
+
 /// What an `ActionMenu` is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuKind {
@@ -390,16 +440,35 @@ pub enum MenuKind {
 #[derive(Debug)]
 pub struct ActionMenu {
     kind: MenuKind,
-    items: Vec<String>,
+    items: Vec<CompletionEntry>,
     selected: usize,
     anchor: (u16, u16),
 }
 
 impl ActionMenu {
-    /// A menu of `items` at the cell `anchor`.
+    /// A menu of plain `items` at the cell `anchor`.
     pub fn new(kind: MenuKind, items: Vec<String>, anchor: (u16, u16)) -> Self {
+        let items = items
+            .into_iter()
+            .map(|label| CompletionEntry {
+                label,
+                kind: None,
+                detail: None,
+                doc: None,
+            })
+            .collect();
         Self {
             kind,
+            items,
+            selected: 0,
+            anchor,
+        }
+    }
+
+    /// A completion menu with kind badges and docs at `anchor`.
+    pub fn completion(start: usize, items: Vec<CompletionEntry>, anchor: (u16, u16)) -> Self {
+        Self {
+            kind: MenuKind::Completion { start },
             items,
             selected: 0,
             anchor,
@@ -419,7 +488,7 @@ impl ActionMenu {
             .slice(start.min(cursor)..cursor)
             .to_string()
             .to_lowercase();
-        let matches = |i: &usize| self.items[*i].to_lowercase().starts_with(&prefix);
+        let matches = |i: &usize| self.items[*i].label.to_lowercase().starts_with(&prefix);
         (0..self.items.len()).filter(matches).collect()
     }
 
@@ -434,10 +503,28 @@ impl ActionMenu {
         }
     }
 
-    fn label(&self, i: usize, row: usize) -> String {
+    fn styled_item(&self, i: usize, row: usize, theme: &Theme) -> StyledItem {
+        let entry = &self.items[i];
         match self.kind {
-            MenuKind::CodeActions => format!("{}. {}", row + 1, self.items[i]),
-            MenuKind::Completion { .. } => self.items[i].clone(),
+            MenuKind::CodeActions => StyledItem {
+                line: Line::plain(format!("{}. {}", row + 1, entry.label)),
+                doc: None,
+            },
+            MenuKind::Completion { .. } => {
+                let (badge, badge_style) = kind_badge(entry.kind, theme);
+                let line = Line::new(vec![
+                    Span::new(badge, badge_style),
+                    Span::new(" ", Style::new()),
+                    Span::new(&entry.label, Style::new()),
+                ]);
+                let doc = match (&entry.detail, &entry.doc) {
+                    (Some(det), Some(doc)) => Some(format!("{det}\n\n{doc}")),
+                    (Some(det), None) => Some(det.clone()),
+                    (None, Some(doc)) => Some(doc.clone()),
+                    (None, None) => None,
+                };
+                StyledItem { line, doc }
+            }
         }
     }
 
@@ -457,13 +544,11 @@ impl Component for ActionMenu {
         if visible.is_empty() {
             return;
         }
-        let entries: Vec<SimpleItem> = visible
+        let theme = &editor.config.theme;
+        let entries: Vec<StyledItem> = visible
             .iter()
             .enumerate()
-            .map(|(r, &i)| SimpleItem {
-                text: self.label(i, r),
-                doc: None,
-            })
+            .map(|(r, &i)| self.styled_item(i, r, theme))
             .collect();
         let mut menu = Menu::new(entries);
         menu.set_selected(self.selected);
@@ -471,7 +556,7 @@ impl Component for ActionMenu {
             Anchor::Cursor(self.anchor.0, self.anchor.1),
             screen,
             surface,
-            &editor.config.theme,
+            theme,
         );
     }
 

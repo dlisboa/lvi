@@ -74,6 +74,18 @@ impl Default for StatusLayout {
     }
 }
 
+/// When to draw end-of-line inline diagnostic text (`■ message`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum InlineDiagnostics {
+    /// Never show inline diagnostics.
+    Off,
+    /// Show inline diagnostics only on the cursor line (default).
+    #[default]
+    CursorLine,
+    /// Show inline diagnostics on every line that has one.
+    All,
+}
+
 /// One column kind in the view gutter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GutterKind {
@@ -116,6 +128,8 @@ pub struct Options {
     pub colorcolumn: Option<usize>,
     /// Wrap long lines onto multiple screen rows.
     pub soft_wrap: bool,
+    /// When to render inline diagnostic text at end of line.
+    pub inline_diagnostics: InlineDiagnostics,
     /// How long to wait after a lone Esc byte, in milliseconds.
     pub esc_timeout_ms: u64,
     /// How long to wait before the which-key popup shows.
@@ -157,6 +171,7 @@ impl Default for Options {
             show_whitespace: false,
             colorcolumn: None,
             soft_wrap: false,
+            inline_diagnostics: InlineDiagnostics::CursorLine,
             esc_timeout_ms: 25,
             which_key_delay_ms: 300,
             theme: ThemeChoice::Auto,

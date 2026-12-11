@@ -16,7 +16,6 @@ task that removes it.
 | `.` does not repeat a surround with a tag (`ysiwt`, `cs"t`): the change happens after the prompt, not in the repeated command. | open |
 | The gutter gets one column wider when the first diagnostic arrives, so the text moves right. | Phase 3 (fixed sign column) |
 | A file that is not saved yet has no language server: `didOpen` needs a path. | open |
-| The hover popup and the completion menu show plain text: no Markdown styling, no syntax colors. | Phase 3 |
 | `:copen` lists the quickfix items on the message line, not in a window. | Phase 3 |
 | The help window shows `\|tag\|` links with their bars and with line numbers; it is a normal buffer that you can edit. | Phase 3 (help styling) |
 | `<C-o>` does not go back after `<C-]>` in the help. | open |

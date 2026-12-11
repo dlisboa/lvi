@@ -1,6 +1,6 @@
 cursor: Some((9, 1)) Block
 ●  1 fn main() {
-●  2     let x = 1;
+●  2     let x = 1;  ■ test warning
    3 }
      ~
      ~

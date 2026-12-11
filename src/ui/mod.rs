@@ -7,6 +7,7 @@ pub mod cursor;
 pub mod editor_view;
 pub mod gutter;
 pub mod hover;
+pub mod markdown;
 pub mod menu;
 pub mod picker;
 pub mod popup;
