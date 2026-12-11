@@ -85,9 +85,13 @@
 | `W` | Next WORD start |
 | `X` | Delete the char before the cursor (dh) |
 | `Y` | Yank whole lines (yy) |
+| `[c` | Go to the start of the previous class or type ([c) |
 | `[d` | Go to the previous diagnostic ([d) |
+| `[f` | Go to the start of the previous function ([f) |
 | `[q` | Go to the previous quickfix item ([q, :cprev) |
+| `]c` | Go to the start of the next class or type (]c) |
 | `]d` | Go to the next diagnostic (]d) |
+| `]f` | Go to the start of the next function (]f) |
 | `]q` | Go to the next quickfix item (]q, :cnext) |
 | `<C-]>` | In a help window: show the help of the |tag| under the cursor (<C-]>) |
 | `^` | First non-blank char of line |
@@ -240,6 +244,7 @@
 | `a'` | ' string |
 | `a(` | ( ) block |
 | `a)` | ( ) block |
+| `a/` | comment (syntax) |
 | `a<lt>` | < > block |
 | `a>` | < > block |
 | `aB` | { } block |
@@ -247,7 +252,10 @@
 | `a[` | [ ] block |
 | `a]` | [ ] block |
 | `a`` | ` string |
+| `aa` | parameter or argument (syntax) |
 | `ab` | ( ) block |
+| `ac` | class or type (syntax) |
+| `af` | function (syntax) |
 | `ap` | paragraph |
 | `as` | sentence |
 | `at` | tag block |
@@ -266,6 +274,7 @@
 | `i'` | ' string |
 | `i(` | ( ) block |
 | `i)` | ( ) block |
+| `i/` | comment (syntax) |
 | `i<lt>` | < > block |
 | `i>` | < > block |
 | `iB` | { } block |
@@ -273,7 +282,10 @@
 | `i[` | [ ] block |
 | `i]` | [ ] block |
 | `i`` | ` string |
+| `ia` | parameter or argument (syntax) |
 | `ib` | ( ) block |
+| `ic` | class or type (syntax) |
+| `if` | function (syntax) |
 | `ip` | paragraph |
 | `is` | sentence |
 | `it` | tag block |

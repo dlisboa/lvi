@@ -27,6 +27,7 @@ pub mod motions;
 pub mod multi_ops;
 pub mod multicursor;
 pub mod normal;
+pub mod objects;
 pub mod operators;
 pub mod replace;
 pub mod scroll;
@@ -163,6 +164,10 @@ pub static ALL: &[&Command] = &[
     &lsp::signature_help,
     &lsp::quickfix_next,
     &lsp::quickfix_prev,
+    &objects::next_function,
+    &objects::prev_function,
+    &objects::next_class,
+    &objects::prev_class,
     &diagnostics::next_diagnostic,
     &diagnostics::prev_diagnostic,
     &widen::widen,

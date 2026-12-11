@@ -12,8 +12,9 @@ For the next agent or model. Read this, then `CLAUDE.md` (the rules), then `docs
 |---|---|
 | 3.1 Theme system | done (`f31d266`): see `docs/themes.md` |
 | 3.2 Tree-sitter highlighting | done: see `docs/syntax.md`, ADR 0009 |
-| 3.3 Syntax-aware widen and text objects | next |
-| 3.4 – 3.9 | not started |
+| 3.3 Syntax-aware widen and text objects | done: `docs/syntax.md` |
+| 3.4 Popups, which-key, cmdline completion, polished | next |
+| 3.5 – 3.9 | not started |
 
 The owner's feedback that drives Phase 3: the UI must fit the terminal theme, dark or light. Text
 uses the terminal's own colors (`Theme::text` is empty); shades come from the terminal background
@@ -66,15 +67,12 @@ uses the terminal's own colors (`Theme::text` is empty); shades come from the te
   (`testing/vt.rs`) does not answer; lvi then waits up to 150 ms.
 - `tests/lsp_real.rs` is ignored; run it with `-- --ignored` when rust-analyzer is installed.
 
-## Next steps for Task 3.3 (syntax objects)
+## Next steps for Task 3.4 (popups, polished)
 
-1. `core::widen::SelectionLadder` exists; add a `SyntaxLadder` in `src/syntax/` (not `core`:
-   `core` must not import tree-sitter): the smallest named node that strictly contains the range.
-   `commands::widen` picks it when `doc.syntax` is `Some`.
-2. Text objects `af if ac ic aa ia a/ i/` need `textobjects.scm` queries. The grammar crates do not
-   ship them; write small queries in `src/syntax/queries/<lang>/textobjects.scm` (note the source
-   and license of any copied query in `src/syntax/queries/LICENSES.md`).
-3. `]f [f ]c [c` motions from the same queries.
+Read Task 3.4 in the plan. Keep the theme rule: popups use `theme.popup*` shades; do not paint the
+text background. The which-key popup covers the right side of the status line (see
+`docs/screenshots/p3-theme-dark.png`); place it above the status line or shrink it. Look at the
+pictures after each change (`cargo xtask shot shots/p3-theme-dark.keys`, and the light one).
 
 Keep an eye on the binary size (now 10.0 MB; limit 15 MB) and the start-up time (19.6 ms; limit
 40 ms): `cargo xtask bench`. Run `cargo xtask gallery` and look at the pictures for UI tasks.

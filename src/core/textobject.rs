@@ -45,6 +45,34 @@ pub enum TextObject {
     Quote(char),
     /// An XML/HTML tag pair.
     Tag,
+    /// A node of the syntax tree (`af`, `ic`, `aa`). `select` does not know
+    /// syntax trees and returns `None`; `commands::objects` handles it.
+    Syntax(SyntaxObject),
+}
+
+/// The syntax text objects.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyntaxObject {
+    /// `af`, `if`: a function, or its body.
+    Function,
+    /// `ac`, `ic`: a class, struct, enum, impl or trait, or its body.
+    Class,
+    /// `aa`, `ia`: a parameter or argument, with or without its comma.
+    Parameter,
+    /// `a/`, `i/`: a comment.
+    Comment,
+}
+
+impl SyntaxObject {
+    /// The capture name in the queries: `function`, `class` …
+    pub fn capture(self) -> &'static str {
+        match self {
+            SyntaxObject::Function => "function",
+            SyntaxObject::Class => "class",
+            SyntaxObject::Parameter => "parameter",
+            SyntaxObject::Comment => "comment",
+        }
+    }
 }
 
 /// The range of a text object.
@@ -74,6 +102,10 @@ impl TextObject {
             TextObject::Quote('\'') => "' string",
             TextObject::Quote(_) => "` string",
             TextObject::Tag => "tag block",
+            TextObject::Syntax(SyntaxObject::Function) => "function (syntax)",
+            TextObject::Syntax(SyntaxObject::Class) => "class or type (syntax)",
+            TextObject::Syntax(SyntaxObject::Parameter) => "parameter or argument (syntax)",
+            TextObject::Syntax(SyntaxObject::Comment) => "comment (syntax)",
         }
     }
 }
@@ -99,6 +131,7 @@ pub fn select(
         TextObject::Pair { open, close } => pair(text, pos, open, close, inner, count)?,
         TextObject::Quote(q) => quote(text, pos, q, inner)?,
         TextObject::Tag => tag(text, pos, inner, count)?,
+        TextObject::Syntax(_) => return None,
     };
     (start < end || inner).then_some(ObjectRange {
         start,

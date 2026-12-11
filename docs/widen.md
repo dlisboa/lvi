@@ -30,7 +30,8 @@ f("abc d")       ip, then the whole file
 A multi-line block uses the linewise inner range, as `i{` does: `{\n    ab\n}` gives `    ab\n`
 first, then the whole block.
 
-`SelectionLadder` is a trait so that Phase 3 can add a ladder over tree-sitter nodes.
+`SelectionLadder` is a trait. A buffer with a syntax tree uses `syntax::objects::SyntaxLadder`
+instead: the next larger node of the tree ([syntax.md](syntax.md)).
 
 ### The stacks
 

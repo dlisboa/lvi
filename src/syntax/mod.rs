@@ -15,6 +15,7 @@
 //! syntax tree.
 
 pub mod languages;
+pub mod objects;
 
 use std::ops::Range;
 

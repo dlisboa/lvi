@@ -17,6 +17,7 @@ use crate::core::widen::{SelectionLadder, TextObjectLadder};
 use crate::editor::Editor;
 use crate::editor::mode::{Mode, VisualKind};
 use crate::editor::view::WidenStacks;
+use crate::syntax::objects::SyntaxLadder;
 
 command!(
     widen,
@@ -61,7 +62,11 @@ fn step(editor: &mut Editor, out: bool) {
         let at = stacks.iter().position(|s| s.last() == Some(&range));
         let mut stack = at.map_or_else(|| vec![range], |i| stacks.swap_remove(i));
         if out {
-            if let Some(next) = TextObjectLadder.expand(&doc.text, range) {
+            let next = match &doc.syntax {
+                Some(syntax) => SyntaxLadder(syntax).expand(&doc.text, range),
+                None => TextObjectLadder.expand(&doc.text, range),
+            };
+            if let Some(next) = next {
                 stack.push(next);
             }
         } else if stack.len() > 1 {

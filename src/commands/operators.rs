@@ -24,7 +24,7 @@ use crate::core::cursor::Cursor;
 use crate::core::indent::{IndentOp, indent_edit, indent_unit, previous_indent};
 use crate::core::motion::{Motion, MotionCtx, MotionKind, MotionResult, apply_motion};
 use crate::core::position::{clamp_normal, last_line, line_end_char};
-use crate::core::textobject::{TextObject, select};
+use crate::core::textobject::TextObject;
 use crate::editor::Editor;
 use crate::editor::mode::Mode;
 use crate::editor::register::{Yank, YankKind};
@@ -119,7 +119,7 @@ pub fn operate_object(
         .iter()
         .enumerate()
         .filter_map(|(i, c)| {
-            let r = select(&doc.text, c.pos, obj, inner, count.unwrap_or(1))?;
+            let r = super::objects::select_object(doc, c.pos, obj, inner, count.unwrap_or(1))?;
             (r.start < r.end || op == Operator::Change).then_some((
                 OpRange {
                     start: r.start,

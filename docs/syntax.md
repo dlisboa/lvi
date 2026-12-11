@@ -50,3 +50,21 @@ search layers. A span that crosses lines is clipped to each line.
 ![Rust in the dark theme](screenshots/p3-theme-dark.png)
 
 ![Rust in the light theme](screenshots/p3-theme-light.png)
+
+## Syntax objects and `<A-o>`
+
+Code: `src/syntax/objects.rs`, `src/syntax/queries/*.scm`, `src/commands/objects.rs`.
+
+- **`<A-o>`** uses `SyntaxLadder` when the buffer has a tree: the smallest named node that
+  strictly contains the selection (`b` → `b * 2` → `a + b * 2` → the statement → the block → the
+  function). Without a tree it uses the text-object ladder (`docs/widen.md`).
+- **Text objects** `af if ac ic aa ia a/ i/` come from the text object query of the language
+  (`queries/<lang>.scm`, written for lvi: Rust, Python, JavaScript/TypeScript/TSX, Go, C). The
+  captures are `@function.outer`, `@function.inner`, `@class.outer`, `@class.inner`,
+  `@parameter.inner` and `@comment.outer`. An inner `{ }` body loses its braces, and `aa` adds the
+  comma after the parameter (or before the last one) in code, because a plain query cannot.
+- `core::textobject::TextObject::Syntax` names these objects. `core` cannot read a tree, so
+  `commands::objects::select_object` sends them to `syntax::objects` and the others to
+  `core::textobject::select`.
+- **Motions** `]f [f ]c [c` go to the start of the next or previous `@function.outer` or
+  `@class.outer`.

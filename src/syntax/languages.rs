@@ -17,6 +17,7 @@ pub struct LanguageConfig {
     pub language: Language,
     parts: Vec<&'static str>,
     query: OnceLock<Option<Query>>,
+    objects: OnceLock<Option<Query>>,
 }
 
 impl std::fmt::Debug for LanguageConfig {
@@ -36,6 +37,13 @@ impl LanguageConfig {
             .get_or_init(|| Query::new(&self.language, &self.parts.concat()).ok())
             .as_ref()
     }
+
+    /// The text object query (`queries/<lang>.scm`), compiled on first
+    /// use. `None` for a language without one.
+    pub fn objects(&self) -> Option<&Query> {
+        let init = || Query::new(&self.language, objects_source(self.ids[0])?).ok();
+        self.objects.get_or_init(init).as_ref()
+    }
 }
 
 /// The source of one entry: ids, grammar and the query parts to join.
@@ -49,6 +57,7 @@ static LANGUAGES: LazyLock<Vec<LanguageConfig>> = LazyLock::new(|| {
         language,
         parts,
         query: OnceLock::new(),
+        objects: OnceLock::new(),
     };
     sources().into_iter().map(config).collect()
 });
@@ -181,4 +190,16 @@ fn typescript() -> [Source; 2] {
             vec![ts, js, jsx],
         ),
     ]
+}
+
+/// The text object query of the grammar whose first id is `id`.
+fn objects_source(id: &str) -> Option<&'static str> {
+    Some(match id {
+        "rust" => include_str!("queries/rust.scm"),
+        "python" => include_str!("queries/python.scm"),
+        "javascript" | "typescript" | "typescriptreact" => include_str!("queries/javascript.scm"),
+        "go" => include_str!("queries/go.scm"),
+        "c" => include_str!("queries/c.scm"),
+        _ => return None,
+    })
 }

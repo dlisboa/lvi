@@ -6,10 +6,10 @@
 use super::keymap::{Action, CharTarget, Keymap, Keymaps};
 use crate::commands::{
     Operator, cmdline, diagnostics, edit, help, insert, leader, lsp, marks, multicursor, normal,
-    replace, scroll, search, surround, visual, widen, windows,
+    objects, replace, scroll, search, surround, visual, widen, windows,
 };
 use crate::core::motion::Motion;
-use crate::core::textobject::TextObject;
+use crate::core::textobject::{SyntaxObject, TextObject};
 
 /// All default keymaps.
 pub fn default_keymaps() -> Keymaps {
@@ -298,6 +298,10 @@ fn bind_text_objects(map: &mut Keymap) {
         ("W", TextObject::Word { big: true }),
         ("s", TextObject::Sentence),
         ("p", TextObject::Paragraph),
+        ("f", TextObject::Syntax(SyntaxObject::Function)),
+        ("c", TextObject::Syntax(SyntaxObject::Class)),
+        ("a", TextObject::Syntax(SyntaxObject::Parameter)),
+        ("/", TextObject::Syntax(SyntaxObject::Comment)),
         (
             "(",
             TextObject::Pair {
@@ -485,5 +489,14 @@ fn bind_lsp(normal: &mut Keymap, insert: &mut Keymap) {
         normal.bind(key, Action::Command(command));
     }
     normal.bind("gq", Action::Operator(Operator::Format));
+    let motions = [
+        ("]f", &objects::next_function),
+        ("[f", &objects::prev_function),
+        ("]c", &objects::next_class),
+        ("[c", &objects::prev_class),
+    ];
+    for (key, command) in motions {
+        normal.bind(key, Action::Command(command));
+    }
     insert.bind("<C-k>", Action::Command(&lsp::signature_help));
 }

@@ -25,6 +25,10 @@ operator acts on (|operators|). Most take a [count].
 
 |f| |F| |t| |T|     find a char; |;| and |,| repeat
 
+## Syntax
+
+|]f| |[f| |]c| |[c| the next or previous function, class or type
+
 ## Marks and searches
 
 |'| |`|             go to a mark (|marks|)

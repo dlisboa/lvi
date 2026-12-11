@@ -20,7 +20,7 @@ use crate::core::changeset::{ChangeSet, Edit};
 use crate::core::cursor::{Cursor, Cursors};
 use crate::core::position::{clamp_normal, line_end_char};
 use crate::core::selection::{Span, VisualKind, block_columns, selection_spans};
-use crate::core::textobject::{TextObject, select};
+use crate::core::textobject::TextObject;
 use crate::core::width::char_col_at_display;
 use crate::editor::mode::Mode;
 use crate::editor::register::{Yank, YankKind};
@@ -416,8 +416,8 @@ fn set_cursor(editor: &mut Editor, pos: usize) {
 /// linewise object (a paragraph) switches to linewise visual mode.
 pub fn select_object(editor: &mut Editor, obj: TextObject, inner: bool, count: Option<usize>) {
     let (view, doc) = editor.current();
-    let Some(r) = select(
-        &doc.text,
+    let Some(r) = super::objects::select_object(
+        doc,
         view.cursors.primary().pos,
         obj,
         inner,
