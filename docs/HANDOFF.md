@@ -14,8 +14,9 @@ For the next agent or model. Read this, then `CLAUDE.md` (the rules), then `docs
 | 3.2 Tree-sitter highlighting | done: see `docs/syntax.md`, ADR 0009 |
 | 3.3 Syntax-aware widen and text objects | done: `docs/syntax.md` |
 | 3.4 Popups, which-key, cmdline completion, polished | done: `docs/rendering.md` |
-| 3.5 Statusline, gutter, editor decorations | next |
-| 3.6 – 3.9 | not started |
+| 3.5 Statusline, gutter, editor decorations | done: `docs/configuration.md` |
+| 3.6 Fuzzy matcher and pickers | next |
+| 3.7 – 3.9 | not started |
 
 The owner's feedback that drives Phase 3: the UI must fit the terminal theme, dark or light. Text
 uses the terminal's own colors (`Theme::text` is empty); shades come from the terminal background

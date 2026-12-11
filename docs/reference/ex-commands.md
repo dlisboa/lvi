@@ -64,3 +64,8 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `number` | `nu` | on/off | Show line numbers |
 | `relativenumber` | `rnu` | on/off | Show relative line numbers |
 | `cursorline` | `cul` | on/off | Highlight the cursor line |
+| `wrap` | `wrap` | on/off | Wrap long lines across screen rows |
+| `list` | `list` | on/off | Show whitespace markers (spaces, tabs, line breaks) |
+| `indentguides` | `ig` | on/off | Show vertical indent guides |
+| `matchbrackets` | `mb` | on/off | Highlight matching brackets under the cursor |
+| `colorcolumn` | `cc` | number | Highlight a vertical guide column (0 disables) |

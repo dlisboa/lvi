@@ -1,0 +1,9 @@
+cursor: Some((5, 0)) Bar
+  1 xhello
+  2 world
+    ~
+    ~
+    ~
+    ~
+ INS  [No Name] recording @q                                    1:2 50%
+

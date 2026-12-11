@@ -85,6 +85,8 @@ fn bind_motions(map: &mut Keymap) {
         ("L", Motion::ScreenBottom),
         ("ge", Motion::WordEndBack { big: false }),
         ("gE", Motion::WordEndBack { big: true }),
+        ("gj", Motion::ScreenDown),
+        ("gk", Motion::ScreenUp),
         ("g_", Motion::LastNonBlank),
         ("<bar>", Motion::Column),
     ];

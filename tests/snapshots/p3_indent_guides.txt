@@ -1,0 +1,11 @@
+cursor: Some((4, 0)) Block
+  1 fn demo(a: i32) {
+  2 │   if a > 0 {
+  3 │   │   println!("{a}");
+  4 │   }
+  5 }
+    ~
+    ~
+    ~
+ NOR  [No Name]                         1:1 20%
+

@@ -102,6 +102,22 @@ pub struct Theme {
     /// A cursor other than the primary cursor (the terminal shows only
     /// one cursor, so the others are drawn).
     pub secondary_cursor: Style,
+    /// Highlight of the bracket under the cursor and its match.
+    pub match_bracket: Style,
+    /// Vertical indent guides (`│`).
+    pub indent_guide: Style,
+    /// Whitespace markers (`·`, `→`, `⏎`).
+    pub whitespace: Style,
+    /// The `colorcolumn` vertical guide background.
+    pub colorcolumn: Style,
+    /// Dimmed text in inactive split windows.
+    pub text_inactive: Style,
+    /// Added line marker (`▎`) in the diff gutter.
+    pub diff_add: Style,
+    /// Changed line marker (`▎`) in the diff gutter.
+    pub diff_change: Style,
+    /// Deleted line marker (`▎`) in the diff gutter.
+    pub diff_delete: Style,
 }
 
 impl Theme {

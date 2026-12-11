@@ -4,6 +4,7 @@
 //! a frame. See `docs/architecture.md`.
 
 pub mod document;
+pub mod git;
 pub mod language;
 pub mod layout;
 pub mod lsp_state;
@@ -614,8 +615,14 @@ impl Editor {
         let opts = self.config.options.clone();
         for view in self.views.values_mut() {
             if let Some(doc) = self.docs.get(&view.doc) {
-                let gutter = View::gutter_width(doc, opts.number);
-                view.scroll_to_cursor(&doc.text, opts.scrolloff, opts.tab_width, gutter);
+                let gutter = View::gutter_width_for(doc, &opts);
+                view.scroll_to_cursor_opts(
+                    &doc.text,
+                    opts.scrolloff,
+                    opts.tab_width,
+                    gutter,
+                    opts.soft_wrap,
+                );
             }
         }
     }
@@ -626,8 +633,14 @@ impl Editor {
     pub fn scroll_focused(&mut self) {
         let opts = self.config.options.clone();
         let (view, doc) = self.current_mut();
-        let gutter = View::gutter_width(doc, opts.number);
-        view.scroll_to_cursor(&doc.text, opts.scrolloff, opts.tab_width, gutter);
+        let gutter = View::gutter_width_for(doc, &opts);
+        view.scroll_to_cursor_opts(
+            &doc.text,
+            opts.scrolloff,
+            opts.tab_width,
+            gutter,
+            opts.soft_wrap,
+        );
     }
 }
 

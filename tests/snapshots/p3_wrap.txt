@@ -1,0 +1,9 @@
+cursor: Some((4, 0)) Block
+  1 alpha beta gamma del
+    ta epsilon zeta eta
+    theta
+  2 second
+    ~
+    ~
+ NOR  [No Name] 1:1 50%
+

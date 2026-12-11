@@ -20,6 +20,7 @@ use crate::core::changeset::{Assoc, ChangeSet};
 use crate::core::cursor::Cursors;
 use crate::core::history::History;
 use crate::core::line_ending::{self, LineEnding};
+use crate::editor::git::{self, DiffKind};
 use crate::editor::language::language_for;
 use crate::editor::lsp_state::{Diagnostic, DocLsp, LspChange};
 use crate::syntax::Syntax;
@@ -66,6 +67,12 @@ pub struct Document {
     /// For a help document (`:help`): its title. A help document is never
     /// modified, so `:q` closes it without a warning.
     pub help: Option<String>,
+    /// True if the file is read-only.
+    pub read_only: bool,
+    /// Cached git branch name read from `.git/HEAD`.
+    pub git_branch: Option<String>,
+    /// Cached git diff marks per 0-based line, refreshed on save.
+    pub diff_marks: BTreeMap<usize, DiffKind>,
     saved_revision: usize,
 }
 
@@ -94,6 +101,9 @@ impl Document {
             diagnostics: Vec::new(),
             lsp: None,
             help: None,
+            read_only: false,
+            git_branch: None,
+            diff_marks: BTreeMap::new(),
             syntax: None,
             saved_revision: 0,
         }
@@ -220,6 +230,8 @@ impl Document {
         let mut doc = Document::from_str(id, &text);
         doc.path = Some(path.to_path_buf());
         doc.mtime = modified_time(path);
+        doc.read_only = fs::metadata(path).is_ok_and(|m| m.permissions().readonly());
+        doc.refresh_git_branch();
         let language = language_for(path, text.lines().next().unwrap_or(""));
         let note = if doc.set_language(language) {
             ""
@@ -267,6 +279,8 @@ impl Document {
                 lsp.saved = true;
             }
             self.mtime = modified_time(&target);
+            self.refresh_git_branch();
+            self.refresh_diff();
         }
         let name = target
             .file_name()
@@ -293,6 +307,19 @@ impl Document {
             text.push('\n');
         }
         line_ending::apply(self.line_ending, &text)
+    }
+
+    /// Refresh the cached git branch name from `.git/HEAD`.
+    pub fn refresh_git_branch(&mut self) {
+        self.git_branch = self.path.as_deref().and_then(git::read_branch);
+    }
+
+    /// Refresh the cached git diff marks by running `git diff`.
+    pub fn refresh_diff(&mut self) {
+        self.diff_marks = self
+            .path
+            .as_deref()
+            .map_or_else(BTreeMap::new, git::diff_lines);
     }
 
     /// The file name for the status line, or `[No Name]`.

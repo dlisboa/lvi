@@ -79,6 +79,15 @@ pub fn match_pair(text: &Rope, pos: usize, count: Option<usize>) -> Option<Motio
     })
 }
 
+/// The position of the bracket matching the bracket directly at `pos`, or
+/// `None` if `pos` is not on a bracket or has no match.
+pub fn bracket_match(text: &Rope, pos: usize) -> Option<usize> {
+    if pos >= text.len_chars() {
+        return None;
+    }
+    matching_bracket(text, pos, text.char(pos))
+}
+
 /// The pair that contains `c`, as `(open, close)`.
 fn pair_of(c: char) -> Option<(char, char)> {
     PAIRS

@@ -1,17 +1,17 @@
 cursor: Some((4, 0)) Block
   1 fn main() {
   2     let x = 1;
-  3 }
   ╭─ goto ─────────────────────────────────────────────────────────────╮
-  │ _  Last non-blank char of line    i  Insert where the last insert  │
-  │ a  Show the code of the char und  J  Join the line below to this l │
-  │ C  Select every match of the wor  q  Format with the language serv │
-  │ D  Go to the declaration (gD)     r  List the references in the qu │
-  │ d  Go to the definition (gd)      U  Uppercase (operator)          │
-  │ E  Previous WORD end              u  Lowercase (operator)          │
-  │ e  Previous word end              v  Select the last visual select │
-  │ g  First line (or line N)         y  Go to the type definition (gy │
-  │ I  Go to the implementation (gI)  ~  Toggle case (operator)        │
+  │ _  Last non-blank char of line    J  Join the line below to this l │
+  │ a  Show the code of the char und  j  Down a screen line (gj)       │
+  │ C  Select every match of the wor  k  Up a screen line (gk)         │
+  │ D  Go to the declaration (gD)     q  Format with the language serv │
+  │ d  Go to the definition (gd)      r  List the references in the qu │
+  │ E  Previous WORD end              U  Uppercase (operator)          │
+  │ e  Previous word end              u  Lowercase (operator)          │
+  │ g  First line (or line N)         v  Select the last visual select │
+  │ I  Go to the implementation (gI)  y  Go to the type definition (gy │
+  │ i  Insert where the last insert   ~  Toggle case (operator)        │
   ╰────────────────────────────────────────────────────────────────────╯
  NOR  [No Name]                                                 1:1 33%
 

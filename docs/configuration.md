@@ -47,8 +47,15 @@ flowchart LR
 | `expand_tab` | `true` | `<Tab>` inserts spaces (Task 1.10). |
 | `scrolloff` | `5` | The minimum number of lines above and below the cursor. |
 | `number` | `true` | Show line numbers. |
-| `relative_number` | `false` | Show relative line numbers (Phase 3). |
+| `relative_number` | `false` | Show relative line numbers. |
 | `cursorline` | `true` | Highlight the line of the cursor. |
+| `match_brackets` | `true` | Highlight the bracket under the cursor and its match. |
+| `indent_guides` | `false` | Show vertical indent guides (`│`) in leading whitespace. |
+| `show_whitespace` | `false` | Show spaces (`·`), tabs (`→`) and line breaks (`⏎`). |
+| `colorcolumn` | `None` | Highlight a 1-based vertical guide column. |
+| `soft_wrap` | `false` | Wrap long lines onto multiple screen rows (`gj`/`gk`). |
+| `statusline` | `StatusLayout::default()` | Left, center and right `StatusSegment` lists. |
+| `gutters` | `[Diagnostics, LineNumbers, Diff]` | Ordered `GutterKind` columns. |
 | `esc_timeout_ms` | `25` | The wait after a lone Esc byte (see [terminal.md](terminal.md)). |
 | `which_key_delay_ms` | `300` | The wait before the which-key popup (Phase 2). |
 

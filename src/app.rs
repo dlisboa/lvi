@@ -140,7 +140,12 @@ impl<B: Backend> App<B> {
                 insert::paste_text(&mut self.editor, &text);
             }
             Event::Lsp(id, event) => self.on_lsp_event(id, event),
-            Event::Paste(_) | Event::Resize | Event::Focus(_) => {}
+            Event::Focus(true) => {
+                for doc in self.editor.docs.values_mut() {
+                    doc.refresh_git_branch();
+                }
+            }
+            Event::Paste(_) | Event::Resize | Event::Focus(false) => {}
         }
     }
 

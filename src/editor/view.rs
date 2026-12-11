@@ -7,6 +7,7 @@
 use ropey::Rope;
 
 use super::document::{DocId, Document};
+use crate::config::options::{GutterKind, Options};
 use crate::core::cursor::Cursors;
 use crate::core::position::last_line;
 use crate::core::rect::Rect;
@@ -65,9 +66,31 @@ impl View {
         self.area.split_bottom(1).0
     }
 
-    /// The width of the gutter: the line numbers (at least 3 digits) and
-    /// one space, plus one column for the diagnostic signs when the
-    /// document has diagnostics. Zero without `number` and diagnostics.
+    /// The width of one gutter column kind for `doc` and `opts`.
+    pub fn gutter_col_width(kind: GutterKind, doc: &Document, opts: &Options) -> u16 {
+        match kind {
+            GutterKind::Diagnostics => u16::from(!doc.diagnostics.is_empty()),
+            GutterKind::LineNumbers => {
+                if !opts.number && !opts.relative_number {
+                    return 0;
+                }
+                let digits = (last_line(&doc.text) + 1).to_string().len().max(3);
+                u16::try_from(digits + 1).unwrap_or(u16::MAX)
+            }
+            GutterKind::Diff => u16::from(!doc.diff_marks.is_empty()),
+            GutterKind::Spacer => 1,
+        }
+    }
+
+    /// Total width of the configured gutter for `doc` and `opts`.
+    pub fn gutter_width_for(doc: &Document, opts: &Options) -> u16 {
+        opts.gutters
+            .iter()
+            .map(|&k| Self::gutter_col_width(k, doc, opts))
+            .fold(0u16, u16::saturating_add)
+    }
+
+    /// The width of the gutter using default gutter layout and `number`.
     pub fn gutter_width(doc: &Document, number: bool) -> u16 {
         let signs = u16::from(!doc.diagnostics.is_empty());
         if !number {
@@ -86,12 +109,28 @@ impl View {
         tab_width: usize,
         gutter: u16,
     ) {
+        self.scroll_to_cursor_opts(text, scrolloff, tab_width, gutter, false);
+    }
+
+    /// Scroll so that the primary cursor is visible, respecting `soft_wrap`.
+    pub fn scroll_to_cursor_opts(
+        &mut self,
+        text: &Rope,
+        scrolloff: usize,
+        tab_width: usize,
+        gutter: u16,
+        soft_wrap: bool,
+    ) {
         let area = self.text_area();
         let pos = self.cursors.primary().pos.min(text.len_chars());
         let line = text.char_to_line(pos).min(last_line(text));
         self.scroll_vertical(line, usize::from(area.h), scrolloff, last_line(text));
-        let col = display_col(text, line, pos - text.line_to_char(line), tab_width);
-        self.scroll_horizontal(col, usize::from(area.w.saturating_sub(gutter)));
+        if soft_wrap {
+            self.left_col = 0;
+        } else {
+            let col = display_col(text, line, pos - text.line_to_char(line), tab_width);
+            self.scroll_horizontal(col, usize::from(area.w.saturating_sub(gutter)));
+        }
     }
 
     fn scroll_vertical(&mut self, line: usize, height: usize, scrolloff: usize, last: usize) {

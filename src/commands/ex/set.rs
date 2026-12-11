@@ -50,7 +50,7 @@ pub struct OptionSpec {
 }
 
 /// All options that `:set` knows.
-pub static OPTION_SPECS: [OptionSpec; 6] = [
+pub static OPTION_SPECS: [OptionSpec; 11] = [
     OptionSpec {
         name: "tabstop",
         short: "ts",
@@ -86,6 +86,39 @@ pub static OPTION_SPECS: [OptionSpec; 6] = [
         short: "cul",
         kind: OptionKind::Bool(|o| o.cursorline, |o, v| o.cursorline = v),
         doc: "Highlight the cursor line",
+    },
+    OptionSpec {
+        name: "wrap",
+        short: "wrap",
+        kind: OptionKind::Bool(|o| o.soft_wrap, |o, v| o.soft_wrap = v),
+        doc: "Wrap long lines across screen rows",
+    },
+    OptionSpec {
+        name: "list",
+        short: "list",
+        kind: OptionKind::Bool(|o| o.show_whitespace, |o, v| o.show_whitespace = v),
+        doc: "Show whitespace markers (spaces, tabs, line breaks)",
+    },
+    OptionSpec {
+        name: "indentguides",
+        short: "ig",
+        kind: OptionKind::Bool(|o| o.indent_guides, |o, v| o.indent_guides = v),
+        doc: "Show vertical indent guides",
+    },
+    OptionSpec {
+        name: "matchbrackets",
+        short: "mb",
+        kind: OptionKind::Bool(|o| o.match_brackets, |o, v| o.match_brackets = v),
+        doc: "Highlight matching brackets under the cursor",
+    },
+    OptionSpec {
+        name: "colorcolumn",
+        short: "cc",
+        kind: OptionKind::Number(
+            |o| o.colorcolumn.unwrap_or(0),
+            |o, v| o.colorcolumn = (v > 0).then_some(v),
+        ),
+        doc: "Highlight a vertical guide column (0 disables)",
     },
 ];
 

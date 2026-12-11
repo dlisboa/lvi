@@ -56,6 +56,79 @@ pub fn vertical(
     })
 }
 
+/// `gj` (`down`) or `gk`: move `n` screen lines when `soft_wrap` is on,
+/// else move by buffer line like `j`/`k`.
+pub fn vertical_screen(
+    text: &Rope,
+    cursor: &Cursor,
+    n: usize,
+    down: bool,
+    tab: usize,
+    view: ViewInfo,
+) -> Option<MotionResult> {
+    if !view.soft_wrap || view.body_width == 0 {
+        return vertical(text, cursor, n, down, tab);
+    }
+    let w = view.body_width;
+    let pos = cursor.pos.min(text.len_chars());
+    let mut line = text.char_to_line(pos).min(last_line(text));
+    let col = display_col(text, line, pos - text.line_to_char(line), tab);
+    let mut sub = col / w;
+    let x = cursor.want_col.unwrap_or(col) % w;
+    let last = last_line(text);
+    let mut moved = false;
+    for _ in 0..n {
+        let Some((next_line, next_sub)) = step_screen_row(text, line, sub, down, tab, w, last)
+        else {
+            break;
+        };
+        (line, sub) = (next_line, next_sub);
+        moved = true;
+    }
+    if !moved {
+        return None;
+    }
+    let target_col = char_col_at_display(text, line, sub * w + x, tab);
+    Some(MotionResult {
+        pos: clamp_normal(text, text.line_to_char(line) + target_col),
+        kind: MotionKind::Exclusive,
+        want_col: Some(x),
+    })
+}
+
+/// Move one visual row down or up, returning the next `(line, sub_row)`.
+fn step_screen_row(
+    text: &Rope,
+    line: usize,
+    sub: usize,
+    down: bool,
+    tab: usize,
+    w: usize,
+    last: usize,
+) -> Option<(usize, usize)> {
+    if down {
+        if sub + 1 < line_screen_rows(text, line, tab, w) {
+            Some((line, sub + 1))
+        } else if line < last {
+            Some((line + 1, 0))
+        } else {
+            None
+        }
+    } else if sub > 0 {
+        Some((line, sub - 1))
+    } else if line > 0 {
+        Some((line - 1, line_screen_rows(text, line - 1, tab, w) - 1))
+    } else {
+        None
+    }
+}
+
+/// Number of visual rows a buffer line uses at wrap width `w`.
+fn line_screen_rows(text: &Rope, line: usize, tab: usize, w: usize) -> usize {
+    let width = display_col(text, line, line_len_no_eol(text, line), tab);
+    width.max(1).div_ceil(w)
+}
+
 /// `0`: the first char of the line.
 pub fn line_start(text: &Rope, pos: usize) -> usize {
     text.line_to_char(text.char_to_line(pos))

@@ -5,6 +5,7 @@ pub mod cmdline;
 pub mod compositor;
 pub mod cursor;
 pub mod editor_view;
+pub mod gutter;
 pub mod hover;
 pub mod menu;
 pub mod popup;

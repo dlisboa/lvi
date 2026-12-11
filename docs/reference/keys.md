@@ -120,6 +120,8 @@
 | `ge` | Previous word end |
 | `gg` | First line (or line N) |
 | `gi` | Insert where the last insert ended (gi) |
+| `gj` | Down a screen line (gj) |
+| `gk` | Up a screen line (gk) |
 | `gq` | Format with the language server (operator) |
 | `gr` | List the references in the quickfix list (gr) |
 | `gu` | Lowercase (operator) |
@@ -269,6 +271,8 @@
 | `g_` | Last non-blank char of line |
 | `ge` | Previous word end |
 | `gg` | First line (or line N) |
+| `gj` | Down a screen line (gj) |
+| `gk` | Up a screen line (gk) |
 | `h` | Left |
 | `i"` | " string |
 | `i'` | ' string |

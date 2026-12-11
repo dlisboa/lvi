@@ -1,5 +1,91 @@
-//! Editor options: the settings that `:set` changes (Phase 2) and that
+//! Editor options: the settings that `:set` changes and that
 //! `user_config.rs` can set at build time.
+
+/// One piece of information in the status line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StatusSegment {
+    /// Colored mode pill (`NOR`, `INS`, `VIS`, …).
+    Mode,
+    /// Buffer display name (`main.rs` or `[No Name]`).
+    FileName,
+    /// `[+]` when the buffer has unsaved edits.
+    Modified,
+    /// `[RO]` when the file is read-only.
+    ReadOnly,
+    /// Git branch read from `.git/HEAD`.
+    GitBranch,
+    /// Error and warning counts for the buffer.
+    Diagnostics,
+    /// Language server indicator when a server is attached.
+    LspStatus,
+    /// Cursor count when there is more than one cursor.
+    Cursors,
+    /// Active macro recording (`recording @q`).
+    Recording,
+    /// Search match count (`[3/12]`) when search highlight is active.
+    Search,
+    /// Cursor position (`line:col`, 1-based).
+    Position,
+    /// Scroll percentage through the file (`40%`).
+    Percent,
+    /// Language id (`rust`, `python`, …).
+    FileType,
+    /// Line ending (`LF` or `CRLF`).
+    LineEnding,
+    /// Character encoding (`UTF-8`).
+    Encoding,
+    /// A single blank separator.
+    Spacer,
+}
+
+/// Which segments appear on the left, center and right of the status line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StatusLayout {
+    /// Segments aligned to the left edge.
+    pub left: Vec<StatusSegment>,
+    /// Segments centered in the status line.
+    pub center: Vec<StatusSegment>,
+    /// Segments aligned to the right edge.
+    pub right: Vec<StatusSegment>,
+}
+
+impl Default for StatusLayout {
+    fn default() -> Self {
+        Self {
+            left: vec![
+                StatusSegment::Mode,
+                StatusSegment::FileName,
+                StatusSegment::Modified,
+                StatusSegment::ReadOnly,
+                StatusSegment::GitBranch,
+                StatusSegment::Recording,
+                StatusSegment::Cursors,
+            ],
+            center: Vec::new(),
+            right: vec![
+                StatusSegment::Diagnostics,
+                StatusSegment::Search,
+                StatusSegment::FileType,
+                StatusSegment::LspStatus,
+                StatusSegment::Position,
+                StatusSegment::Percent,
+            ],
+        }
+    }
+}
+
+/// One column kind in the view gutter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GutterKind {
+    /// Diagnostic sign (`●`) when the buffer has diagnostics.
+    Diagnostics,
+    /// Line numbers (absolute or relative).
+    LineNumbers,
+    /// Git diff bar (`▎`) when the buffer has diff marks.
+    Diff,
+    /// One blank column.
+    Spacer,
+}
 
 /// All editor options, with their defaults in `Default`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -10,22 +96,36 @@
 pub struct Options {
     /// The width of a tab stop, in cells.
     pub tab_width: usize,
-    /// Insert spaces for `<Tab>` (Task 1.10).
+    /// Insert spaces for `<Tab>`.
     pub expand_tab: bool,
     /// The minimum number of lines to keep above and below the cursor.
     pub scrolloff: usize,
     /// Show line numbers in the gutter.
     pub number: bool,
-    /// Show line numbers relative to the cursor line (Phase 3).
+    /// Show line numbers relative to the cursor line.
     pub relative_number: bool,
     /// Highlight the line of the cursor.
     pub cursorline: bool,
+    /// Highlight the bracket under the cursor and its match.
+    pub match_brackets: bool,
+    /// Show vertical indent guides (`│`) in leading indentation.
+    pub indent_guides: bool,
+    /// Show whitespace markers (`·`, `→`, `⏎`).
+    pub show_whitespace: bool,
+    /// Highlight a vertical guide column (1-based), or `None`.
+    pub colorcolumn: Option<usize>,
+    /// Wrap long lines onto multiple screen rows.
+    pub soft_wrap: bool,
     /// How long to wait after a lone Esc byte, in milliseconds.
     pub esc_timeout_ms: u64,
-    /// How long to wait before the which-key popup shows (Phase 2).
+    /// How long to wait before the which-key popup shows.
     pub which_key_delay_ms: u64,
     /// The theme: from the terminal background, dark, light or your own.
     pub theme: ThemeChoice,
+    /// Which segments the status line shows.
+    pub statusline: StatusLayout,
+    /// Which columns the gutter shows, left to right.
+    pub gutters: Vec<GutterKind>,
 }
 
 /// Which theme lvi uses.
@@ -52,9 +152,20 @@ impl Default for Options {
             number: true,
             relative_number: false,
             cursorline: true,
+            match_brackets: true,
+            indent_guides: false,
+            show_whitespace: false,
+            colorcolumn: None,
+            soft_wrap: false,
             esc_timeout_ms: 25,
             which_key_delay_ms: 300,
             theme: ThemeChoice::Auto,
+            statusline: StatusLayout::default(),
+            gutters: vec![
+                GutterKind::Diagnostics,
+                GutterKind::LineNumbers,
+                GutterKind::Diff,
+            ],
         }
     }
 }

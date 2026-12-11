@@ -143,6 +143,14 @@ pub fn from_palette(p: &Palette) -> Theme {
         diagnostic_warning: Style::new().fg(rgb(p.yellow)),
         diagnostic_info: Style::new().fg(rgb(p.blue)),
         secondary_cursor: Style::new().fg(rgb(p.bg)).bg(rgb(p.fg_dim)),
+        match_bracket: Style::new().bg(mix(p.bg, p.cyan, 0.28)).bold(),
+        indent_guide: Style::new().fg(shade(0.18)),
+        whitespace: Style::new().fg(shade(0.25)),
+        colorcolumn: Style::new().bg(shade(0.05)),
+        text_inactive: Style::new().fg(shade(0.55)),
+        diff_add: Style::new().fg(rgb(p.green)),
+        diff_change: Style::new().fg(rgb(p.blue)),
+        diff_delete: Style::new().fg(rgb(p.red)),
     }
 }
 

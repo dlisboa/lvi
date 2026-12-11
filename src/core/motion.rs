@@ -26,6 +26,8 @@ mod line;
 mod text_obj;
 mod word;
 
+pub use find::bracket_match;
+
 use ropey::Rope;
 
 use crate::core::cursor::Cursor;
@@ -75,6 +77,10 @@ pub enum Motion {
     Up,
     /// `j`
     Down,
+    /// `gk`: up one screen line.
+    ScreenUp,
+    /// `gj`: down one screen line.
+    ScreenDown,
     /// `w`, or `W` if `big`.
     WordStart {
         /// True for `W`.
@@ -147,7 +153,7 @@ pub enum Motion {
     },
 }
 
-/// The view that `H`, `M` and `L` need.
+/// The view that `H`, `M`, `L`, `gj` and `gk` need.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ViewInfo {
     /// The first line on the screen.
@@ -156,6 +162,10 @@ pub struct ViewInfo {
     pub height: usize,
     /// The scrolloff, already limited to half the height.
     pub scrolloff: usize,
+    /// The width of the text body (without the gutter), in cells.
+    pub body_width: usize,
+    /// True when soft wrap is enabled.
+    pub soft_wrap: bool,
 }
 
 impl Motion {
@@ -166,6 +176,8 @@ impl Motion {
             Motion::Right => "Right",
             Motion::Up => "Up a line",
             Motion::Down => "Down a line",
+            Motion::ScreenUp => "Up a screen line (gk)",
+            Motion::ScreenDown => "Down a screen line (gj)",
             Motion::WordStart { big: false } => "Next word start",
             Motion::WordStart { big: true } => "Next WORD start",
             Motion::WordEnd { big: false } => "Next word end",
@@ -265,6 +277,34 @@ pub fn apply_motion(
         Motion::Right => line::right(text, pos, n).map(exclusive),
         Motion::Up => line::vertical(text, cursor, n, false, tab),
         Motion::Down => line::vertical(text, cursor, n, true, tab),
+        Motion::ScreenUp => line::vertical_screen(
+            text,
+            cursor,
+            n,
+            false,
+            tab,
+            ctx.view.unwrap_or(ViewInfo {
+                top: 0,
+                height: 0,
+                scrolloff: 0,
+                body_width: 0,
+                soft_wrap: false,
+            }),
+        ),
+        Motion::ScreenDown => line::vertical_screen(
+            text,
+            cursor,
+            n,
+            true,
+            tab,
+            ctx.view.unwrap_or(ViewInfo {
+                top: 0,
+                height: 0,
+                scrolloff: 0,
+                body_width: 0,
+                soft_wrap: false,
+            }),
+        ),
         Motion::WordStart { big } => repeat(n, pos, |p| word::start(text, p, big)).map(exclusive),
         Motion::WordEnd { big } => repeat(n, pos, |p| word::end(text, p, big)).map(inclusive),
         Motion::WordBack { big } => repeat(n, pos, |p| word::back(text, p, big)).map(exclusive),

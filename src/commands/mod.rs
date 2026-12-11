@@ -358,7 +358,10 @@ impl MotionInputs {
     pub fn of(editor: &mut Editor) -> Self {
         editor.scroll_focused();
         let (view, doc) = editor.current();
-        let height = usize::from(view.text_area().h);
+        let text_area = view.text_area();
+        let height = usize::from(text_area.h);
+        let gutter = crate::editor::view::View::gutter_width_for(doc, &editor.config.options);
+        let body_width = usize::from(text_area.w.saturating_sub(gutter));
         let scrolloff = editor
             .config
             .options
@@ -376,6 +379,8 @@ impl MotionInputs {
                 top: view.top_line,
                 height,
                 scrolloff,
+                body_width,
+                soft_wrap: editor.config.options.soft_wrap,
             },
         }
     }
