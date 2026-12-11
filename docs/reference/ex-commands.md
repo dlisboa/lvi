@@ -12,4 +12,16 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:quit` | `:q` |  | yes | Quit; refuse if the buffer has unsaved changes, unless ! |
 | `:qall` | `:qa` | `:quit-all` | yes | Quit; refuse if any buffer has unsaved changes, unless ! |
 | `:edit` | `:e` | `:open` | yes | Open a file; without a file, reload the current file |
+| `:delete` | `:d` | `:delete-lines` |  | Delete lines [into register x]: :[range]d [x] |
+| `:yank` | `:y` | `:yank-lines` |  | Yank lines [into register x]: :[range]y [x] |
+| `:move` | `:m` | `:move-lines` |  | Move lines below line N: :[range]m N (0 = to the top) |
+| `:copy` | `:co` | `:t`, `:copy-lines` |  | Copy lines below line N: :[range]t N |
+| `:join` | `:j` | `:join-lines` |  | Join lines: :[range]j |
+| `:substitute` | `:s` |  |  | Replace matches: :[range]s/pattern/replacement/[gIicn] |
+| `:&` | `:&` | `:repeat-substitute` |  | Repeat the last :s (:&& keeps its flags) |
+| `:global` | `:g` |  | yes | Run a command on lines that match: :[range]g/pattern/command |
+| `:vglobal` | `:v` |  |  | Run a command on lines that do not match: :[range]v/pattern/command |
+| `:normal` | `:norm` |  | yes | Run normal-mode keys on each line: :[range]norm keys |
+| `:>` | `:>` | `:indent` |  | Indent lines (one level per >): :[range]> |
+| `:<` | `:<` | `:dedent` |  | Remove one indent level per <: :[range]< |
 | `:nohlsearch` | `:noh` | `:clear-search-highlight` |  | Hide the search highlight until the next search |

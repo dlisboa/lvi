@@ -129,6 +129,8 @@ pub static ALL: &[&Command] = &[
     &normal::dot_repeat,
     &normal::record_macro,
     &normal::play_macro,
+    &normal::repeat_substitute,
+    &visual::visual_cmdline,
     &insert::insert_before,
     &insert::insert_after,
     &insert::insert_line_start,

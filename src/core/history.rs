@@ -42,13 +42,16 @@ pub struct History {
     undo: Vec<Step>,
     redo: Vec<Step>,
     open: Option<Step>,
+    depth: usize,
     last_id: usize,
 }
 
 impl History {
-    /// Start a step. If a step is already open, do nothing: nested
-    /// commands join the outer step.
+    /// Start a step. If a step is already open, the new one is nested: it
+    /// joins the outer step, and only the matching outermost `end_step`
+    /// closes it.
     pub fn begin_step(&mut self, cursors: &Cursors) {
+        self.depth += 1;
         if self.open.is_none() {
             self.open = Some(Step {
                 id: 0,
@@ -77,8 +80,13 @@ impl History {
         step.changes.push((forward, inverse));
     }
 
-    /// Close the open step. A step without changes is dropped.
+    /// Close one level of the open step. The outermost level closes the
+    /// step. A step without changes is dropped.
     pub fn end_step(&mut self, cursors: &Cursors) {
+        self.depth = self.depth.saturating_sub(1);
+        if self.depth > 0 {
+            return;
+        }
         let Some(mut step) = self.open.take() else {
             return;
         };
@@ -129,6 +137,7 @@ impl History {
     fn close_open_step(&mut self) {
         if let Some(step) = &self.open {
             let cursors = step.cursors_before.clone();
+            self.depth = 1;
             self.end_step(&cursors);
         }
     }
@@ -206,6 +215,22 @@ mod tests {
             first,
             "a new branch must not reuse a revision"
         );
+    }
+
+    #[test]
+    fn nested_steps_close_at_the_outermost_end() {
+        let mut text = Rope::from_str("");
+        let mut history = History::default();
+        history.begin_step(&Cursors::single(0));
+        history.begin_step(&Cursors::single(0));
+        edit(&mut history, &mut text, ChangeSet::insert(0, 0, "a"));
+        history.end_step(&Cursors::single(1));
+        assert!(history.is_open());
+        edit(&mut history, &mut text, ChangeSet::insert(1, 1, "b"));
+        history.end_step(&Cursors::single(2));
+        assert!(!history.is_open());
+        history.undo(&mut text);
+        assert_eq!(text, "");
     }
 
     #[test]

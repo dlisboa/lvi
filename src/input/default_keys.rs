@@ -137,6 +137,7 @@ fn bind_edits(map: &mut Keymap) {
         ("*", &search::search_word_forward),
         ("#", &search::search_word_backward),
         ("R", &replace::enter_replace),
+        ("&", &normal::repeat_substitute),
     ];
     for (keys, command) in more {
         map.bind(keys, Action::Command(command));
@@ -269,7 +270,7 @@ fn bind_visual_mode(map: &mut Keymap) {
         "r",
         Action::AwaitChar(CharTarget::Command(&visual::visual_replace)),
     );
-    map.bind(":", Action::Command(&cmdline::open_ex));
+    map.bind(":", Action::Command(&visual::visual_cmdline));
 }
 
 /// The text objects, under `i` (inner) and `a` (around).

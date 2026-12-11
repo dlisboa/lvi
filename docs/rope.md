@@ -221,7 +221,8 @@ Rules:
 
 - An insert session (from `i` to `Esc`) is one step. It records one changeset for each typed key.
   Thus `u` reverts the whole insert, as in vi.
-- `begin_step` inside an open step does nothing. A command that calls other commands makes one step.
+- Steps nest. `begin_step` inside an open step adds a level; only the outermost `end_step` closes
+  the step. A command that calls other commands (`:g` with `J`) makes one step.
 - A step without changes is dropped. A failed command does not add an empty undo entry.
 - `record` outside a step is a bug and panics. `Document::apply` (Task 1.7) opens a step when no
   step is open.

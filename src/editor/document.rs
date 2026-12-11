@@ -47,6 +47,9 @@ pub struct Document {
     /// `'` (before the last jump) and `.` (the last change). Every edit
     /// maps them, so they follow their text.
     pub marks: BTreeMap<char, usize>,
+    /// Positions that commands follow through edits, for example the lines
+    /// that `:g` marks. Every edit maps them, as it maps the marks.
+    pub tracked: Vec<usize>,
     saved_revision: usize,
 }
 
@@ -70,6 +73,7 @@ impl Document {
             line_ending,
             mtime: None,
             marks: BTreeMap::new(),
+            tracked: Vec::new(),
             saved_revision: 0,
         }
     }
@@ -84,7 +88,7 @@ impl Document {
         let inverse = cs.invert(&self.text);
         cs.apply(&mut self.text);
         cursors.map(&cs);
-        for pos in self.marks.values_mut() {
+        for pos in self.marks.values_mut().chain(self.tracked.iter_mut()) {
             *pos = cs.map_pos(*pos, Assoc::Before);
         }
         if let Some(first) = cs.first_change() {

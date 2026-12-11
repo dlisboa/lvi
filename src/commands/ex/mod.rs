@@ -1,5 +1,14 @@
 //! Ex commands: the `:` command line.
 //!
+//! A line has three parts: a range, a command name (with an optional `!`)
+//! and arguments.
+//!
+//! ```text
+//! :'<,'>s/a/b/g     range "'<,'>", name "s", args "/a/b/g"
+//! :w! out.txt       no range, name "w", bang, args "out.txt"
+//! :42               a range alone: go to the last line of the range
+//! ```
+//!
 //! Each command has a vi name, a minimum abbreviation and readable aliases
 //! (ADR 0005). `find` matches a typed name:
 //!
@@ -8,16 +17,21 @@
 //!    prefix of `name`.
 //!
 //! So `:w`, `:wri`, `:write` all match `write`, and `:write-quit` matches
-//! `wq`. `execute` parses a line, finds the command and runs it. Errors are
-//! messages for the user.
+//! `wq`. Errors are messages for the user.
 
 pub mod files;
+pub mod lines;
 pub mod parser;
+pub mod range;
+pub mod substitute;
+
+use std::sync::LazyLock;
 
 use crate::commands::first_non_blank_at;
 use crate::core::cursor::Cursor;
 use crate::editor::Editor;
-use parser::{ParsedEx, parse};
+use parser::parse_command;
+use range::{LineRange, RangeCtx};
 
 /// The arguments of one ex command.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,6 +40,21 @@ pub struct ExArgs {
     pub bang: bool,
     /// The text after the name.
     pub args: String,
+    /// The range, if the user typed one.
+    pub range: Option<LineRange>,
+}
+
+impl ExArgs {
+    /// The range, or the cursor line if there is none.
+    pub fn lines(&self, editor: &Editor) -> LineRange {
+        self.range.unwrap_or_else(|| {
+            let line = cursor_line(editor);
+            LineRange {
+                start: line,
+                end: line,
+            }
+        })
+    }
 }
 
 /// The signature of an ex command. An error is a message for the user.
@@ -50,15 +79,10 @@ pub struct ExCommand {
     pub run: ExFn,
 }
 
-/// All ex commands. `docs/reference/ex-commands.md` is generated from it.
-pub static EX_COMMANDS: &[ExCommand] = &[
-    files::COMMANDS[0],
-    files::COMMANDS[1],
-    files::COMMANDS[2],
-    files::COMMANDS[3],
-    files::COMMANDS[4],
-    files::COMMANDS[5],
-    ExCommand {
+/// All ex commands, in match order. `docs/reference/ex-commands.md` is
+/// generated from it.
+pub static EX_COMMANDS: LazyLock<Vec<ExCommand>> = LazyLock::new(|| {
+    let misc = [ExCommand {
         name: "nohlsearch",
         abbrev: "noh",
         aliases: &["clear-search-highlight"],
@@ -66,17 +90,14 @@ pub static EX_COMMANDS: &[ExCommand] = &[
         bang: false,
         takes_args: false,
         run: nohlsearch,
-    },
-];
-
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "every ex command has the ExFn signature"
-)]
-fn nohlsearch(editor: &mut Editor, _args: &ExArgs) -> Result<(), String> {
-    editor.hlsearch = false;
-    Ok(())
-}
+    }];
+    [
+        files::COMMANDS.as_slice(),
+        lines::COMMANDS.as_slice(),
+        misc.as_slice(),
+    ]
+    .concat()
+});
 
 /// The command that `name` selects, if any.
 pub fn find(name: &str) -> Option<&'static ExCommand> {
@@ -90,17 +111,20 @@ pub fn find(name: &str) -> Option<&'static ExCommand> {
 
 /// Run one ex command line. Errors go to the message line.
 pub fn execute(editor: &mut Editor, line: &str) {
-    if let Err(message) = run(editor, &parse(line)) {
+    if let Err(message) = run(editor, line) {
         editor.set_error(message);
     }
 }
 
-fn run(editor: &mut Editor, parsed: &ParsedEx) -> Result<(), String> {
-    if parsed.name.is_empty() && !parsed.range_text.is_empty() {
-        goto_line(editor, &parsed.range_text);
-        return Ok(());
-    }
+fn run(editor: &mut Editor, line: &str) -> Result<(), String> {
+    let line = line.trim_start().trim_start_matches(':');
+    let (range_text, rest) = range::split(line);
+    let range = evaluate_range(editor, range_text)?;
+    let parsed = parse_command(rest);
     if parsed.name.is_empty() {
+        if let Some(range) = range {
+            goto_line(editor, range.end);
+        }
         return Ok(());
     }
     let command = find(&parsed.name)
@@ -115,17 +139,43 @@ fn run(editor: &mut Editor, parsed: &ParsedEx) -> Result<(), String> {
         editor,
         &ExArgs {
             bang: parsed.bang,
-            args: parsed.args.clone(),
+            args: parsed.args,
+            range,
         },
     )
 }
 
-/// `:N`: go to line N (counted from 1), on its first non-blank char.
-fn goto_line(editor: &mut Editor, number: &str) {
-    let line = number.parse::<usize>().unwrap_or(1).saturating_sub(1);
+fn evaluate_range(editor: &Editor, text: &str) -> Result<Option<LineRange>, String> {
+    let (_, doc) = editor.current();
+    let ctx = RangeCtx {
+        text: &doc.text,
+        line: cursor_line(editor),
+        marks: &doc.marks,
+        last_search: editor.search.as_ref().map(|s| &s.pattern),
+    };
+    range::evaluate(text, &ctx)
+}
+
+fn cursor_line(editor: &Editor) -> usize {
+    let (view, doc) = editor.current();
+    doc.text
+        .char_to_line(view.cursors.primary().pos.min(doc.text.len_chars()))
+        .min(crate::core::position::last_line(&doc.text))
+}
+
+/// `:N`: go to line `line` (counted from 0), on its first non-blank char.
+fn goto_line(editor: &mut Editor, line: usize) {
     editor.push_jump();
     let (view, doc) = editor.current_mut();
-    let line = line.min(crate::core::position::last_line(&doc.text));
     let pos = first_non_blank_at(&doc.text, doc.text.line_to_char(line));
     *view.cursors.primary_mut() = Cursor::at(pos);
+}
+
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "every ex command has the ExFn signature"
+)]
+fn nohlsearch(editor: &mut Editor, _args: &ExArgs) -> Result<(), String> {
+    editor.hlsearch = false;
+    Ok(())
 }

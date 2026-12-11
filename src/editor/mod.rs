@@ -56,6 +56,47 @@ pub struct LastVisual {
     pub head: usize,
 }
 
+/// The last `:s`, for `:s`, `:&`, `:&&` and `&`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubstituteState {
+    /// The pattern as typed.
+    pub source: String,
+    /// The replacement template.
+    pub replacement: String,
+    /// The flags.
+    pub flags: crate::commands::ex::substitute::SubFlags,
+}
+
+/// A `:s///c` in progress: the planned edits and the answers so far.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConfirmState {
+    /// One edit per match, in text order.
+    pub edits: Vec<crate::core::changeset::Edit>,
+    /// The match that the question is about.
+    pub index: usize,
+    /// The answer for each match: true to replace it.
+    pub accepted: Vec<bool>,
+}
+
+/// Work that an ex command asks the app to do, because it needs to send
+/// keys or run more ex commands (`:normal`, `:g`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExRequest {
+    /// Run `keys` as normal-mode keys, on each line of `lines` (or at the
+    /// cursor).
+    Normal {
+        /// The lines, or `None` for the cursor position.
+        lines: Option<(usize, usize)>,
+        /// The keys, in key notation.
+        keys: String,
+    },
+    /// Run `command` on each line in `Document::tracked`, as one undo step.
+    Global {
+        /// The ex command.
+        command: String,
+    },
+}
+
 /// All editor state.
 #[derive(Debug)]
 pub struct Editor {
@@ -95,6 +136,14 @@ pub struct Editor {
     pub replace_stack: Vec<Option<char>>,
     /// The last visual selection, for `gv`.
     pub last_visual: Option<LastVisual>,
+    /// The last `:s`, for repeats.
+    pub last_substitute: Option<SubstituteState>,
+    /// The last replacement text, for `~` in a replacement.
+    pub last_replacement: Option<String>,
+    /// A `:s///c` that waits for answers.
+    pub confirm: Option<ConfirmState>,
+    /// Work for the app after an ex command.
+    pub ex_requests: Vec<ExRequest>,
     /// The registers for yank, delete and paste.
     pub registers: Registers,
     /// The register of the command that runs now (`"a` before it).
@@ -130,6 +179,10 @@ impl Editor {
             last_insert_pos: None,
             replace_stack: Vec::new(),
             last_visual: None,
+            last_substitute: None,
+            last_replacement: None,
+            confirm: None,
+            ex_requests: Vec::new(),
             registers: Registers::default(),
             register: None,
             recording: None,

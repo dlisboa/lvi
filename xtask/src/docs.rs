@@ -50,7 +50,7 @@ fn ex_commands() -> String {
     let mut out = format!("{HEADER}# Ex commands\n\n");
     out.push_str("A command matches its full name, any prefix of the name that starts with the abbreviation, or an alias (ADR 0005).\n\n");
     out.push_str("| Name | Shortest form | Aliases | `!` | Description |\n|---|---|---|---|---|\n");
-    for c in EX_COMMANDS {
+    for c in EX_COMMANDS.iter() {
         let aliases: Vec<String> = c.aliases.iter().map(|a| format!("`:{a}`")).collect();
         let bang = if c.bang { "yes" } else { "" };
         out.push_str(&format!(

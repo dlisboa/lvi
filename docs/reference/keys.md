@@ -12,6 +12,7 @@
 | `#` | Search backward for the word under the cursor (#) |
 | `$` | End of line |
 | `%` | Matching bracket (or N% of file) |
+| `&` | Repeat the last :s on the cursor line, without its flags (&) |
 | `'` | Line of mark (') |
 | `(` | Previous sentence |
 | `)` | Next sentence |

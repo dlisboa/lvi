@@ -14,6 +14,7 @@ this codebase. They do not explain Rust, terminals or vi in general.
    - [walkthroughs/edit-key.md](walkthroughs/edit-key.md): `x` and `cw…<Esc>`.
    - [walkthroughs/save-to-disk.md](walkthroughs/save-to-disk.md): `:w<CR>`.
 6. [vi-grammar.md](vi-grammar.md): motions, motion kinds, operators and the pending-key machine.
+   [ex.md](ex.md): ex command lines: ranges, `:s`, `:g`, `:normal`.
 7. [rendering.md](rendering.md): the `Surface`, the frame diff and synchronized output.
 8. [terminal.md](terminal.md): raw mode, input decoding and every escape sequence lvi writes or reads.
 9. [testing.md](testing.md): the three test layers and the screenshots.

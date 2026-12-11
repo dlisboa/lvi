@@ -11,6 +11,7 @@
 //! the same code as the terminal. `docs/keypress-lifecycle.md` follows one
 //! key through all of it.
 
+mod ex_requests;
 mod repeat;
 
 use std::io::{self, Write};
@@ -108,6 +109,9 @@ impl<B: Backend> App<B> {
     fn handle_key(&mut self, key: KeyEvent) {
         if self.record_key(key) {
             return;
+        }
+        if self.editor.confirm.is_some() {
+            return self.confirm_key(key);
         }
         match self.editor.mode {
             Mode::Normal | Mode::Visual(_) => self.normal_key(key),
@@ -248,7 +252,7 @@ impl<B: Backend> App<B> {
                     }
                     _ => {
                         self.editor.registers.last_cmdline.clone_from(&text);
-                        commands::ex::execute(&mut self.editor, &text);
+                        self.run_ex(&text);
                     }
                 }
             }

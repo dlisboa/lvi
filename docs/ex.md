@@ -1,0 +1,124 @@
+# Ex commands
+
+Code: `src/commands/ex/`. The generated list of all commands is
+[reference/ex-commands.md](reference/ex-commands.md).
+
+## The parts of a line
+
+```
+:'<,'>s/foo/bar/g
+ └─┬─┘└┬┘└──┬───┘
+ range name  args          (and an optional ! after the name)
+```
+
+`ex::execute` does this:
+
+1. `range::split` finds where the range text ends. It must skip patterns (`/a,b/`), because a pattern
+   can hold any char.
+2. `range::evaluate` turns the range text into a `LineRange` (lines counted from 0, both ends
+   included).
+3. `parser::parse_command` reads the name (letters and `-`, or one of `&` `>` `<`), the `!` and the
+   arguments.
+4. `find` selects the command with the rule from ADR [0005](adr/0005-ex-names-plus-readable-aliases.md).
+5. The command runs with `ExArgs { bang, args, range }`. `ExArgs::lines` gives the range, or the
+   cursor line if there is none.
+
+A range alone (`:42`, `:$`, `:'a`) goes to the last line of the range and adds a jump.
+
+## Ranges
+
+| Address | Line |
+|---|---|
+| `N` | line N |
+| `.` | the cursor line |
+| `$` | the last line |
+| `'x` | the line of mark x (`'<` and `'>` are the last visual selection) |
+| `/pat/` | the next line that matches, after the cursor line (wraps) |
+| `?pat?` | the previous line that matches |
+| `+N` `-N` | an offset; without a base, from the cursor line |
+
+`%` is all lines. `a,b` is from `a` to `b`. `a;b` first sets the cursor line to `a`, so `:2;+1` is
+lines 2 and 3. A backward range is swapped. A line past the end is the last line.
+
+`:` in a visual mode opens the command line with `'<,'>`: leaving visual mode sets the marks `<`
+and `>`.
+
+## `:s`
+
+`:[range]s/pattern/replacement/[flags]`. The delimiter is the first char after `s`. Details are in
+`src/commands/ex/substitute.rs`.
+
+| Flag | Meaning |
+|---|---|
+| `g` | all matches in each line |
+| `i` / `I` | ignore / match case (instead of smartcase) |
+| `c` | ask for each match: `y` replace, `n` skip, `a` all the rest, `l` this one and stop, `q` or `<Esc>` stop |
+| `n` | count the matches only |
+
+| In the replacement | Means |
+|---|---|
+| `&`, `\0` | the whole match |
+| `\1` … `\9` | a group |
+| `~` | the previous replacement |
+| `\r`, `\n` | a line break |
+| `\u` `\l` | upper or lower case for the next char |
+| `\U` `\L` … `\E` | upper or lower case up to `\E` (or the end) |
+
+How it runs:
+
+1. `plan` finds the matches line by line and expands the replacement for each. The result is a list
+   of `Edit`s with absolute char positions.
+2. Without `c`, `apply` applies all edits as one `ChangeSet::from_edits`. One `u` undoes the whole
+   substitute.
+3. With `c`, the edits go to `Editor::confirm`. `App::confirm_key` asks for each one, then applies the
+   accepted edits as one changeset.
+
+An empty pattern uses the last search. `:s` sets the last search, so `n` finds the pattern. `:s`
+without arguments repeats the last substitute without its flags; `:&&` keeps the flags; `&` in normal
+mode is `:s` on the cursor line.
+
+## Line commands
+
+| Command | Aliases | Action |
+|---|---|---|
+| `:[range]d [x]` | `:delete-lines` | delete lines, into register `x` |
+| `:[range]y [x]` | `:yank-lines` | yank lines |
+| `:[range]m N` | `:move-lines` | move lines below line N; `0` is the top |
+| `:[range]t N`, `:co N` | `:copy-lines` | copy lines below line N |
+| `:[range]j` | `:join-lines` | join lines |
+| `:[range]>`, `:[range]<` | `:indent`, `:dedent` | one indent level for each `>` or `<` |
+| `:[range]norm keys` | | run normal-mode keys on each line |
+| `:[range]g/pat/cmd` | | run `cmd` on each line that matches (default range: all lines) |
+| `:[range]v/pat/cmd`, `:g!` | | run `cmd` on each line that does not match |
+
+## Requests: `:normal` and `:g`
+
+An ex command gets only the `Editor`. `:normal` must send keys through the app (insert mode, dot
+repeat and macros live there), and `:g` must run other ex commands. So these two commands push an
+`ExRequest` to `Editor::ex_requests`, and `App::run_ex` runs the requests after the command
+(`src/app/ex_requests.rs`):
+
+```mermaid
+sequenceDiagram
+  participant A as App::run_ex
+  participant X as ex::execute
+  participant E as Editor
+  A->>X: ":g/a/d"
+  X->>E: tracked = start of each line that matches
+  X->>E: push ExRequest::Global { command: "d" }
+  A->>E: take the requests
+  loop each tracked position
+    A->>E: cursor to the line of the position
+    A->>A: run_ex("d")
+    Note over E: Document::apply maps all tracked positions
+  end
+  A->>E: clear tracked, end the undo step
+```
+
+`:g` keeps its lines as positions in `Document::tracked`. Every edit maps them, as it maps the marks,
+so when `:g/a/d` deletes a line, the positions of the lines below it move up with their text. The
+whole `:g` is one undo step: the history now has nested steps, so an inner command such as `J` that
+opens and closes its own step joins the `:g` step.
+
+`:normal` sends the keys, then ends an unfinished mode as `<Esc>` would: `:norm A;` leaves insert mode
+after the `;`.

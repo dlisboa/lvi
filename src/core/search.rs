@@ -46,6 +46,11 @@ impl Pattern {
     pub fn source(&self) -> &str {
         &self.source
     }
+
+    /// The compiled regex, for captures in `:s`.
+    pub fn regex(&self) -> &Regex {
+        &self.regex
+    }
 }
 
 /// Remove `\c` and `\C`. Return the rest and the forced case: `Some(true)`

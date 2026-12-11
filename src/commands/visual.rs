@@ -195,15 +195,20 @@ fn toggle(editor: &mut Editor, kind: VisualKind) {
     }
 }
 
-/// End visual mode: store the selection for `gv` and clear the anchors.
+/// End visual mode: store the selection for `gv`, set the marks `<` and
+/// `>` to its start and end, and clear the anchors.
 pub fn exit(editor: &mut Editor) {
     if let Mode::Visual(kind) = editor.mode {
         let cursor = *editor.current().0.cursors.primary();
+        let anchor = cursor.anchor.unwrap_or(cursor.pos);
         editor.last_visual = Some(LastVisual {
             kind,
-            anchor: cursor.anchor.unwrap_or(cursor.pos),
+            anchor,
             head: cursor.pos,
         });
+        let marks = &mut editor.current_mut().1.marks;
+        marks.insert('<', anchor.min(cursor.pos));
+        marks.insert('>', anchor.max(cursor.pos));
     }
     for cursor in editor.current_mut().0.cursors.iter_mut() {
         cursor.anchor = None;
@@ -305,6 +310,8 @@ fn block_operator(editor: &mut Editor, op: Operator, spans: &[Span]) {
     }
     if op == Operator::Change {
         insert_at_columns(editor, &spans.iter().map(|s| s.start).collect::<Vec<_>>());
+        let (view, doc) = editor.current_mut();
+        doc.history.end_step(&view.cursors);
     } else {
         set_cursor(editor, top);
     }
@@ -429,3 +436,14 @@ command!(
 command!(visual_reindent, "Reindent the selected lines", |cx| {
     lines_operator(cx.editor, Operator::Reindent);
 });
+
+command!(
+    visual_cmdline,
+    "Open the command line with the selected lines as the range ('<,'>)",
+    |cx| {
+        exit(cx.editor);
+        super::cmdline::open(cx.editor, ':');
+        cx.editor.cmdline.text = "'<,'>".to_string();
+        cx.editor.cmdline.cursor = 5;
+    }
+);

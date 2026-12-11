@@ -146,7 +146,7 @@ impl<B: Backend> App<B> {
         if register == ':' {
             let line = self.editor.registers.last_cmdline.clone();
             for _ in 0..count {
-                commands::ex::execute(&mut self.editor, &line);
+                self.run_ex(&line);
             }
             return;
         }

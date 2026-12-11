@@ -30,3 +30,11 @@ command!(
         // The app runs this command itself: it feeds keys to the event loop.
     }
 );
+
+command!(
+    repeat_substitute,
+    "Repeat the last :s on the cursor line, without its flags (&)",
+    |cx| {
+        crate::commands::ex::execute(cx.editor, "s");
+    }
+);
