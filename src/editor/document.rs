@@ -1,0 +1,127 @@
+//! A document: the text of one file (or of a new buffer) and its history.
+//!
+//! `Document::apply` is the only function that changes the text. It
+//! applies a changeset, records it in the history and maps the cursors.
+
+use std::path::PathBuf;
+
+use ropey::Rope;
+
+use crate::core::changeset::ChangeSet;
+use crate::core::cursor::Cursors;
+use crate::core::history::History;
+use crate::core::line_ending::{self, LineEnding};
+
+/// A unique id for a document.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct DocId(pub u32);
+
+/// The text of one buffer, with its file and its undo history.
+#[derive(Debug)]
+pub struct Document {
+    /// The id.
+    pub id: DocId,
+    /// The text, always with LF line endings.
+    pub text: Rope,
+    /// The file, or `None` for a new buffer.
+    pub path: Option<PathBuf>,
+    /// The undo history.
+    pub history: History,
+    /// The line ending of the file on disk.
+    pub line_ending: LineEnding,
+    /// True if the file ended with a line break when it was read.
+    pub had_final_newline: bool,
+    saved_revision: usize,
+}
+
+impl Document {
+    /// An empty document with no file.
+    pub fn scratch(id: DocId) -> Self {
+        Self::from_str(id, "")
+    }
+
+    /// A document with `text` and no file. CRLF line endings are converted
+    /// to LF, and the document remembers them for a save.
+    pub fn from_str(id: DocId, text: &str) -> Self {
+        let line_ending = line_ending::detect(text);
+        let text = line_ending::normalize_to_lf(text.to_string());
+        Self {
+            id,
+            had_final_newline: text.is_empty() || text.ends_with('\n'),
+            text: Rope::from_str(&text),
+            path: None,
+            history: History::default(),
+            line_ending,
+            saved_revision: 0,
+        }
+    }
+
+    /// Apply `cs` to the text, record it in the history and map `cursors`
+    /// through it. If no history step is open, the change is its own step.
+    pub fn apply(&mut self, cs: ChangeSet, cursors: &mut Cursors) {
+        let own_step = !self.history.is_open();
+        if own_step {
+            self.history.begin_step(cursors);
+        }
+        let inverse = cs.invert(&self.text);
+        cs.apply(&mut self.text);
+        cursors.map(&cs);
+        self.history.record(cs, inverse);
+        if own_step {
+            self.history.end_step(cursors);
+        }
+    }
+
+    /// True if the text differs from the last save (or from the load).
+    pub fn is_modified(&self) -> bool {
+        self.history.revision() != self.saved_revision
+    }
+
+    /// Mark the current text as saved.
+    pub fn mark_saved(&mut self) {
+        self.saved_revision = self.history.revision();
+    }
+
+    /// The file name for the status line, or `[No Name]`.
+    pub fn display_name(&self) -> String {
+        self.path.as_ref().and_then(|p| p.file_name()).map_or_else(
+            || "[No Name]".to_string(),
+            |n| n.to_string_lossy().into_owned(),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn apply_records_and_marks_modified() {
+        let mut doc = Document::from_str(DocId(1), "ab\n");
+        let mut cursors = Cursors::single(1);
+        assert!(!doc.is_modified());
+        doc.apply(ChangeSet::insert(3, 0, "x"), &mut cursors);
+        assert_eq!(doc.text, "xab\n");
+        assert_eq!(cursors.primary().pos, 2);
+        assert!(doc.is_modified());
+        doc.mark_saved();
+        assert!(!doc.is_modified());
+    }
+
+    #[test]
+    fn crlf_is_converted_and_remembered() {
+        let doc = Document::from_str(DocId(1), "a\r\nb\r\n");
+        assert_eq!(doc.text, "a\nb\n");
+        assert_eq!(doc.line_ending, LineEnding::Crlf);
+        assert!(doc.had_final_newline);
+        assert!(!Document::from_str(DocId(1), "a").had_final_newline);
+    }
+
+    #[test]
+    fn display_name() {
+        let mut doc = Document::scratch(DocId(1));
+        assert_eq!(doc.display_name(), "[No Name]");
+        doc.path = Some(PathBuf::from("/tmp/x/main.rs"));
+        assert_eq!(doc.display_name(), "main.rs");
+    }
+}

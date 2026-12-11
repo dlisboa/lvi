@@ -145,7 +145,7 @@ fn push_text(out: &mut String, x: u16, y: u16, text: &str, style: &Style, colors
     }
     let _ = writeln!(
         out,
-        "<text x=\"{tx}\" y=\"{ty}\" fill=\"{}\"{attrs}>{}</text>",
+        "<text x=\"{tx}\" y=\"{ty}\" fill=\"{}\" xml:space=\"preserve\"{attrs}>{}</text>",
         hex(fg),
         escape_xml(text)
     );

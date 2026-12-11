@@ -17,7 +17,7 @@ this codebase. They do not explain Rust, terminals or vi in general.
 7. [rendering.md](rendering.md): the `Surface`, the frame diff and synchronized output.
 8. [terminal.md](terminal.md): raw mode, input decoding and every escape sequence lvi writes or reads.
 9. [testing.md](testing.md): the three test layers and the screenshots. *(Task 1.12)*
-10. [configuration.md](configuration.md): how to edit `user_config.rs`. *(Task 1.7)*
+10. [configuration.md](configuration.md): how to edit `user_config.rs`.
 
 A page marked with a task number does not exist yet. That task writes it.
 

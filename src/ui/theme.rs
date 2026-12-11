@@ -1,0 +1,39 @@
+//! The theme: one `Style` for each part of the UI.
+//!
+//! Phase 1 has a fixed list of fields. Phase 3 replaces them with dotted
+//! scope names (`ui.statusline.insert`, `keyword`) for syntax colors.
+
+use super::style::Style;
+
+/// The styles of the UI parts. `config::themes` builds the values.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Theme {
+    /// Text and the editor background.
+    pub text: Style,
+    /// Line numbers.
+    pub gutter: Style,
+    /// The line number of the cursor line.
+    pub gutter_current: Style,
+    /// The background of the cursor line.
+    pub cursorline: Style,
+    /// The mode label in normal mode.
+    pub status_normal: Style,
+    /// The mode label in insert mode.
+    pub status_insert: Style,
+    /// The mode label in command-line mode.
+    pub status_command: Style,
+    /// The status line of the focused view.
+    pub status_text: Style,
+    /// The status line of other views (Phase 2).
+    pub status_inactive: Style,
+    /// An information message.
+    pub message_info: Style,
+    /// An error message.
+    pub message_error: Style,
+    /// A search match (Task 1.10).
+    pub search_match: Style,
+    /// A visual selection (Phase 2).
+    pub selection: Style,
+    /// The `~` on rows after the end of the file.
+    pub tilde: Style,
+}

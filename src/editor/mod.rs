@@ -1,0 +1,141 @@
+//! The editor state: documents, views, the mode and the message line.
+//!
+//! `Editor` holds all state that commands change. The UI reads it to draw
+//! a frame. See `docs/architecture.md`.
+
+pub mod document;
+pub mod message;
+pub mod mode;
+pub mod view;
+
+use std::collections::BTreeMap;
+
+use crate::config::Config;
+use crate::core::rect::Rect;
+use document::{DocId, Document};
+use message::{CmdLine, Level, Message};
+use mode::Mode;
+use view::{View, ViewId};
+
+/// All editor state.
+#[derive(Debug)]
+pub struct Editor {
+    /// The open documents.
+    pub docs: BTreeMap<DocId, Document>,
+    /// The views. Phase 1 has one.
+    pub views: BTreeMap<ViewId, View>,
+    /// The view that has the focus.
+    pub focus: ViewId,
+    /// The current mode.
+    pub mode: Mode,
+    /// The message on the last row, if any.
+    pub message: Option<Message>,
+    /// The command line, used in `Mode::Command`.
+    pub cmdline: CmdLine,
+    /// The configuration.
+    pub config: Config,
+    /// Set by `:q`. The event loop stops.
+    pub should_quit: bool,
+    last_id: u32,
+}
+
+impl Editor {
+    /// An editor with one empty document in one view.
+    pub fn new(config: Config) -> Self {
+        let mut editor = Self {
+            docs: BTreeMap::new(),
+            views: BTreeMap::new(),
+            focus: ViewId(0),
+            mode: Mode::Normal,
+            message: None,
+            cmdline: CmdLine::default(),
+            config,
+            should_quit: false,
+            last_id: 0,
+        };
+        let doc = DocId(editor.next_id());
+        editor.docs.insert(doc, Document::scratch(doc));
+        editor.focus = ViewId(editor.next_id());
+        editor
+            .views
+            .insert(editor.focus, View::new(editor.focus, doc));
+        editor
+    }
+
+    /// An editor with one document that holds `text`. For tests.
+    pub fn with_text(config: Config, text: &str) -> Self {
+        let mut editor = Self::new(config);
+        let id = editor.current().1.id;
+        editor.docs.insert(id, Document::from_str(id, text));
+        editor
+    }
+
+    fn next_id(&mut self) -> u32 {
+        self.last_id += 1;
+        self.last_id
+    }
+
+    /// The focused view and its document.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the focused view or its document is missing. Each command
+    /// keeps both, so this is a bug.
+    pub fn current(&self) -> (&View, &Document) {
+        let view = self
+            .views
+            .get(&self.focus)
+            .expect("the focused view exists");
+        (
+            view,
+            self.docs.get(&view.doc).expect("a view's document exists"),
+        )
+    }
+
+    /// The focused view and its document, mutable.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the focused view or its document is missing. Each command
+    /// keeps both, so this is a bug.
+    pub fn current_mut(&mut self) -> (&mut View, &mut Document) {
+        let view = self
+            .views
+            .get_mut(&self.focus)
+            .expect("the focused view exists");
+        let doc = self
+            .docs
+            .get_mut(&view.doc)
+            .expect("a view's document exists");
+        (view, doc)
+    }
+
+    /// Show an information message.
+    pub fn set_info(&mut self, text: impl Into<String>) {
+        self.message = Some(Message {
+            text: text.into(),
+            level: Level::Info,
+        });
+    }
+
+    /// Show an error message.
+    pub fn set_error(&mut self, text: impl Into<String>) {
+        self.message = Some(Message {
+            text: text.into(),
+            level: Level::Error,
+        });
+    }
+
+    /// Lay out the views for a screen of `w` × `h` cells and scroll the
+    /// focused view to its cursor. Run this before each frame.
+    ///
+    /// The last row is the command line. The view gets the rest.
+    pub fn prepare_frame(&mut self, w: u16, h: u16) {
+        let views_area = Rect::new(0, 0, w, h).split_bottom(1).0;
+        let opts = self.config.options.clone();
+        let (view, doc) = self.current_mut();
+        view.area = views_area;
+        let gutter = View::gutter_width(&doc.text, opts.number);
+        view.scroll_to_cursor(&doc.text, opts.scrolloff, opts.tab_width, gutter);
+    }
+}
