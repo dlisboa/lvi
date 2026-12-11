@@ -79,3 +79,34 @@ pub fn install_panic_hook() {
         previous(info);
     }));
 }
+
+/// Give the terminal back to the shell: restore the screen and the saved
+/// settings. `resume` undoes this.
+///
+/// # Errors
+///
+/// Never in this version; the signature leaves room for a failed write.
+pub fn suspend() -> io::Result<()> {
+    restore_terminal();
+    Ok(())
+}
+
+/// Take the terminal again after `suspend`: raw mode, the alternate screen
+/// and bracketed paste.
+///
+/// # Errors
+///
+/// Returns the error of a terminal call.
+pub fn resume() -> io::Result<()> {
+    if let Some(original) = ORIGINAL.get() {
+        sys::set_termios(STDIN, &sys::make_raw(original))?;
+    }
+    let mut out = io::stdout();
+    write!(
+        out,
+        "{}{}",
+        escape::ENTER_ALT_SCREEN,
+        escape::ENABLE_BRACKETED_PASTE
+    )?;
+    out.flush()
+}

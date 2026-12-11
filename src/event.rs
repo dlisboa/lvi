@@ -26,6 +26,15 @@ const TICK: Duration = Duration::from_millis(100);
 /// Set by the `SIGWINCH` handler. The input thread clears it.
 static RESIZED: AtomicBool = AtomicBool::new(false);
 
+/// While true, the input thread does not read stdin, so that a shell
+/// command started by `:!` gets the keys.
+static PAUSED: AtomicBool = AtomicBool::new(false);
+
+/// Stop (`true`) or restart (`false`) reading stdin in the input thread.
+pub fn pause_input(paused: bool) {
+    PAUSED.store(paused, Ordering::SeqCst);
+}
+
 /// One input event for the main loop.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
@@ -67,6 +76,10 @@ fn input_loop(tx: &Sender<Event>, esc_timeout: Duration) -> Result<(), ()> {
     let mut decoder = Decoder::default();
     let mut buf = [0u8; 4096];
     loop {
+        if PAUSED.load(Ordering::SeqCst) {
+            thread::sleep(Duration::from_millis(20));
+            continue;
+        }
         let wait = if decoder.has_pending() {
             esc_timeout
         } else {

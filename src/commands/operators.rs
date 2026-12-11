@@ -63,7 +63,10 @@ pub fn operate(editor: &mut Editor, op: Operator, motion: Motion, count: Option<
         editor.failed = true;
         return false;
     };
-    let range = if matches!(op, Operator::Indent | Operator::Dedent | Operator::Reindent) {
+    let range = if matches!(
+        op,
+        Operator::Indent | Operator::Dedent | Operator::Reindent | Operator::Filter
+    ) {
         OpRange {
             linewise: true,
             ..range
@@ -256,6 +259,7 @@ pub fn run_operator(editor: &mut Editor, op: Operator, range: OpRange) {
         Operator::Change => change_range(editor, range),
         Operator::Lower | Operator::Upper | Operator::ToggleCase => case_range(editor, op, range),
         Operator::Indent | Operator::Dedent | Operator::Reindent => indent_range(editor, op, range),
+        Operator::Filter => filter_prompt(editor, range),
     }
 }
 
@@ -308,6 +312,24 @@ fn indent_range(editor: &mut Editor, op: Operator, range: OpRange) {
     }
     let pos = super::first_non_blank_at(&doc.text, doc.text.line_to_char(first));
     *view.cursors.primary_mut() = Cursor::at(pos);
+}
+
+/// `!{motion}`: open the command line with the lines as the range, as vi
+/// does: `:.!` for one line, `:3,5!` for several.
+fn filter_prompt(editor: &mut Editor, range: OpRange) {
+    let text = &editor.current().1.text;
+    let first = text.char_to_line(range.start);
+    let last = text
+        .char_to_line(range.end.saturating_sub(1).max(range.start))
+        .min(last_line(text));
+    let prefix = if first == last {
+        ".!".to_string()
+    } else {
+        format!("{},{}!", first + 1, last + 1)
+    };
+    super::cmdline::open(editor, ':');
+    editor.cmdline.cursor = prefix.chars().count();
+    editor.cmdline.text = prefix;
 }
 
 /// The text of `range` as a yank. A linewise yank always ends with `\n`.

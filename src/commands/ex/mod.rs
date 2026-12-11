@@ -23,6 +23,7 @@ pub mod files;
 pub mod lines;
 pub mod parser;
 pub mod range;
+pub mod shell;
 pub mod substitute;
 
 use std::sync::LazyLock;
@@ -94,6 +95,7 @@ pub static EX_COMMANDS: LazyLock<Vec<ExCommand>> = LazyLock::new(|| {
     [
         files::COMMANDS.as_slice(),
         lines::COMMANDS.as_slice(),
+        shell::COMMANDS.as_slice(),
         misc.as_slice(),
     ]
     .concat()

@@ -32,6 +32,7 @@ impl<B: Backend> App<B> {
             match request {
                 ExRequest::Normal { lines, keys } => self.run_normal(lines, &keys),
                 ExRequest::Global { command } => self.run_global(&command),
+                ExRequest::Shell { command } => self.run_shell(command.as_deref()),
             }
         }
     }
@@ -69,6 +70,29 @@ impl<B: Backend> App<B> {
         let (view, doc) = self.editor.current_mut();
         doc.tracked.clear();
         doc.history.end_step(&view.cursors);
+    }
+
+    /// `:!cmd` or `:sh` in the real terminal: suspend the editor, run the
+    /// command with the terminal, wait for `<CR>`, then resume and redraw.
+    fn run_shell(&mut self, command: Option<&str>) {
+        crate::event::pause_input(true);
+        let _ = self.backend.suspend();
+        let program = crate::commands::ex::shell::shell_program();
+        let mut child = std::process::Command::new(&program);
+        if let Some(command) = command {
+            child.arg("-c").arg(command);
+        }
+        let status = child.status();
+        if command.is_some() {
+            wait_for_enter();
+        }
+        let _ = self.backend.resume();
+        crate::event::pause_input(false);
+        self.prev = crate::ui::surface::Surface::new(crate::core::rect::Rect::default());
+        if let Err(e) = status {
+            self.editor
+                .set_error(format!("E282: Cannot run the shell: {e}"));
+        }
     }
 
     fn cursor_to_line(&mut self, line: usize) {
@@ -146,5 +170,18 @@ impl<B: Backend> App<B> {
         let mut lines: Vec<usize> = edits.iter().map(|e| text.char_to_line(e.start)).collect();
         lines.dedup();
         substitute::apply(&mut self.editor, edits, lines.len());
+    }
+}
+
+/// Print the vi prompt and read stdin until `<CR>`, `<Esc>` or space.
+fn wait_for_enter() {
+    use std::io::Write;
+    print!("\r\nPress ENTER to continue");
+    let _ = std::io::stdout().flush();
+    let mut buf = [0u8; 1];
+    while crate::term::sys::read_fd(0, &mut buf).is_ok_and(|n| n == 1) {
+        if matches!(buf[0], b'\r' | b'\n' | 0x1b | b' ') {
+            break;
+        }
     }
 }

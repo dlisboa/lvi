@@ -31,6 +31,31 @@ pub trait Backend {
     ///
     /// Returns the error of the write.
     fn draw(&mut self, frame: &Surface, prev: &Surface, cursor: CursorState) -> io::Result<()>;
+
+    /// True if this backend is a real terminal that a shell command can
+    /// use (`:!cmd`).
+    fn interactive(&self) -> bool {
+        false
+    }
+
+    /// Give the terminal back to the shell: leave the alternate screen and
+    /// raw mode.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of a terminal call.
+    fn suspend(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+
+    /// Take the terminal again after `suspend`.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of a terminal call.
+    fn resume(&mut self) -> io::Result<()> {
+        Ok(())
+    }
 }
 
 /// The real terminal, or any writer in tests.
@@ -67,6 +92,18 @@ impl TerminalBackend<Vec<u8>> {
 impl<W: Write> Backend for TerminalBackend<W> {
     fn size(&self) -> (u16, u16) {
         self.size
+    }
+
+    fn interactive(&self) -> bool {
+        sys::is_tty(0) && sys::is_tty(1)
+    }
+
+    fn suspend(&mut self) -> io::Result<()> {
+        super::raw::suspend()
+    }
+
+    fn resume(&mut self) -> io::Result<()> {
+        super::raw::resume()
     }
 
     fn draw(&mut self, frame: &Surface, prev: &Surface, cursor: CursorState) -> io::Result<()> {

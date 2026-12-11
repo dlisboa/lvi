@@ -121,6 +121,9 @@ pub enum Operator {
     Dedent,
     /// `=`: set the indent of whole lines to the indent above them.
     Reindent,
+    /// `!`: open the command line with the lines as the range, for a
+    /// filter command.
+    Filter,
 }
 
 /// All commands, for the generated reference docs.

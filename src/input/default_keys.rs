@@ -99,6 +99,7 @@ fn bind_operators(map: &mut Keymap) {
     map.bind(">", Action::Operator(Operator::Indent));
     map.bind("<lt>", Action::Operator(Operator::Dedent));
     map.bind("=", Action::Operator(Operator::Reindent));
+    map.bind("!", Action::Operator(Operator::Filter));
 }
 
 /// The simple edit commands.

@@ -122,3 +122,30 @@ opens and closes its own step joins the `:g` step.
 
 `:normal` sends the keys, then ends an unfinished mode as `<Esc>` would: `:norm A;` leaves insert mode
 after the `;`.
+
+## Shell commands
+
+Code: `src/commands/ex/shell.rs`, `src/app/ex_requests.rs`.
+
+| Command | Action |
+|---|---|
+| `:!cmd` | run `cmd` |
+| `:{range}!cmd` | filter: send the lines to `cmd` on stdin, replace them with its stdout |
+| `!{motion}`, `!!` | open the command line with the lines as the range (`:.!`, `:3,5!`) |
+| `:r !cmd` | insert the output of `cmd` below the cursor line |
+| `:r file` | insert a file below the cursor line |
+| `:sh` | start an interactive shell |
+
+Commands run with `$SHELL -c` (`/bin/zsh` if `SHELL` is not set). In a command, `%` is the path of the
+current file, in single quotes, and `\%` is a literal `%`. A filter that exits with an error does
+not change the buffer; its stderr is the message (`E485`). A filter is one undo step.
+
+`:!cmd` and `:sh` need the terminal. The backend decides (`Backend::interactive`):
+
+- **Real terminal.** The command pushes `ExRequest::Shell`. `App::run_shell` pauses the input thread
+  (`event::pause_input`), so that the command gets the keys, then calls `Backend::suspend` (the
+  restore sequence and the saved termios settings), runs the command, prints
+  `Press ENTER to continue`, waits for `<CR>`, calls `Backend::resume` (raw mode, the alternate
+  screen, bracketed paste) and draws a full frame.
+- **No terminal** (tests, `--headless`). `:!cmd` captures stdout (or stderr if stdout is empty) into
+  the message line. `:sh` gives `E371`.

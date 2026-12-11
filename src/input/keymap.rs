@@ -82,6 +82,7 @@ impl Action {
             Action::Operator(Operator::Indent) => "Indent (operator)",
             Action::Operator(Operator::Dedent) => "Dedent (operator)",
             Action::Operator(Operator::Reindent) => "Reindent (operator)",
+            Action::Operator(Operator::Filter) => "Filter lines through a shell command (operator)",
             Action::AwaitChar(CharTarget::Mark { exact: false }) => "Line of mark (')",
             Action::AwaitChar(CharTarget::Mark { exact: true }) => "Position of mark (`)",
             Action::AwaitChar(CharTarget::Find {

@@ -67,7 +67,8 @@ pub struct App<B: Backend> {
 
 impl<B: Backend> App<B> {
     /// An app that draws `editor` on `backend`.
-    pub fn new(editor: Editor, backend: B) -> Self {
+    pub fn new(mut editor: Editor, backend: B) -> Self {
+        editor.shell_interactive = backend.interactive();
         Self {
             editor,
             backend,

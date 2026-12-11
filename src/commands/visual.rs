@@ -296,7 +296,11 @@ fn block_operator(editor: &mut Editor, op: Operator, spans: &[Span]) {
         doc.history.begin_step(&view.cursors);
     }
     match op {
-        Operator::Yank | Operator::Indent | Operator::Dedent | Operator::Reindent => {}
+        Operator::Yank
+        | Operator::Indent
+        | Operator::Dedent
+        | Operator::Reindent
+        | Operator::Filter => {}
         Operator::Delete | Operator::Change => edit_spans(editor, spans, |_| None),
         Operator::Lower | Operator::Upper | Operator::ToggleCase => {
             edit_spans(editor, spans, |old| {

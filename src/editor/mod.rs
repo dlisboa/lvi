@@ -95,10 +95,20 @@ pub enum ExRequest {
         /// The ex command.
         command: String,
     },
+    /// Run a shell command in the real terminal (`:!cmd`), or an
+    /// interactive shell (`:sh`, `None`).
+    Shell {
+        /// The command, or `None` for an interactive shell.
+        command: Option<String>,
+    },
 }
 
 /// All editor state.
 #[derive(Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags of the editor state"
+)]
 pub struct Editor {
     /// The open documents.
     pub docs: BTreeMap<DocId, Document>,
@@ -144,6 +154,9 @@ pub struct Editor {
     pub confirm: Option<ConfirmState>,
     /// Work for the app after an ex command.
     pub ex_requests: Vec<ExRequest>,
+    /// True if `:!` can use the real terminal. False in tests and
+    /// `--headless`: then `:!` captures the output.
+    pub shell_interactive: bool,
     /// The registers for yank, delete and paste.
     pub registers: Registers,
     /// The register of the command that runs now (`"a` before it).
@@ -183,6 +196,7 @@ impl Editor {
             last_replacement: None,
             confirm: None,
             ex_requests: Vec::new(),
+            shell_interactive: false,
             registers: Registers::default(),
             register: None,
             recording: None,

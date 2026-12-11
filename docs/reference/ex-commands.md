@@ -24,4 +24,7 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:normal` | `:norm` |  | yes | Run normal-mode keys on each line: :[range]norm keys |
 | `:>` | `:>` | `:indent` |  | Indent lines (one level per >): :[range]> |
 | `:<` | `:<` | `:dedent` |  | Remove one indent level per <: :[range]< |
+| `:!` | `:!` | `:shell-command` |  | Run a shell command; with a range, filter the lines through it |
+| `:read` | `:r` |  |  | Insert a file, or the output of !cmd, below the cursor line |
+| `:shell` | `:sh` |  |  | Start an interactive shell; exit it to return |
 | `:nohlsearch` | `:noh` | `:clear-search-highlight` |  | Hide the search highlight until the next search |

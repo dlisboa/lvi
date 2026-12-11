@@ -9,6 +9,7 @@
 | Keys | Action |
 |---|---|
 | `<Space>` | Right |
+| `!` | Filter lines through a shell command (operator) |
 | `#` | Search backward for the word under the cursor (#) |
 | `$` | End of line |
 | `%` | Matching bracket (or N% of file) |

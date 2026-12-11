@@ -175,3 +175,30 @@ fn headless_error_exit_status() {
         .expect("run headless");
     assert_eq!(out.status.code(), Some(1));
 }
+
+#[test]
+fn bang_command_suspends_and_resumes() {
+    let path = tmp_copy("bang");
+    let (mut pty, _) = start(&path, (40, 8));
+    pty.write_keys(":!echo lvi-shell-test<CR>").expect("keys");
+    let out = String::from_utf8_lossy(&pty.read_until_quiet(QUIET).expect("read")).into_owned();
+    assert!(
+        out.contains("\x1b[?1049l"),
+        "leaves the alternate screen for the command"
+    );
+    assert!(
+        out.contains("lvi-shell-test"),
+        "the command output is visible: {out:?}"
+    );
+    assert!(out.contains("Press ENTER"));
+    pty.write_keys("<CR>").expect("keys");
+    let mut screen = Screen::new(40, 8);
+    screen.feed(&pty.read_until_quiet(QUIET).expect("read"));
+    assert!(screen.alt_screen, "back on the alternate screen");
+    assert!(
+        rows(&screen)[0].contains("hello from lvi"),
+        "the editor redraws everything"
+    );
+    pty.write_keys(":q<CR>").expect("keys");
+    assert!(pty.wait(Duration::from_secs(2)).expect("wait").success());
+}

@@ -2,7 +2,7 @@
 //!
 //! `parse` returns the range text, the name, the `!` and the arguments.
 //! `range::split` finds where the range ends. A name is a run of letters
-//! and `-`, or one of the special names `&`, `>` and `<`. In `:>>`, the
+//! and `-`, or one of the special names `&`, `>`, `<` and `!`. In `:>>`, the
 //! second `>` is an argument: each one adds a level.
 
 /// The parts of one ex command line.
@@ -32,7 +32,7 @@ pub fn parse(line: &str) -> ParsedEx {
 pub fn parse_command(rest: &str) -> ParsedEx {
     let rest = rest.trim_start();
     let name_len = match rest.chars().next() {
-        Some('&' | '>' | '<') => 1,
+        Some('&' | '>' | '<' | '!') => 1,
         _ => rest
             .chars()
             .take_while(|c| c.is_ascii_alphabetic() || *c == '-')
@@ -40,8 +40,8 @@ pub fn parse_command(rest: &str) -> ParsedEx {
     };
     let (name, rest) = rest.split_at(name_len);
     let (bang, rest) = match rest.strip_prefix('!') {
-        Some(after) => (true, after),
-        None => (false, rest),
+        Some(after) if name != "!" => (true, after),
+        _ => (false, rest),
     };
     ParsedEx {
         range_text: String::new(),
