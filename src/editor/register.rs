@@ -27,6 +27,9 @@ pub struct Yank {
     pub text: String,
     /// True if the text is whole lines: `p` then pastes it below the line.
     pub linewise: bool,
+    /// One part per cursor, for a yank with several cursors. Empty for a
+    /// yank with one cursor. `text` is then the parts joined by `\n`.
+    pub parts: Vec<String>,
 }
 
 /// What put the text in a register. It decides which numbered register
@@ -83,6 +86,7 @@ impl Registers {
     pub fn get(&self, name: Option<char>) -> Option<Yank> {
         let charwise = |text: &str| {
             (!text.is_empty()).then(|| Yank {
+                parts: Vec::new(),
                 text: text.to_string(),
                 linewise: false,
             })
@@ -127,6 +131,7 @@ impl Registers {
                 }
                 text.push_str(&yank.text);
                 Yank {
+                    parts: Vec::new(),
                     text,
                     linewise: old.linewise || yank.linewise,
                 }
@@ -154,6 +159,7 @@ fn paste_from_clipboard() -> Option<Yank> {
     let out = Command::new("pbpaste").output().ok()?;
     let text = String::from_utf8(out.stdout).ok()?;
     (!text.is_empty()).then(|| Yank {
+        parts: Vec::new(),
         linewise: text.ends_with('\n'),
         text,
     })

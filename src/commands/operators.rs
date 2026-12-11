@@ -40,8 +40,9 @@ pub struct OpRange {
     pub linewise: bool,
 }
 
-/// Run `op` with `motion` from the primary cursor. Return false if the
-/// motion failed or covers nothing: then nothing changes.
+/// Run `op` with `motion` from each cursor. Return false if no cursor
+/// gets a range (the motion failed or covers nothing): then nothing
+/// changes.
 pub fn operate(editor: &mut Editor, op: Operator, motion: Motion, count: Option<usize>) -> bool {
     if let Motion::FindChar(search) = motion {
         editor.last_find = Some(search);
@@ -49,37 +50,57 @@ pub fn operate(editor: &mut Editor, op: Operator, motion: Motion, count: Option<
     let inputs = super::MotionInputs::of(editor);
     let ctx = inputs.ctx();
     let (view, doc) = editor.current();
-    let cursor = *view.cursors.primary();
-    let range = if op == Operator::Change && is_change_word(&doc.text, cursor.pos, motion) {
-        change_word_range(&doc.text, &cursor, motion, count, &ctx)
-    } else {
-        apply_motion(&doc.text, &cursor, motion, count, &ctx)
-            .and_then(|res| motion_range(&doc.text, cursor.pos, motion, &res))
-    };
-    let Some(range) = range else {
+    let primary = view.cursors.primary_index();
+    let ranges: Vec<(OpRange, bool)> = view
+        .cursors
+        .iter()
+        .enumerate()
+        .filter_map(|(i, cursor)| {
+            range_for(&doc.text, cursor, op, motion, count, &ctx).map(|r| (r, i == primary))
+        })
+        .collect();
+    if ranges.is_empty() {
         if let Motion::Mark { .. } = motion {
             editor.set_error("E20: Mark not set");
         }
         editor.failed = true;
         return false;
-    };
-    let range = if matches!(
+    }
+    super::multi_ops::run_ranges(editor, op, ranges);
+    true
+}
+
+/// The range of `op` with `motion` from one cursor.
+fn range_for(
+    text: &Rope,
+    cursor: &Cursor,
+    op: Operator,
+    motion: Motion,
+    count: Option<usize>,
+    ctx: &MotionCtx<'_>,
+) -> Option<OpRange> {
+    let range = if op == Operator::Change && is_change_word(text, cursor.pos, motion) {
+        change_word_range(text, cursor, motion, count, ctx)
+    } else {
+        apply_motion(text, cursor, motion, count, ctx)
+            .and_then(|res| motion_range(text, cursor.pos, motion, &res))
+    }?;
+    let lines_only = matches!(
         op,
         Operator::Indent | Operator::Dedent | Operator::Reindent | Operator::Filter
-    ) {
+    );
+    Some(if lines_only {
         OpRange {
             linewise: true,
             ..range
         }
     } else {
         range
-    };
-    run_operator(editor, op, range);
-    true
+    })
 }
 
-/// Run `op` on the text object `obj` at the primary cursor (`diw`).
-/// Return false if there is no such object.
+/// Run `op` on the text object `obj` at each cursor (`diw`). Return false
+/// if no cursor has such an object.
 pub fn operate_object(
     editor: &mut Editor,
     op: Operator,
@@ -88,42 +109,51 @@ pub fn operate_object(
     count: Option<usize>,
 ) -> bool {
     let (view, doc) = editor.current();
-    let Some(r) = select(
-        &doc.text,
-        view.cursors.primary().pos,
-        obj,
-        inner,
-        count.unwrap_or(1),
-    ) else {
-        return false;
-    };
-    if r.start == r.end && op != Operator::Change {
+    let primary = view.cursors.primary_index();
+    let ranges: Vec<(OpRange, bool)> = view
+        .cursors
+        .iter()
+        .enumerate()
+        .filter_map(|(i, c)| {
+            let r = select(&doc.text, c.pos, obj, inner, count.unwrap_or(1))?;
+            (r.start < r.end || op == Operator::Change).then_some((
+                OpRange {
+                    start: r.start,
+                    end: r.end,
+                    linewise: r.linewise,
+                },
+                i == primary,
+            ))
+        })
+        .collect();
+    if ranges.is_empty() {
         return false;
     }
-    run_operator(
-        editor,
-        op,
-        OpRange {
-            start: r.start,
-            end: r.end,
-            linewise: r.linewise,
-        },
-    );
+    super::multi_ops::run_ranges(editor, op, ranges);
     true
 }
 
-/// Run `op` on `count` whole lines from the cursor line (`dd`, `3yy`).
+/// Run `op` on `count` whole lines from the line of each cursor (`dd`,
+/// `3yy`).
 pub fn operate_lines(editor: &mut Editor, op: Operator, count: Option<usize>) {
     let (view, doc) = editor.current();
     let text = &doc.text;
-    let line = text
-        .char_to_line(view.cursors.primary().pos.min(text.len_chars()))
-        .min(last_line(text));
-    let last = line
-        .saturating_add(count.unwrap_or(1) - 1)
-        .min(last_line(text));
-    let range = line_range(text, line, last);
-    run_operator(editor, op, range);
+    let primary = view.cursors.primary_index();
+    let ranges: Vec<(OpRange, bool)> = view
+        .cursors
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let line = text
+                .char_to_line(c.pos.min(text.len_chars()))
+                .min(last_line(text));
+            let last = line
+                .saturating_add(count.unwrap_or(1) - 1)
+                .min(last_line(text));
+            (line_range(text, line, last), i == primary)
+        })
+        .collect();
+    super::multi_ops::run_ranges(editor, op, ranges);
 }
 
 /// The range for a motion result. `None` if the range is empty.
@@ -339,6 +369,7 @@ pub fn yank_text(text: &Rope, range: OpRange) -> Yank {
         s.push('\n');
     }
     Yank {
+        parts: Vec::new(),
         text: s,
         linewise: range.linewise,
     }

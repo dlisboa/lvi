@@ -12,6 +12,7 @@
 
 use super::Operator;
 use super::insert::begin_insert;
+use super::multi_ops::run_ranges;
 use super::operators::{OpRange, run_operator, yank_text};
 use crate::command;
 use crate::core::case::change_case;
@@ -230,23 +231,40 @@ fn take_selection(editor: &mut Editor) -> (VisualKind, Vec<Span>) {
 }
 
 /// Run an operator on the selection.
+/// A char or line selection: one range for each cursor.
 fn operator(editor: &mut Editor, op: Operator) {
-    let (kind, spans) = take_selection(editor);
-    if kind != VisualKind::Block {
-        if let Some(span) = spans.first() {
-            run_operator(
-                editor,
-                op,
-                OpRange {
-                    start: span.start,
-                    end: span.end,
-                    linewise: kind == VisualKind::Line,
-                },
-            );
-        }
-        return;
+    if editor.mode == Mode::Visual(VisualKind::Block) {
+        let (_, spans) = take_selection(editor);
+        return block_operator(editor, op, &spans);
     }
-    block_operator(editor, op, &spans);
+    let ranges = selection_ranges(editor);
+    exit(editor);
+    run_ranges(editor, op, ranges);
+}
+
+/// The range of each cursor's selection, with a flag for the primary one.
+fn selection_ranges(editor: &Editor) -> Vec<(OpRange, bool)> {
+    let kind = match editor.mode {
+        Mode::Visual(kind) => kind,
+        _ => VisualKind::Char,
+    };
+    let tab = editor.config.options.tab_width;
+    let (view, doc) = editor.current();
+    let primary = view.cursors.primary_index();
+    let spans = view.cursors.iter().enumerate().filter_map(|(i, cursor)| {
+        let spans = selection_spans(&doc.text, cursor, kind, tab);
+        let span = spans.first()?;
+        let linewise = kind == VisualKind::Line;
+        Some((
+            OpRange {
+                start: span.start,
+                end: span.end,
+                linewise,
+            },
+            i == primary,
+        ))
+    });
+    spans.collect()
 }
 
 /// An operator that always acts on whole lines (`>`, `<`, `=`): the
@@ -285,6 +303,7 @@ fn block_operator(editor: &mut Editor, op: Operator, spans: &[Span]) {
         editor.registers.set(
             editor.register,
             Yank {
+                parts: Vec::new(),
                 text: joined.join("\n"),
                 linewise: false,
             },

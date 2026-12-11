@@ -1,0 +1,129 @@
+//! Native multiple cursors.
+
+use lvi::editor::mode::Mode;
+use lvi::testing::harness::Harness;
+
+#[track_caller]
+fn text_after(before: &str, keys: &str) -> String {
+    let mut h = Harness::new(before);
+    h.keys(keys);
+    h.text()
+}
+
+fn cursor_count(h: &Harness) -> usize {
+    h.app.editor.current().0.cursors.len()
+}
+
+#[test]
+fn ctrl_n_then_c_changes_all() {
+    assert_eq!(
+        text_after("|foo bar foo", "<C-n><C-n>cbaz<Esc>"),
+        "baz bar baz"
+    );
+}
+
+#[test]
+fn ctrl_x_skips_and_ctrl_p_removes() {
+    assert_eq!(
+        text_after("|foo foo foo", "<C-n><C-n><C-x>cX<Esc>"),
+        "X foo X"
+    );
+    assert_eq!(
+        text_after("|foo foo foo", "<C-n><C-n><C-n><C-p>cX<Esc>"),
+        "X X foo"
+    );
+}
+
+#[test]
+fn alt_n_selects_all_matches() {
+    let mut h = Harness::new("|foo x foo x foo");
+    h.keys("<A-n>");
+    assert_eq!(cursor_count(&h), 3);
+    h.keys("cY<Esc>");
+    assert_eq!(h.text(), "Y x Y x Y");
+}
+
+#[test]
+fn alt_j_insert_columns() {
+    assert_eq!(
+        text_after("|ab\ncd\nef", "<A-j><A-j>iX<Esc>"),
+        "Xab\nXcd\nXef"
+    );
+    assert_eq!(text_after("ab\ncd\n|ef", "<A-k>AY<Esc>"), "ab\ncdY\nefY");
+}
+
+#[test]
+fn multi_dw_and_x() {
+    assert_eq!(text_after("|a b\n|c d", "dw"), "b\nd");
+    assert_eq!(text_after("|ab\n|cd", "x"), "b\nd");
+    assert_eq!(text_after("|ab cd\n|ef gh", "D"), "\n");
+}
+
+#[test]
+fn multi_dd_adjacent_lines() {
+    assert_eq!(text_after("|a\n|b\nc", "dd"), "c");
+}
+
+#[test]
+fn multi_undo_is_one_step() {
+    assert_eq!(text_after("|a b\n|c d", "dwu"), "a b\nc d");
+}
+
+#[test]
+fn overlapping_selections_merge() {
+    let mut h = Harness::new("|a|bc");
+    h.keys("vl");
+    assert_eq!(cursor_count(&h), 1);
+    h.keys("d");
+    assert_eq!(h.text(), "");
+}
+
+#[test]
+fn yank_paste_per_cursor() {
+    assert_eq!(text_after("|one\n|two", "yiw$p"), "oneone\ntwotwo");
+}
+
+#[test]
+fn replace_and_toggle_case_at_each_cursor() {
+    assert_eq!(text_after("|ab\n|cd", "rx"), "xb\nxd");
+    assert_eq!(text_after("|ab\n|cd", "~"), "Ab\nCd");
+}
+
+#[test]
+fn esc_collapses() {
+    let mut h = Harness::new("|a\n|b");
+    h.keys("<Esc>");
+    assert_eq!(cursor_count(&h), 1);
+    assert_eq!(h.mode(), Mode::Normal);
+}
+
+#[test]
+fn alt_comma_removes_primary() {
+    let mut h = Harness::new("|a\n|b\n|c");
+    h.keys("<A-,>");
+    assert_eq!(cursor_count(&h), 2);
+}
+
+#[test]
+fn dot_repeat_with_multicursor() {
+    assert_eq!(text_after("|a b c\n|d e f", "dw."), "c\nf");
+}
+
+#[test]
+fn status_shows_cursor_count() {
+    let mut h = Harness::new("|a\n|b\n|c");
+    h.keys("");
+    assert!(h.screen().contains("3 cursors"));
+}
+
+#[test]
+fn multicursor_screen() {
+    let mut h = Harness::with_size("|foo bar\nfoo baz\n", 40, 6);
+    h.keys("<A-n>");
+    h.assert_screen("p2_multicursor");
+}
+
+#[test]
+fn join_at_each_cursor() {
+    assert_eq!(text_after("|a\nb\n|c\nd", "J"), "a b\nc d");
+}

@@ -19,6 +19,7 @@
 | `)` | Next sentence |
 | `*` | Search forward for the word under the cursor (*) |
 | `,` | Repeat f/t/F/T backward |
+| `<A-,>` | Remove the primary cursor (<A-,>) |
 | `.` | Repeat the last change (.) |
 | `/` | Search forward |
 | `0` | Start of line |
@@ -64,6 +65,7 @@
 | `<C-e>` | Scroll the view down; the cursor stays if it can (<C-e>) |
 | `f` | Find char forward (f) |
 | `<C-f>` | Scroll down one screen (<C-f>) |
+| `gC` | Select every match of the word under the cursor (<A-n>, gC) |
 | `gE` | Previous WORD end |
 | `gJ` | Join the line below to this line, with no space change (gJ) |
 | `gU` | Uppercase (operator) |
@@ -79,10 +81,14 @@
 | `i` | Insert before the cursor (i) |
 | `<C-i>` | Go to the next position in the jumplist (<C-i>) |
 | `j` | Down a line |
+| `<A-j>` | Add a cursor on the line below (<A-j>) |
 | `k` | Up a line |
+| `<A-k>` | Add a cursor on the line above (<A-k>) |
 | `l` | Right |
 | `m` | Set a mark at the cursor (m{a-z} or m{A-Z}) |
 | `n` | Go to the next match of the last search (n) |
+| `<C-n>` | Select the word, or add a selection at the next match (<C-n>) |
+| `<A-n>` | Select every match of the word under the cursor (<A-n>, gC) |
 | `o` | Open a new line below, with the same indent, and insert (o) |
 | `<C-o>` | Go to the previous position in the jumplist (<C-o>) |
 | `p` | Paste after the cursor, or below the line for lines |

@@ -5,7 +5,8 @@
 
 use super::keymap::{Action, CharTarget, Keymap, Keymaps};
 use crate::commands::{
-    Operator, cmdline, edit, insert, marks, normal, replace, scroll, search, visual, windows,
+    Operator, cmdline, edit, insert, marks, multicursor, normal, replace, scroll, search, visual,
+    windows,
 };
 use crate::core::motion::Motion;
 use crate::core::textobject::TextObject;
@@ -29,6 +30,7 @@ pub fn default_keymaps() -> Keymaps {
     bind_visual_mode(&mut maps.visual);
     bind_visual_entries(&mut maps.normal);
     bind_windows(&mut maps.normal);
+    bind_multicursor(&mut maps.normal, &mut maps.visual);
     maps
 }
 
@@ -405,4 +407,27 @@ fn bind_windows(map: &mut Keymap) {
         }
     }
     map.label("<C-w>", "window");
+}
+
+/// The multiple-cursor keys (see `commands::multicursor`).
+fn bind_multicursor(normal: &mut Keymap, visual: &mut Keymap) {
+    let in_normal = [
+        ("<C-n>", &multicursor::select_word_or_next),
+        ("<A-n>", &multicursor::select_all_matches),
+        ("gC", &multicursor::select_all_matches),
+        ("<A-j>", &multicursor::add_cursor_below),
+        ("<A-k>", &multicursor::add_cursor_above),
+        ("<A-,>", &multicursor::remove_primary_cursor),
+    ];
+    for (keys, command) in in_normal {
+        normal.bind(keys, Action::Command(command));
+    }
+    let in_visual = [
+        ("<C-n>", &multicursor::select_word_or_next),
+        ("<C-x>", &multicursor::skip_match),
+        ("<C-p>", &multicursor::remove_last_selection),
+    ];
+    for (keys, command) in in_visual {
+        visual.bind(keys, Action::Command(command));
+    }
 }

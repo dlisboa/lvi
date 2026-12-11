@@ -1,0 +1,65 @@
+# Multiple cursors
+
+Code: `src/core/cursor.rs`, `src/commands/multicursor.rs`, `src/commands/multi_ops.rs`,
+`src/commands/edit.rs` (`edit_each`, `paste_each`, `join`), `src/commands/insert.rs`.
+
+A view holds a `Cursors` value: a list of `Cursor`s and the index of the **primary** cursor. The
+primary cursor decides scrolling, the status line position and the terminal cursor. The other
+cursors are drawn with the theme style `secondary_cursor`.
+
+## Keys
+
+| Key | Mode | Action |
+|---|---|---|
+| `<C-n>` | normal | Select the word under the cursor. Store `\<word\>` in `Editor::multi_pattern`. |
+| `<C-n>` | visual | Add a selection at the next match after the last selection (wraps). |
+| `<C-x>` | visual | Remove the newest selection, then add the match after it (skip). |
+| `<C-p>` | visual | Remove the newest selection. |
+| `<A-n>`, `gC` | normal | Select every match of the word under the cursor. |
+| `<A-j>`, `<A-k>` | normal | Add a cursor on the line below or above, in the same display column. |
+| `<A-,>` | normal | Remove the primary cursor. The previous cursor becomes primary. |
+| `<Esc>` | normal | Keep only the primary cursor. |
+
+The newest cursor is always the primary cursor (`Cursors::push_primary`), so `<C-x>` and `<C-p>`
+act on the newest selection.
+
+## The rules
+
+1. **Merge.** `Cursors::normalize` sorts the cursors and merges two cursors at the same position or
+   two selections that overlap. The merged cursor is primary if one of the two was primary.
+2. **One changeset.** An edit at N cursors is one `ChangeSet::from_edits`, thus one undo step and
+   one LSP change. The cursors that did not edit move with `map_pos`.
+3. **Motions** move each cursor on its own, then `normalize` runs.
+4. **Insert mode** types at each cursor (`insert.rs`, `edit_each`). `i a I A` move each cursor
+   before the session starts.
+
+## Operators
+
+`operators::operate` computes one `OpRange` per cursor, then calls `multi_ops::run_ranges`:
+
+```
+cursors        ranges                      one changeset           cursors after
+ |foo |bar  →  [0,4) [4,8)  → drop overlaps → Delete 4, Delete 4 → map start of each range
+```
+
+- With one range, `run_ranges` calls `run_operator`, the single-cursor path.
+- A range that overlaps the range before it is dropped.
+- `!` (filter) acts on the primary range only. A shell command per cursor is not useful.
+- Visual `d c y ~ u U` use the selection of each cursor (`visual::selection_ranges`). Block
+  selections keep their own path (`block_operator`).
+- `J` joins at each cursor, top down, in one step. Cursors on lines that an earlier join already
+  took are dropped.
+
+## Registers
+
+`Yank::parts` holds one string per cursor. `Yank::text` holds the parts joined with `\n`.
+
+| Cursors at paste | `parts.len()` | Result |
+|---|---|---|
+| N | N | Each cursor pastes its own part, in document order. |
+| N | other | Each cursor pastes `text`. |
+
+## Dot repeat
+
+`.` replays the keys of the last change. The cursors at the time of `.` are the cursors that the
+keys act on, so `dw.` with two cursors deletes two words at each cursor.

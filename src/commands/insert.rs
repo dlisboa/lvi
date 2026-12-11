@@ -13,7 +13,7 @@ use super::{Context, first_non_blank_at};
 use crate::command;
 use crate::core::changeset::{ChangeSet, Edit};
 use crate::core::chars::{CharClass, char_class};
-use crate::core::cursor::{Cursor, Cursors};
+use crate::core::cursor::Cursor;
 use crate::core::motion::{Motion, MotionCtx, apply_motion};
 use crate::core::position::{last_line, line_end_char, line_len_no_eol};
 use crate::core::width::display_col;
@@ -25,7 +25,7 @@ command!(insert_before, "Insert before the cursor (i)", |cx| {
 });
 
 command!(insert_after, "Insert after the cursor (a)", |cx| {
-    move_primary(cx.editor, |text, pos| {
+    move_each(cx.editor, |text, pos| {
         let line = text.char_to_line(pos);
         (pos + usize::from(line_len_no_eol(text, line) > 0)).min(line_end_char(text, line))
     });
@@ -36,13 +36,13 @@ command!(
     insert_line_start,
     "Insert before the first non-blank char of the line (I)",
     |cx| {
-        move_primary(cx.editor, first_non_blank_at);
+        move_each(cx.editor, first_non_blank_at);
         begin_insert(cx.editor, cx.count_or(1), String::new());
     }
 );
 
 command!(insert_line_end, "Insert at the end of the line (A)", |cx| {
-    move_primary(cx.editor, |text, pos| {
+    move_each(cx.editor, |text, pos| {
         line_end_char(text, text.char_to_line(pos))
     });
     begin_insert(cx.editor, cx.count_or(1), String::new());
@@ -351,13 +351,6 @@ fn move_each(editor: &mut Editor, to: impl Fn(&ropey::Rope, usize) -> usize) {
         cursor.want_col = None;
     }
     view.cursors.normalize();
-}
-
-/// Move the primary cursor with `to`, before insert mode starts.
-fn move_primary(editor: &mut Editor, to: impl Fn(&ropey::Rope, usize) -> usize) {
-    let (view, doc) = editor.current_mut();
-    let pos = view.cursors.primary().pos.min(doc.text.len_chars());
-    view.cursors = Cursors::single(to(&doc.text, pos));
 }
 
 /// `<Up>` and `<Down>` in insert mode.

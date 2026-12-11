@@ -46,4 +46,7 @@ pub struct Theme {
     pub popup_border: Style,
     /// A key in the which-key popup.
     pub which_key_key: Style,
+    /// A cursor other than the primary cursor (the terminal shows only
+    /// one cursor, so the others are drawn).
+    pub secondary_cursor: Style,
 }

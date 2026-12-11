@@ -44,5 +44,6 @@ pub fn default_dark() -> Theme {
         popup: Style::new().fg(FG).bg(BG_STATUS),
         popup_border: Style::new().fg(BLUE).bg(BG_STATUS),
         which_key_key: Style::new().fg(YELLOW).bg(BG_STATUS).bold(),
+        secondary_cursor: Style::new().fg(BG).bg(FG_DIM),
     }
 }

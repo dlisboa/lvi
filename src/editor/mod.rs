@@ -162,6 +162,8 @@ pub struct Editor {
     pub replace_stack: Vec<Option<char>>,
     /// The last visual selection, for `gv`.
     pub last_visual: Option<LastVisual>,
+    /// The pattern of `<C-n>`, for the next match.
+    pub multi_pattern: Option<Pattern>,
     /// The last `:s`, for repeats.
     pub last_substitute: Option<SubstituteState>,
     /// The last replacement text, for `~` in a replacement.
@@ -215,6 +217,7 @@ impl Editor {
             last_insert_pos: None,
             replace_stack: Vec::new(),
             last_visual: None,
+            multi_pattern: None,
             last_substitute: None,
             last_replacement: None,
             confirm: None,

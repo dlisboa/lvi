@@ -56,6 +56,7 @@ impl<B: Backend> App<B> {
             self.editor.registers.set_named(
                 register,
                 Yank {
+                    parts: Vec::new(),
                     text: keys,
                     linewise: false,
                 },

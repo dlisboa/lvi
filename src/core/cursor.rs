@@ -115,6 +115,26 @@ impl Cursors {
         self.list.push(cursor);
     }
 
+    /// Add a cursor and make it the primary cursor.
+    pub fn push_primary(&mut self, cursor: Cursor) {
+        self.list.push(cursor);
+        self.primary = self.list.len() - 1;
+    }
+
+    /// Remove the primary cursor. The cursor before it (in position order)
+    /// becomes primary. With one cursor, do nothing.
+    pub fn remove_primary(&mut self) {
+        if self.list.len() > 1 {
+            self.list.remove(self.primary);
+            self.primary = self.primary.saturating_sub(1).min(self.list.len() - 1);
+        }
+    }
+
+    /// The index of the primary cursor in position order.
+    pub fn primary_index(&self) -> usize {
+        self.primary
+    }
+
     /// Map each cursor through `cs`, then normalize.
     pub fn map(&mut self, cs: &ChangeSet) {
         for cursor in &mut self.list {
@@ -130,8 +150,9 @@ impl Cursors {
         self.primary = 0;
     }
 
-    /// Sort the cursors by position and remove duplicates. If the primary
-    /// cursor is a duplicate, the cursor that stays becomes primary.
+    /// Sort the cursors by position, remove duplicates, and merge
+    /// selections that overlap. If the primary cursor merges, the cursor
+    /// that stays becomes primary.
     pub fn normalize(&mut self) {
         let mut tagged: Vec<(Cursor, bool)> = self
             .list
@@ -139,13 +160,25 @@ impl Cursors {
             .enumerate()
             .map(|(i, c)| (*c, i == self.primary))
             .collect();
-        tagged.sort_by_key(|(c, _)| (c.pos, c.anchor));
+        tagged.sort_by_key(|(c, _)| (c.range().0, c.pos));
         tagged.dedup_by(|later, kept| {
             let same = later.0.pos == kept.0.pos && later.0.anchor == kept.0.anchor;
-            if same {
+            let overlap = later.0.anchor.is_some()
+                && kept.0.anchor.is_some()
+                && later.0.range().0 < kept.0.range().1;
+            if overlap && !same {
+                let start = kept.0.range().0.min(later.0.range().0);
+                let end = kept.0.range().1.max(later.0.range().1);
+                kept.0 = Cursor {
+                    pos: end - 1,
+                    anchor: Some(start),
+                    want_col: None,
+                };
+            }
+            if same || overlap {
                 kept.1 |= later.1;
             }
-            same
+            same || overlap
         });
         self.primary = tagged.iter().position(|(_, p)| *p).unwrap_or(0);
         self.list = tagged.into_iter().map(|(c, _)| c).collect();
@@ -211,6 +244,29 @@ mod tests {
         cursors.normalize();
         assert_eq!(positions(&cursors), vec![2, 4, 7]);
         assert_eq!(cursors.primary().pos, 7);
+    }
+
+    #[test]
+    fn overlapping_selections_merge() {
+        let mut cursors = Cursors::single(1);
+        cursors.primary_mut().anchor = Some(0);
+        cursors.push(Cursor {
+            pos: 3,
+            anchor: Some(1),
+            want_col: None,
+        });
+        cursors.normalize();
+        assert_eq!(cursors.len(), 1);
+        assert_eq!(cursors.primary().range(), (0, 4));
+    }
+
+    #[test]
+    fn push_primary_and_remove_primary() {
+        let mut cursors = Cursors::single(1);
+        cursors.push_primary(Cursor::at(5));
+        assert_eq!(cursors.primary().pos, 5);
+        cursors.remove_primary();
+        assert_eq!((cursors.len(), cursors.primary().pos), (1, 1));
     }
 
     #[test]

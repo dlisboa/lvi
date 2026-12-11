@@ -5,7 +5,6 @@ task that removes it.
 
 | Issue | Planned fix |
 |---|---|
-| Operators, `x`, `p` and `J` act on the primary cursor only. Insert mode already types at each cursor. Visual operators use the primary selection. | Phase 2C (multiple cursors) |
 | A blockwise yank is stored as charwise text, so `p` pastes it as lines of text, not as a block. | open |
 | A search pattern cannot cross a line break. | open |
 | Jumplist positions are not mapped through edits; an old entry can point to a moved position. Marks are mapped. | open |

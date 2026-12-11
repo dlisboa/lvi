@@ -20,6 +20,8 @@ pub mod ex;
 pub mod insert;
 pub mod marks;
 pub mod motions;
+pub mod multi_ops;
+pub mod multicursor;
 pub mod normal;
 pub mod operators;
 pub mod replace;
@@ -135,6 +137,13 @@ pub static ALL: &[&Command] = &[
     &normal::play_macro,
     &normal::repeat_substitute,
     &normal::alternate_buffer,
+    &multicursor::select_word_or_next,
+    &multicursor::skip_match,
+    &multicursor::remove_last_selection,
+    &multicursor::select_all_matches,
+    &multicursor::add_cursor_below,
+    &multicursor::add_cursor_above,
+    &multicursor::remove_primary_cursor,
     &visual::visual_cmdline,
     &windows::split_horizontal,
     &windows::split_vertical,

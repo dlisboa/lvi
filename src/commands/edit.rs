@@ -7,10 +7,11 @@ use super::operators::{operate, operate_lines};
 use super::{Context, Operator, first_non_blank_at};
 use crate::command;
 use crate::core::changeset::ChangeSet;
-use crate::core::cursor::Cursor;
+use crate::core::cursor::{Cursor, Cursors};
 use crate::core::motion::Motion;
 use crate::core::position::{clamp_normal, last_line, line_end_char, line_len_no_eol};
 use crate::editor::Editor;
+use crate::editor::document::Document;
 use crate::editor::mode::Mode;
 
 command!(delete_char, "Delete the char under the cursor (dl)", |cx| {
@@ -101,20 +102,15 @@ fn start_insert(editor: &mut Editor) {
 /// `r{c}`: replace `count` chars from the cursor. Fail if the line has
 /// fewer chars after the cursor.
 fn replace(editor: &mut Editor, c: char, count: usize) {
-    let (view, doc) = editor.current_mut();
-    let text = &doc.text;
-    let pos = view.cursors.primary().pos.min(text.len_chars());
-    let line = text.char_to_line(pos);
-    if pos + count > line_end_char(text, line) {
-        return;
-    }
-    let cs = ChangeSet::replace(
-        text.len_chars(),
-        pos..pos + count,
-        &c.to_string().repeat(count),
-    );
-    doc.apply(cs, &mut view.cursors);
-    *view.cursors.primary_mut() = Cursor::at(pos + count - 1);
+    edit_each(editor, |text, _, pos| {
+        let line_end = line_end_char(text, text.char_to_line(pos));
+        let edit = crate::core::changeset::Edit {
+            start: pos,
+            end: pos + count,
+            text: Some(c.to_string().repeat(count)),
+        };
+        (pos + count <= line_end).then_some((edit, count - 1))
+    });
 }
 
 /// `p` and `P`.
@@ -122,6 +118,9 @@ fn paste(cx: &mut Context, after: bool) {
     let Some(yank) = cx.editor.registers.get(cx.register) else {
         return;
     };
+    if cx.editor.current().0.cursors.len() > 1 {
+        return paste_each(cx.editor, &yank, after, cx.count_or(1));
+    }
     let text = yank.text.repeat(cx.count_or(1));
     if text.is_empty() {
         return;
@@ -179,16 +178,49 @@ fn paste_lines(editor: &mut Editor, s: &str, after: bool) {
 /// the last line.
 fn join(editor: &mut Editor, joins: usize, raw: bool) {
     let (view, doc) = editor.current_mut();
-    let line = doc
-        .text
-        .char_to_line(view.cursors.primary().pos.min(doc.text.len_chars()));
-    let joins = joins.min(last_line(&doc.text).saturating_sub(line));
-    if joins == 0 {
-        return;
-    }
+    let mut lines: Vec<usize> = view
+        .cursors
+        .iter()
+        .map(|c| doc.text.char_to_line(c.pos.min(doc.text.len_chars())))
+        .collect();
+    lines.sort_unstable();
+    lines.dedup();
     doc.history.begin_step(&view.cursors);
-    let mut at = 0;
-    for _ in 0..joins {
+    // Top down: a join removes `n` line breaks, so each later line moves
+    // up by `n`. Positions above the join do not change.
+    let (mut removed, mut next_free, mut ats) = (0, 0, Vec::new());
+    for line in lines {
+        if line < next_free {
+            continue;
+        }
+        next_free = line + joins + 1;
+        let line = line - removed;
+        let n = joins.min(last_line(&doc.text).saturating_sub(line));
+        if let Some(at) = join_at(doc, &mut view.cursors, line, n, raw) {
+            ats.push(at);
+            removed += n;
+        }
+    }
+    if !ats.is_empty() {
+        view.cursors = Cursors::single(clamp_normal(&doc.text, ats[0]));
+        for at in &ats[1..] {
+            view.cursors.push(Cursor::at(clamp_normal(&doc.text, *at)));
+        }
+    }
+    doc.history.end_step(&view.cursors);
+}
+
+/// Join `line` with the `n` lines below it. Returns the position of the
+/// last join, or `None` if `n` is 0.
+fn join_at(
+    doc: &mut Document,
+    cursors: &mut Cursors,
+    line: usize,
+    n: usize,
+    raw: bool,
+) -> Option<usize> {
+    let mut at = None;
+    for _ in 0..n {
         let (start, end, sep) = if raw {
             let eol = line_end_char(&doc.text, line);
             (eol, eol + 1, "")
@@ -197,12 +229,11 @@ fn join(editor: &mut Editor, joins: usize, raw: bool) {
         };
         doc.apply(
             ChangeSet::replace(doc.text.len_chars(), start..end, sep),
-            &mut view.cursors,
+            cursors,
         );
-        at = start;
+        at = Some(start);
     }
-    *view.cursors.primary_mut() = Cursor::at(clamp_normal(&doc.text, at));
-    doc.history.end_step(&view.cursors);
+    at
 }
 
 /// The edit that joins `line` with the next line: replace the line break
@@ -309,19 +340,22 @@ command!(
     toggle_case_char,
     "Toggle the case of the char under the cursor and move right (~)",
     |cx| {
-        let (view, doc) = cx.editor.current_mut();
-        let pos = view.cursors.primary().pos.min(doc.text.len_chars());
-        let end =
-            (pos + cx.count.unwrap_or(1)).min(line_end_char(&doc.text, doc.text.char_to_line(pos)));
-        if pos < end {
+        let count = cx.count.unwrap_or(1);
+        edit_each(cx.editor, |text, _, pos| {
+            let end = (pos + count).min(line_end_char(text, text.char_to_line(pos)));
             let new =
-                crate::core::case::change_case(&doc.text.slice(pos..end).to_string(), false, false);
-            doc.apply(
-                ChangeSet::replace(doc.text.len_chars(), pos..end, &new),
-                &mut view.cursors,
-            );
-            *view.cursors.primary_mut() = Cursor::at(clamp_normal(&doc.text, end));
-        }
+                crate::core::case::change_case(&text.slice(pos..end).to_string(), false, false);
+            (pos < end).then(|| {
+                (
+                    crate::core::changeset::Edit {
+                        start: pos,
+                        end,
+                        text: Some(new),
+                    },
+                    end - pos,
+                )
+            })
+        });
     }
 );
 
@@ -371,3 +405,100 @@ command!(
             .set_info(format!("<{c}> {code}, Hex {code:02x}, Oct {code:o}"));
     }
 );
+
+/// Edits at each cursor for `p`/`P`, `r` and `~`, as one changeset. `edit`
+/// gets the text, the cursor index and its position, and returns the edit
+/// and the new cursor position as an offset from the start of the edit.
+fn edit_each(
+    editor: &mut Editor,
+    edit: impl Fn(&ropey::Rope, usize, usize) -> Option<(crate::core::changeset::Edit, usize)>,
+) {
+    use crate::core::changeset::Assoc;
+    let (view, doc) = editor.current_mut();
+    let primary = view.cursors.primary_index();
+    let planned: Vec<(crate::core::changeset::Edit, usize, bool)> = view
+        .cursors
+        .iter()
+        .enumerate()
+        .filter_map(|(i, c)| {
+            edit(&doc.text, i, c.pos.min(doc.text.len_chars()))
+                .map(|(e, offset)| (e, offset, i == primary))
+        })
+        .collect();
+    if planned.is_empty() {
+        editor.failed = true;
+        return;
+    }
+    let edits = planned
+        .iter()
+        .map(|(e, _, _)| e.clone())
+        .collect::<Vec<_>>();
+    let cs = ChangeSet::from_edits(doc.text.len_chars(), edits);
+    doc.apply(cs.clone(), &mut view.cursors);
+    let mut cursors = crate::core::cursor::Cursors::single(0);
+    let mut first = true;
+    for (edit, offset, is_primary) in planned {
+        let pos = cs.map_pos(edit.start, Assoc::Before) + offset;
+        let at = clamp_normal(&doc.text, pos);
+        if first {
+            cursors = crate::core::cursor::Cursors::single(at);
+            first = false;
+        } else if is_primary {
+            cursors.push_primary(Cursor::at(at));
+        } else {
+            cursors.push(Cursor::at(at));
+        }
+    }
+    cursors.normalize();
+    view.cursors = cursors;
+}
+
+/// `p`/`P` with several cursors: each cursor pastes its own part if the
+/// yank has one part per cursor, else the whole text.
+fn paste_each(
+    editor: &mut Editor,
+    yank: &crate::editor::register::Yank,
+    after: bool,
+    count: usize,
+) {
+    let n = editor.current().0.cursors.len();
+    edit_each(editor, |text, i, pos| {
+        let part = if yank.parts.len() == n {
+            yank.parts[i].clone()
+        } else {
+            yank.text.clone()
+        };
+        let s = part.repeat(count);
+        let line = text.char_to_line(pos).min(last_line(text));
+        if yank.linewise {
+            let at = if after {
+                if line + 1 < text.len_lines() {
+                    text.line_to_char(line + 1)
+                } else {
+                    text.len_chars()
+                }
+            } else {
+                text.line_to_char(line)
+            };
+            return Some((
+                crate::core::changeset::Edit {
+                    start: at,
+                    end: at,
+                    text: Some(s),
+                },
+                0,
+            ));
+        }
+        let step = usize::from(after && line_len_no_eol(text, line) > 0);
+        let at = (pos + step).min(line_end_char(text, line));
+        let len = s.chars().count();
+        Some((
+            crate::core::changeset::Edit {
+                start: at,
+                end: at,
+                text: Some(s),
+            },
+            len.saturating_sub(1),
+        ))
+    });
+}

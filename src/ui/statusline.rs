@@ -40,7 +40,13 @@ pub fn render(editor: &Editor, view: &View, doc: &Document, surface: &mut Surfac
         (Some((reg, _)), true) => format!(" recording @{reg}"),
         _ => String::new(),
     };
-    let left = format!(" {}{modified}{recording} ", doc.display_name());
+    let count = view.cursors.len();
+    let cursors = if count > 1 {
+        format!(" {count} cursors")
+    } else {
+        String::new()
+    };
+    let left = format!(" {}{modified}{recording}{cursors} ", doc.display_name());
     let x = surface.set_str(x, row.y, &left, base, row.right());
     let position = position_label(doc, view);
     let right_x = row.right().saturating_sub(width(&position));

@@ -103,6 +103,9 @@ fn draw_row(ctx: &ViewCtx<'_>, surface: &mut Surface, row: u16) {
             }
         }
     }
+    if ctx.focused {
+        draw_secondary_cursors(ctx, surface, body_row, line);
+    }
     let editor = ctx.editor;
     let pattern = editor.search_preview.as_ref().or_else(|| {
         editor
@@ -114,6 +117,23 @@ fn draw_row(ctx: &ViewCtx<'_>, surface: &mut Surface, row: u16) {
     if let Some(pattern) = pattern {
         for (start, end) in matches_in_line(ctx.text, line, pattern) {
             style_span(ctx, surface, body_row, (start, end), theme.search_match);
+        }
+    }
+}
+
+/// Draw the cursors other than the primary one that are on `line`.
+fn draw_secondary_cursors(ctx: &ViewCtx<'_>, surface: &mut Surface, row: Rect, line: usize) {
+    let primary = ctx.view.cursors.primary_index();
+    for (i, cursor) in ctx.view.cursors.iter().enumerate() {
+        let pos = cursor.pos.min(ctx.text.len_chars());
+        if i != primary && ctx.text.char_to_line(pos) == line {
+            style_span(
+                ctx,
+                surface,
+                row,
+                (pos, pos + 1),
+                ctx.editor.config.theme.secondary_cursor,
+            );
         }
     }
 }
