@@ -11,7 +11,7 @@ this codebase. They do not explain Rust, terminals or vi in general.
 4. [keypress-lifecycle.md](keypress-lifecycle.md): one diagram from stdin to the screen.
 5. Walkthroughs: real input, followed step by step through the real code.
    - [walkthroughs/movement-key.md](walkthroughs/movement-key.md): `w` in normal mode.
-   - [walkthroughs/edit-key.md](walkthroughs/edit-key.md): `x` and `ciwfoo<Esc>`. *(Task 1.9)*
+   - [walkthroughs/edit-key.md](walkthroughs/edit-key.md): `x` and `cw…<Esc>`.
    - [walkthroughs/save-to-disk.md](walkthroughs/save-to-disk.md): `:w<CR>`. *(Task 1.11)*
 6. [vi-grammar.md](vi-grammar.md): motions, motion kinds, operators and the pending-key machine.
 7. [rendering.md](rendering.md): the `Surface`, the frame diff and synchronized output.

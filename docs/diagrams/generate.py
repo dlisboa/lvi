@@ -251,7 +251,44 @@ def changeset_map():
     CW = old_cw
     return doc(780, 400, body)
 
-for name, fn in [("rope-tree", rope_tree), ("rope-lookup", rope_lookup), ("rope-insert", rope_insert),
+def edit_x():
+    """`x` on the "c" of "abcd": the changeset, the inverse and the history step."""
+    global CW
+    old_cw, CW = CW, 72
+    x0 = 140
+    body = text(24, 32, 'x on "abcd" with the cursor on c: one ChangeSet, one history step', "h")
+    body += text(24, 100, "rope before", "s")
+    body += cells(x0, 78, "abcd", ["ret", "ret", "del", "ret"])
+    body += f'<line class="strike" x1="{x0+2*CW+6}" y1="95" x2="{x0+3*CW-6}" y2="95"/>\n'
+    body += f'<path class="cur" d="M{x0+2.5*CW-6},124 L{x0+2.5*CW+6},124 L{x0+2.5*CW},116 Z"/>\n'
+    body += bracket(x0, x0 + 2 * CW, 140, "Retain 2", "rett", up=False)
+    body += bracket(x0 + 2 * CW, x0 + 3 * CW, 140, "Delete 1", "delt", up=False)
+    body += bracket(x0 + 3 * CW, x0 + 4 * CW, 140, "Retain 1", "rett", up=False)
+    ny = 236
+    for o, n in [(0, 0), (1, 1), (3, 2)]:
+        body += edge(x0 + o * CW + CW / 2, 166, x0 + n * CW + CW / 2, ny - 22)
+    body += text(24, ny + 22, "rope after", "s")
+    body += cells(x0, ny, "abd", ["ret", "ret", "ret"])
+    body += f'<path class="cur" d="M{x0+2.5*CW-6},{ny+46} L{x0+2.5*CW+6},{ny+46} L{x0+2.5*CW},{ny+38} Z"/>\n'
+    body += box(470, 74, 250, 176, "node", 8)
+    body += text(482, 96, "History: one Step", "h")
+    lines = ["forward  Retain 2", "         Delete 1", "         Retain 1",
+             'inverse  Retain 2', '         Insert "c"', "         Retain 1",
+             "cursors  before: 2", "         after:  2"]
+    for i, l in enumerate(lines):
+        body += text(482, 118 + i * 16, l, "t")
+    notes = [
+        "1. delete_char runs the operator d with the motion l: range 2..3.",
+        "2. Document::apply computes the inverse from the old rope, applies the",
+        "   changeset, maps the cursors and records (forward, inverse) in a new step.",
+        '3. u applies the inverse: Insert "c" at 2. The cursor goes back to 2.',
+    ]
+    for i, l in enumerate(notes):
+        body += text(24, 320 + i * 18, l, "t")
+    CW = old_cw
+    return doc(740, 400, body)
+
+for name, fn in [("rope-tree", rope_tree), ("edit-x", edit_x), ("rope-lookup", rope_lookup), ("rope-insert", rope_insert),
                  ("changeset", changeset), ("changeset-map", changeset_map)]:
     open(os.path.join(OUT, name + ".svg"), "w").write(fn())
     print(name)

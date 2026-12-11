@@ -10,13 +10,18 @@
 //! ```text
 //! Resolution::Command(c)            → (c.run)(&mut Context)
 //! Resolution::Motion(m)             → motions::move_cursors
-//! Resolution::OperatorMotion(op, m) → operators (Task 1.9)
-//! Resolution::OperatorLine(op)      → operators (Task 1.9)
+//! Resolution::OperatorMotion(op, m) → operators::operate
+//! Resolution::OperatorLine(op)      → operators::operate_lines
 //! ```
 
+pub mod edit;
 pub mod motions;
 pub mod normal;
+pub mod operators;
 
+use ropey::Rope;
+
+use crate::core::position::last_line;
 use crate::editor::Editor;
 use crate::input::pending::{Resolution, Resolved};
 
@@ -98,7 +103,21 @@ pub enum Operator {
 }
 
 /// All commands, for the generated reference docs.
-pub static ALL: &[&Command] = &[&normal::collapse_cursors];
+pub static ALL: &[&Command] = &[
+    &normal::collapse_cursors,
+    &edit::delete_char,
+    &edit::delete_char_before,
+    &edit::delete_to_eol,
+    &edit::change_to_eol,
+    &edit::yank_line,
+    &edit::substitute_char,
+    &edit::replace_char,
+    &edit::paste_after,
+    &edit::paste_before,
+    &edit::join_lines,
+    &edit::undo,
+    &edit::redo,
+];
 
 /// Run a resolved command on the editor.
 pub fn execute(editor: &mut Editor, resolved: Resolved) {
@@ -113,6 +132,25 @@ pub fn execute(editor: &mut Editor, resolved: Resolved) {
             (command.run)(&mut cx);
         }
         Resolution::Motion(motion) => motions::move_cursors(editor, motion, resolved.count),
-        Resolution::OperatorMotion(..) | Resolution::OperatorLine(_) => {}
+        Resolution::OperatorMotion(op, motion) => {
+            operators::operate(editor, op, motion, resolved.count);
+        }
+        Resolution::OperatorLine(op) => operators::operate_lines(editor, op, resolved.count),
     }
+}
+
+/// The first non-blank char of the line that holds `pos`. A position past
+/// the last visible line uses the last visible line.
+pub fn first_non_blank_at(text: &Rope, pos: usize) -> usize {
+    let line = text
+        .char_to_line(pos.min(text.len_chars()))
+        .min(last_line(text));
+    crate::core::motion::apply_motion(
+        text,
+        &crate::core::cursor::Cursor::at(text.line_to_char(line)),
+        crate::core::motion::Motion::FirstNonBlank,
+        None,
+        &crate::core::motion::MotionCtx::default(),
+    )
+    .map_or(text.line_to_char(line), |r| r.pos)
 }

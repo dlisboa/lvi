@@ -71,9 +71,8 @@ impl<B: Backend> App<B> {
     fn handle_key(&mut self, key: KeyEvent) {
         match self.editor.mode {
             Mode::Normal => self.normal_key(key),
-            Mode::Insert | Mode::Command if key.code == KeyCode::Esc => {
-                self.editor.mode = Mode::Normal;
-            }
+            Mode::Insert if key.code == KeyCode::Esc => self.editor.exit_insert(),
+            Mode::Command if key.code == KeyCode::Esc => self.editor.mode = Mode::Normal,
             Mode::Insert | Mode::Command => {}
         }
     }

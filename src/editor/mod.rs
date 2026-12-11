@@ -6,6 +6,7 @@
 pub mod document;
 pub mod message;
 pub mod mode;
+pub mod register;
 pub mod view;
 
 use std::collections::BTreeMap;
@@ -16,6 +17,7 @@ use crate::core::rect::Rect;
 use document::{DocId, Document};
 use message::{CmdLine, Level, Message};
 use mode::Mode;
+use register::Registers;
 use view::{View, ViewId};
 
 /// All editor state.
@@ -35,6 +37,8 @@ pub struct Editor {
     pub cmdline: CmdLine,
     /// The configuration.
     pub config: Config,
+    /// The registers for yank, delete and paste.
+    pub registers: Registers,
     /// The last `f t F T` search, for `;` and `,`.
     pub last_find: Option<CharSearch>,
     /// Set by `:q`. The event loop stops.
@@ -53,6 +57,7 @@ impl Editor {
             message: None,
             cmdline: CmdLine::default(),
             config,
+            registers: Registers::default(),
             last_find: None,
             should_quit: false,
             last_id: 0,
@@ -128,6 +133,24 @@ impl Editor {
             text: text.into(),
             level: Level::Error,
         });
+    }
+
+    /// Leave insert mode: close the undo step of the insert session and
+    /// move each cursor one char left, as vi does.
+    pub fn exit_insert(&mut self) {
+        let (view, doc) = self.current_mut();
+        doc.history.end_step(&view.cursors);
+        for cursor in view.cursors.iter_mut() {
+            let line_start = doc
+                .text
+                .line_to_char(doc.text.char_to_line(cursor.pos.min(doc.text.len_chars())));
+            if cursor.pos > line_start {
+                cursor.pos -= 1;
+            }
+            cursor.pos = crate::core::position::clamp_normal(&doc.text, cursor.pos);
+            cursor.want_col = None;
+        }
+        self.mode = Mode::Normal;
     }
 
     /// Lay out the views for a screen of `w` × `h` cells and scroll the

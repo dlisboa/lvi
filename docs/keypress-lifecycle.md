@@ -4,7 +4,7 @@ This page shows the full path of one key press, from the terminal to the next fr
 The walkthroughs follow real keys through this path in detail:
 
 - [walkthroughs/movement-key.md](walkthroughs/movement-key.md): `w`, a motion.
-- [walkthroughs/edit-key.md](walkthroughs/edit-key.md): `x` and `ciwfoo<Esc>` (Task 1.9).
+- [walkthroughs/edit-key.md](walkthroughs/edit-key.md): `x` and `cw…<Esc>`.
 - [walkthroughs/save-to-disk.md](walkthroughs/save-to-disk.md): `:w<CR>` (Task 1.11).
 
 ```mermaid

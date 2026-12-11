@@ -12,7 +12,7 @@ This page describes the parts in lvi:
 
 1. [Motions](#1-motions): where the cursor goes.
 2. [Pending keys](#2-pending-keys): how keys become a command.
-3. Operators: how an operator uses a motion. *(Task 1.9)*
+3. [Operators](#3-operators): how an operator uses a motion.
 
 ## 1. Motions
 
@@ -217,5 +217,65 @@ stateDiagram-v2
 | `d` | `operator_pending` has no `d`. The normal map gives `Operator(Delete)`, and `[d] == op_keys`. | `Run(… OperatorLine(Delete))` |
 
 `commands::execute` then runs the result: a motion moves the cursors
-(`commands::motions::move_cursors`), and an operator changes the text (Task 1.9). The walkthrough
+(`commands::motions::move_cursors`), and an operator changes the text (§3). The walkthrough
 [movement-key.md](walkthroughs/movement-key.md) follows one key through all of it.
+
+## 3. Operators
+
+Code: `src/commands/operators.rs`, `src/commands/edit.rs`, `src/editor/register.rs`.
+
+An operator runs in two steps:
+
+1. **Range.** `motion_range` turns the cursor position and a `MotionResult` into an `OpRange {
+   start, end, linewise }`. The vi special cases are all in this step.
+2. **Action.** `run_operator` stores the text in the register, then yanks, deletes or changes the
+   range.
+
+| Operator | Action | Cursor after |
+|---|---|---|
+| `y` | Store the text. | The start of the range. For lines that start on the cursor line, the cursor stays. |
+| `d` | Store and delete. A linewise delete of the last line also deletes the line break before it. | Charwise: the start, clamped to a char. Linewise: the first non-blank char. |
+| `c` | Store, delete and enter insert mode, in **one undo step** with the typed text. A linewise change keeps the indent of the first line. | The start of the range, in insert mode. |
+
+### Ranges for each motion kind
+
+The examples use `abc def` with the cursor on `b`:
+
+| Kind | Range | Example |
+|---|---|---|
+| Exclusive | `[min, max)` | `dw`: `b` to before `d`. Deletes `bc `. |
+| Inclusive | `[min, max + 1)` | `de`: `b` to `c` with `c`. Deletes `bc`. |
+| Linewise | from the start of the first line to after the line break of the last line | `dj`: two whole lines. |
+
+### Special cases
+
+| Case | Rule | Example (cursor at `\|`) |
+|---|---|---|
+| `cw` is `ce` | On a non-blank char, `cw` changes to the end of the word, not to the next word. On the last char of a word, it changes only that char. | `foo \|bar baz` + `cw` → `foo \| baz` |
+| `dw` at the end of a line | If `w` goes to the first word of a later line (after its indent), the range stops at the end of the line before it. | `foo \|bar⏎baz` + `dw` → `foo\| ⏎baz` |
+| Exclusive end at column 0 | For other exclusive motions, an end at column 0 of a later line moves to the end of the line before it. If the start is at or before the first non-blank char, the range becomes linewise (`:h exclusive-linewise`). | |
+| Last line, linewise | `dd` on the last line also deletes the line break before it, so no empty line stays. | `a⏎\|b` + `dd` → `\|a` |
+| A failed motion | The operator is cancelled. Nothing changes. | `dfz` without a `z` |
+
+### Short forms
+
+`src/commands/edit.rs` defines the vi short forms with the same functions:
+
+| Key | Same as | Key | Same as |
+|---|---|---|---|
+| `x` | `dl` | `X` | `dh` |
+| `D` | `d$` | `C` | `c$` |
+| `s` | `cl` | `Y` | `yy` |
+
+Other edit commands: `r{c}` (replace count chars, fails if the line is too short), `p` and `P`
+(paste after or before; whole lines go below or above the line), `J` (join with one space; no
+space before `)`, after a space, or for an empty line), `u` and `<C-r>` (undo and redo, with a
+count).
+
+### Registers
+
+Phase 1 has only the unnamed register. A yank, a delete and a change all store their text there.
+A linewise yank always ends with `\n`, so `p` knows to paste below the line. Phase 2 adds the
+named, numbered, black-hole and clipboard registers.
+
+[walkthroughs/edit-key.md](walkthroughs/edit-key.md) follows `x` and `cw` through the code.

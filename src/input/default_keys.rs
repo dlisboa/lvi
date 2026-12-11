@@ -4,7 +4,7 @@
 //! them with their docs.
 
 use super::keymap::{Action, CharTarget, Keymap, Keymaps};
-use crate::commands::{Operator, normal};
+use crate::commands::{Operator, edit, normal};
 use crate::core::motion::Motion;
 
 /// All default keymaps.
@@ -15,6 +15,7 @@ pub fn default_keymaps() -> Keymaps {
     bind_operators(&mut maps.normal);
     maps.normal
         .bind("<Esc>", Action::Command(&normal::collapse_cursors));
+    bind_edits(&mut maps.normal);
     maps
 }
 
@@ -67,4 +68,29 @@ fn bind_operators(map: &mut Keymap) {
     map.bind("d", Action::Operator(Operator::Delete));
     map.bind("c", Action::Operator(Operator::Change));
     map.bind("y", Action::Operator(Operator::Yank));
+}
+
+/// The simple edit commands.
+fn bind_edits(map: &mut Keymap) {
+    let commands = [
+        ("x", &edit::delete_char),
+        ("<Del>", &edit::delete_char),
+        ("X", &edit::delete_char_before),
+        ("D", &edit::delete_to_eol),
+        ("C", &edit::change_to_eol),
+        ("Y", &edit::yank_line),
+        ("s", &edit::substitute_char),
+        ("p", &edit::paste_after),
+        ("P", &edit::paste_before),
+        ("J", &edit::join_lines),
+        ("u", &edit::undo),
+        ("<C-r>", &edit::redo),
+    ];
+    for (keys, command) in commands {
+        map.bind(keys, Action::Command(command));
+    }
+    map.bind(
+        "r",
+        Action::AwaitChar(CharTarget::Command(&edit::replace_char)),
+    );
 }

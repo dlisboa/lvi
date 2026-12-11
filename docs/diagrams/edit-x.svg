@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="400" viewBox="0 0 740 400">
+<style>
+  .bg{fill:#fbfbfd;stroke:#d8dbe3}
+  .t{font:13px ui-monospace,'SF Mono',Menlo,monospace;fill:#1f2430}
+  .s{font:11px ui-monospace,'SF Mono',Menlo,monospace;fill:#6b7280}
+  .h{font:bold 14px ui-monospace,'SF Mono',Menlo,monospace;fill:#1f2430}
+  .nl{fill:#9aa3b5}
+  .node{fill:#eef2ff;stroke:#5468c4;stroke-width:1.2}
+  .leaf{fill:#ecf7ef;stroke:#3f8f5a;stroke-width:1.2}
+  .fold{fill:#f1f2f5;stroke:#b4bac6;stroke-dasharray:4 3}
+  .hl{fill:#fff1e2;stroke:#e07b24;stroke-width:2.4}
+  .edge{stroke:#9aa3b5;stroke-width:1.4;fill:none}
+  .edgehl{stroke:#e07b24;stroke-width:2.6;fill:none}
+  .del{fill:#fde8e8;stroke:#c0392b}
+  .ins{fill:#e3f5e8;stroke:#2e8b57}
+  .ret{fill:#eef2ff;stroke:#5468c4}
+  .delt,.inst,.rett,.hlt{font:13px ui-monospace,'SF Mono',Menlo,monospace}
+  .delt{fill:#c0392b} .inst{fill:#2e8b57} .rett{fill:#5468c4} .hlt{fill:#c2620f}
+  .strike{stroke:#c0392b;stroke-width:2}
+  .cur{fill:#e07b24}
+  .arrow{stroke:#e07b24;stroke-width:1.6;fill:none;stroke-dasharray:5 3}
+  .map{stroke:#9aa3b5;stroke-width:1.2;fill:none}
+  @media (prefers-color-scheme: dark){
+    .bg{fill:#1b1d26;stroke:#2c3040}
+    .t,.h{fill:#e6e8ef} .s{fill:#9aa0ae} .nl{fill:#5f677b}
+    .node{fill:#232a45;stroke:#7f95f0} .leaf{fill:#1d3326;stroke:#6cc28a}
+    .fold{fill:#23262f;stroke:#4a5060}
+    .hl{fill:#3a2a18;stroke:#ffa657} .edge{stroke:#5a6278} .edgehl{stroke:#ffa657}
+    .del{fill:#3b1f22;stroke:#f07178} .ins{fill:#1d3326;stroke:#6cc28a} .ret{fill:#232a45;stroke:#7f95f0}
+    .delt{fill:#f07178} .inst{fill:#6cc28a} .rett{fill:#8fa4f5} .hlt{fill:#ffa657}
+    .strike{stroke:#f07178} .cur{fill:#ffa657} .arrow{stroke:#ffa657} .map{stroke:#5a6278}
+  }
+</style>
+<rect class="bg" x="0.5" y="0.5" width="739" height="399" rx="10"/>
+<text class="h" x="24" y="32" text-anchor="start" xml:space="preserve">x on "abcd" with the cursor on c: one ChangeSet, one history step</text>
+<text class="s" x="24" y="100" text-anchor="start" xml:space="preserve">rope before</text>
+<rect class="ret" x="142" y="78" width="68" height="34" rx="4"/>
+<text class="t" x="176.0" y="101" text-anchor="middle" xml:space="preserve">a</text>
+<text class="s" x="176.0" y="72" text-anchor="middle" xml:space="preserve">0</text>
+<rect class="ret" x="214" y="78" width="68" height="34" rx="4"/>
+<text class="t" x="248.0" y="101" text-anchor="middle" xml:space="preserve">b</text>
+<text class="s" x="248.0" y="72" text-anchor="middle" xml:space="preserve">1</text>
+<rect class="del" x="286" y="78" width="68" height="34" rx="4"/>
+<text class="delt" x="320.0" y="101" text-anchor="middle" xml:space="preserve">c</text>
+<text class="s" x="320.0" y="72" text-anchor="middle" xml:space="preserve">2</text>
+<rect class="ret" x="358" y="78" width="68" height="34" rx="4"/>
+<text class="t" x="392.0" y="101" text-anchor="middle" xml:space="preserve">d</text>
+<text class="s" x="392.0" y="72" text-anchor="middle" xml:space="preserve">3</text>
+<line class="strike" x1="290" y1="95" x2="350" y2="95"/>
+<path class="cur" d="M314.0,124 L326.0,124 L320.0,116 Z"/>
+<path class="map" d="M143,146 L143,140 L281,140 L281,146"/>
+<text class="rett" x="212.0" y="158" text-anchor="middle" xml:space="preserve">Retain 2</text>
+<path class="map" d="M287,146 L287,140 L353,140 L353,146"/>
+<text class="delt" x="320.0" y="158" text-anchor="middle" xml:space="preserve">Delete 1</text>
+<path class="map" d="M359,146 L359,140 L425,140 L425,146"/>
+<text class="rett" x="392.0" y="158" text-anchor="middle" xml:space="preserve">Retain 1</text>
+<path class="edge" d="M176.0,166 C176.0,190.0 176.0,190.0 176.0,214"/>
+<path class="edge" d="M248.0,166 C248.0,190.0 248.0,190.0 248.0,214"/>
+<path class="edge" d="M392.0,166 C392.0,190.0 320.0,190.0 320.0,214"/>
+<text class="s" x="24" y="258" text-anchor="start" xml:space="preserve">rope after</text>
+<rect class="ret" x="142" y="236" width="68" height="34" rx="4"/>
+<text class="t" x="176.0" y="259" text-anchor="middle" xml:space="preserve">a</text>
+<text class="s" x="176.0" y="230" text-anchor="middle" xml:space="preserve">0</text>
+<rect class="ret" x="214" y="236" width="68" height="34" rx="4"/>
+<text class="t" x="248.0" y="259" text-anchor="middle" xml:space="preserve">b</text>
+<text class="s" x="248.0" y="230" text-anchor="middle" xml:space="preserve">1</text>
+<rect class="ret" x="286" y="236" width="68" height="34" rx="4"/>
+<text class="t" x="320.0" y="259" text-anchor="middle" xml:space="preserve">d</text>
+<text class="s" x="320.0" y="230" text-anchor="middle" xml:space="preserve">2</text>
+<path class="cur" d="M314.0,282 L326.0,282 L320.0,274 Z"/>
+<rect class="node" x="470" y="74" width="250" height="176" rx="8"/>
+<text class="h" x="482" y="96" text-anchor="start" xml:space="preserve">History: one Step</text>
+<text class="t" x="482" y="118" text-anchor="start" xml:space="preserve">forward  Retain 2</text>
+<text class="t" x="482" y="134" text-anchor="start" xml:space="preserve">         Delete 1</text>
+<text class="t" x="482" y="150" text-anchor="start" xml:space="preserve">         Retain 1</text>
+<text class="t" x="482" y="166" text-anchor="start" xml:space="preserve">inverse  Retain 2</text>
+<text class="t" x="482" y="182" text-anchor="start" xml:space="preserve">         Insert "c"</text>
+<text class="t" x="482" y="198" text-anchor="start" xml:space="preserve">         Retain 1</text>
+<text class="t" x="482" y="214" text-anchor="start" xml:space="preserve">cursors  before: 2</text>
+<text class="t" x="482" y="230" text-anchor="start" xml:space="preserve">         after:  2</text>
+<text class="t" x="24" y="320" text-anchor="start" xml:space="preserve">1. delete_char runs the operator d with the motion l: range 2..3.</text>
+<text class="t" x="24" y="338" text-anchor="start" xml:space="preserve">2. Document::apply computes the inverse from the old rope, applies the</text>
+<text class="t" x="24" y="356" text-anchor="start" xml:space="preserve">   changeset, maps the cursors and records (forward, inverse) in a new step.</text>
+<text class="t" x="24" y="374" text-anchor="start" xml:space="preserve">3. u applies the inverse: Insert "c" at 2. The cursor goes back to 2.</text>
+</svg>
