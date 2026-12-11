@@ -9,14 +9,18 @@
 | Keys | Action |
 |---|---|
 | `<Space>/` | Clear the search highlight, as :nohlsearch (<Space>/) |
+| `<Space>:` | Open the ex-command picker (<Space>:) |
+| `<Space>S` | Open the workspace symbol picker (<Space>S) |
 | `<Space>a` | Show the code actions at the cursor (<Space>a) |
-| `<Space>b` | A picker: not yet, it arrives in Phase 3 |
-| `<Space>d` | A picker: not yet, it arrives in Phase 3 |
-| `<Space>f` | A picker: not yet, it arrives in Phase 3 |
+| `<Space>b` | Open the buffer fuzzy picker (<Space>b) |
+| `<Space>d` | Open the diagnostics picker (<Space>d) |
+| `<Space>f` | Open the file fuzzy picker (<Space>f) |
+| `<Space>g` | Search across files with :grep (<Space>g) |
+| `<Space>j` | Open the jumplist picker (<Space>j) |
 | `<Space>k` | Show the documentation of the symbol under the cursor (K) |
 | `<Space>p` | Paste from the clipboard (<Space>p) |
 | `<Space>r` | Rename the symbol under the cursor (<Space>r) |
-| `<Space>s` | A picker: not yet, it arrives in Phase 3 |
+| `<Space>s` | Open the document symbol picker (<Space>s) |
 | `<Space>w+` | Make the window taller by the count (<C-w>+) |
 | `<Space>w-` | Make the window shorter by the count (<C-w>-) |
 | `<Space>w<lt>` | Make the window narrower by the count (<C-w><) |

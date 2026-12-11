@@ -52,6 +52,10 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:cnext` | `:cn` | `:quickfix-next` |  | Go to the next quickfix item |
 | `:cprevious` | `:cp` | `:cprev`, `:quickfix-prev` |  | Go to the previous quickfix item |
 | `:help` | `:h` |  |  | Show the help for a tag, or the help index |
+| `:find-file` | `:find-file` | `:Files`, `:file-picker` |  | Open the file fuzzy picker |
+| `:buffer-picker` | `:buffer-picker` | `:Buffers` |  | Open the buffer fuzzy picker |
+| `:symbols` | `:symbols` | `:symbol-picker` |  | Open the document symbol picker |
+| `:grep` | `:gr` | `:Grep`, `:global-search` |  | Search across workspace files: :grep {pattern} |
 | `:nohlsearch` | `:noh` | `:clear-search-highlight` |  | Hide the search highlight until the next search |
 
 ## Options for `:set`

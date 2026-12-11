@@ -42,10 +42,6 @@ command!(
     }
 );
 
-command!(not_yet, "A picker: not yet, it arrives in Phase 3", |cx| {
-    cx.editor.set_info("not yet: arrives in phase 3");
-});
-
 /// Run `command` with the register `+`.
 fn run_with_clipboard(cx: &mut Context<'_>, command: &Command) {
     let mut inner = Context {

@@ -6,7 +6,7 @@
 use super::keymap::{Action, CharTarget, Keymap, Keymaps};
 use crate::commands::{
     Operator, cmdline, diagnostics, edit, help, insert, leader, lsp, marks, multicursor, normal,
-    objects, replace, scroll, search, surround, visual, widen, windows,
+    objects, pickers, replace, scroll, search, surround, visual, widen, windows,
 };
 use crate::core::motion::Motion;
 use crate::core::textobject::{SyntaxObject, TextObject};
@@ -468,9 +468,17 @@ fn bind_leader(normal: &mut Keymap, visual: &mut Keymap) {
     normal.bind("<Space>r", Action::Command(&lsp::rename));
     normal.bind("<Space>a", Action::Command(&lsp::code_actions));
     normal.bind("<Space>k", Action::Command(&lsp::hover));
-    for key in ["f", "b", "s", "d"] {
-        normal.bind(&format!("<Space>{key}"), Action::Command(&leader::not_yet));
-    }
+    normal.bind("<Space>f", Action::Command(&pickers::find_files));
+    normal.bind("<Space>b", Action::Command(&pickers::pick_buffers));
+    normal.bind("<Space>s", Action::Command(&pickers::pick_symbols));
+    normal.bind(
+        "<Space>S",
+        Action::Command(&pickers::pick_workspace_symbols),
+    );
+    normal.bind("<Space>d", Action::Command(&pickers::pick_diagnostics));
+    normal.bind("<Space>:", Action::Command(&pickers::pick_commands));
+    normal.bind("<Space>j", Action::Command(&pickers::pick_jumplist));
+    normal.bind("<Space>g", Action::Command(&pickers::pick_grep));
 }
 
 /// The LSP keys and the quickfix keys. `gr` replaces Vim's virtual

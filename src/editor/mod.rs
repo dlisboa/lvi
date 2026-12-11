@@ -93,6 +93,27 @@ pub enum SurroundRequest {
     Replace(Vec<crate::core::surround::Delimiters>),
 }
 
+/// A picker that a command asks `App` to open.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PickerRequest {
+    /// Files in the workspace (`<Space>f`, `:find-file`).
+    Files,
+    /// Open buffers (`<Space>b`, `:buffer-picker`).
+    Buffers,
+    /// Diagnostics across open documents (`<Space>d`).
+    Diagnostics,
+    /// Document symbols (`<Space>s`, `:symbols`).
+    DocumentSymbols,
+    /// Workspace symbols (`<Space>S`).
+    WorkspaceSymbols,
+    /// Ex commands (`<Space>:`).
+    ExCommands,
+    /// Jumplist entries (`<Space>j`).
+    Jumplist,
+    /// Live grep across workspace files (`<Space>g`, `:grep {pat}`).
+    Grep(String),
+}
+
 /// Work that an ex command asks the app to do, because it needs to send
 /// keys or run more ex commands (`:normal`, `:g`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -198,6 +219,8 @@ pub struct Editor {
     pub confirm: Option<ConfirmState>,
     /// Work for the app after an ex command.
     pub ex_requests: Vec<ExRequest>,
+    /// A picker that a command asked the app to open.
+    pub picker_request: Option<PickerRequest>,
     /// Requests for the language server, sent by the app after the event.
     pub lsp_requests: Vec<lsp_state::LspRequest>,
     /// The quickfix list.
@@ -257,6 +280,7 @@ impl Editor {
             last_replacement: None,
             confirm: None,
             ex_requests: Vec::new(),
+            picker_request: None,
             lsp_requests: Vec::new(),
             quickfix: quickfix::Quickfix::default(),
             shell_interactive: false,

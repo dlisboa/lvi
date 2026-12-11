@@ -10,6 +10,13 @@ operator, `<Space>` is still the motion `l`.
 |<Space>r|   rename (|lsp|)
 |<Space>a|   code actions (|lsp|)
 |<Space>k|   hover (|lsp|)
-|<Space>f| |<Space>b| |<Space>s| |<Space>d|   pickers, in Phase 3
+|<Space>f|   find files (|:find-file|)
+|<Space>b|   buffer picker (|:buffer-picker|)
+|<Space>s|   document symbols (|:symbols|)
+|<Space>S|   workspace symbols
+|<Space>d|   diagnostics picker
+|<Space>g|   workspace grep (|:grep|)
+|<Space>j|   jumplist picker
+|<Space>:|   ex-command picker
 
 Wait after `<Space>` and the which-key popup lists the keys (|which-key|).

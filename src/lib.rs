@@ -18,6 +18,7 @@ pub mod config;
 pub mod core;
 pub mod editor;
 pub mod event;
+pub mod fuzzy;
 pub mod help;
 pub mod input;
 pub mod lsp;

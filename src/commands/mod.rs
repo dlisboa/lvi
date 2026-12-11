@@ -29,6 +29,7 @@ pub mod multicursor;
 pub mod normal;
 pub mod objects;
 pub mod operators;
+pub mod pickers;
 pub mod replace;
 pub mod scroll;
 pub mod search;
@@ -175,7 +176,14 @@ pub static ALL: &[&Command] = &[
     &leader::clipboard_yank,
     &leader::clipboard_paste,
     &leader::clear_highlight,
-    &leader::not_yet,
+    &pickers::find_files,
+    &pickers::pick_buffers,
+    &pickers::pick_symbols,
+    &pickers::pick_workspace_symbols,
+    &pickers::pick_diagnostics,
+    &pickers::pick_commands,
+    &pickers::pick_jumplist,
+    &pickers::pick_grep,
     &surround::delete_surround,
     &surround::change_surround,
     &surround::visual_surround,

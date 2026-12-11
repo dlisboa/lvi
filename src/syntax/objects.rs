@@ -117,6 +117,17 @@ fn with_comma(text: &Rope, (s, e): (usize, usize)) -> (usize, usize) {
     }
 }
 
+/// All start positions of `object` in the document, in order.
+pub fn all_starts(syntax: &Syntax, text: &Rope, object: SyntaxObject) -> Vec<usize> {
+    let mut starts: Vec<usize> = captures(syntax, text, &format!("{}.outer", object.capture()))
+        .into_iter()
+        .map(|(s, _)| s)
+        .collect();
+    starts.sort_unstable();
+    starts.dedup();
+    starts
+}
+
 /// The start of the next (`forward`) or previous `object` from `pos`.
 pub fn next_start(
     syntax: &Syntax,

@@ -1,0 +1,155 @@
+//! Fuzzy picker tests and snapshot (Task 3.6).
+
+use std::borrow::Cow;
+use std::path::PathBuf;
+use std::time::Instant;
+
+use lvi::editor::Editor;
+use lvi::editor::lsp_state::{Diagnostic, Severity};
+use lvi::testing::harness::Harness;
+use lvi::ui::compositor::Component;
+use lvi::ui::picker::{Open, Picker, PickerItem, PreviewTarget};
+
+#[derive(Debug, Clone)]
+struct TestItem {
+    label: String,
+    path: Option<PathBuf>,
+}
+
+impl PickerItem for TestItem {
+    fn text(&self) -> Cow<'_, str> {
+        Cow::Borrowed(&self.label)
+    }
+
+    fn preview(&self) -> Option<PreviewTarget> {
+        self.path.as_ref().map(|p| PreviewTarget::File {
+            path: p.clone(),
+            line: 0,
+        })
+    }
+
+    fn on_accept(&self, ed: &mut Editor, how: Open) {
+        if let Some(path) = &self.path {
+            let _ = match how {
+                Open::Current => ed.open_path(path),
+                Open::Split => {
+                    ed.split(lvi::editor::layout::Dir::Horizontal, None);
+                    ed.open_path(path)
+                }
+                Open::VSplit => {
+                    ed.split(lvi::editor::layout::Dir::Vertical, None);
+                    ed.open_path(path)
+                }
+            };
+        } else {
+            ed.set_info(format!("picked:{}:{how:?}", self.label));
+        }
+    }
+}
+
+#[test]
+fn picker_filters_and_accepts() {
+    let mut h = Harness::with_size("|a\n", 72, 18);
+    let items = vec![
+        TestItem {
+            label: "src/main.rs".into(),
+            path: None,
+        },
+        TestItem {
+            label: "src/fuzzy.rs".into(),
+            path: None,
+        },
+        TestItem {
+            label: "docs/README.md".into(),
+            path: None,
+        },
+    ];
+    h.app.layers.push(Box::new(Picker::new("files", items)));
+    h.keys("fuz<CR>");
+    assert!(!h.app.layers.has("picker"));
+    assert_eq!(h.message().as_deref(), Some("picked:src/fuzzy.rs:Current"));
+}
+
+#[test]
+fn picker_vsplit_open() {
+    let mut h = Harness::with_size("|a\n", 72, 18);
+    let sample = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sample.rs");
+    let items = vec![TestItem {
+        label: "tests/fixtures/sample.rs".into(),
+        path: Some(sample),
+    }];
+    h.app.layers.push(Box::new(Picker::new("files", items)));
+    h.keys("<C-v>");
+    assert!(!h.app.layers.has("picker"));
+    assert_eq!(h.app.editor.views.len(), 2, "opened in a vertical split");
+    assert_eq!(h.app.editor.current().1.display_name(), "sample.rs");
+}
+
+#[test]
+fn picker_sources_buffers_diagnostics_commands_and_grep() {
+    let mut h = Harness::with_size("|fn alpha() {}\nfn beta() {}\n", 72, 18);
+    h.app.editor.current_mut().1.diagnostics.push(Diagnostic {
+        range: (0, 2),
+        severity: Severity::Error,
+        message: "bad token".into(),
+        source: None,
+        code: None,
+    });
+    h.keys("<Space>d");
+    assert!(h.app.layers.has("picker"), "diagnostics picker opens");
+    assert!(h.screen().contains("bad token"));
+    h.keys("<Esc>");
+    assert!(!h.app.layers.has("picker"));
+
+    h.keys("<Space>b");
+    assert!(h.app.layers.has("picker"), "buffer picker opens");
+    h.keys("<Esc>");
+
+    h.keys(":grep word_counts<CR>");
+    assert!(h.app.layers.has("picker"), ":grep opens picker");
+    assert!(h.screen().contains("sample.rs"));
+    h.keys("<Esc>");
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore = "timing check runs in release mode")]
+fn picker_100k_items_under_16ms() {
+    let items: Vec<TestItem> = (0..100_000)
+        .map(|i| TestItem {
+            label: format!("src/module_{}/component_{}.rs", i / 100, i % 100),
+            path: None,
+        })
+        .collect();
+    let mut picker = Picker::new("files", items);
+    let mut editor = Editor::with_text(lvi::config::Config::default(), "a\n");
+    for ch in "mod_42 comp".chars() {
+        let key = lvi::input::key::KeyEvent::char(ch);
+        picker.handle_key(key, &mut editor);
+    }
+    let start = Instant::now();
+    picker.handle_key(lvi::input::key::KeyEvent::char('5'), &mut editor);
+    let elapsed = start.elapsed();
+    assert!(
+        elapsed.as_millis() < 16,
+        "100k incremental filter took {elapsed:?}"
+    );
+}
+
+#[test]
+fn p3_file_picker_snapshot() {
+    let mut h = Harness::with_size("|fn main() {}\n", 76, 18);
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let items = vec![
+        TestItem {
+            label: "tests/fixtures/sample.rs".into(),
+            path: Some(root.join("tests/fixtures/sample.rs")),
+        },
+        TestItem {
+            label: "tests/fixtures/hello.txt".into(),
+            path: Some(root.join("tests/fixtures/hello.txt")),
+        },
+    ];
+    h.app.layers.push(Box::new(Picker::new("files", items)));
+    h.keys("sam");
+    h.assert_screen("p3_file_picker");
+}

@@ -107,6 +107,7 @@ pub static EX_COMMANDS: LazyLock<Vec<ExCommand>> = LazyLock::new(|| {
         lsp::COMMANDS.as_slice(),
         lsp::FEATURE_COMMANDS.as_slice(),
         help::COMMANDS.as_slice(),
+        crate::commands::pickers::EX_PICKER_COMMANDS.as_slice(),
         misc.as_slice(),
     ]
     .concat()

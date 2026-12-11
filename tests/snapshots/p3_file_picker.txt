@@ -1,0 +1,19 @@
+cursor: Some((4, 0)) Block
+  1 fn main() {}
+    ~ ╭─ files ──────────────────────────────────────────────────────╮
+    ~ │ > sam                                                    1/2 │
+    ~ │──────────────────────────────────────────────────────────────│
+    ~ │ tests/fixtures/sample.rs  │ //! A small file for screenshots │
+    ~ │                           │                                  │
+    ~ │                           │ use std::collections::HashMap;   │
+    ~ │                           │                                  │
+    ~ │                           │ /// Count the words in `text`.   │
+    ~ │                           │ fn word_counts(text: &str) -> Ha │
+    ~ │                           │     let mut counts = HashMap::ne │
+    ~ │                           │     for word in text.split_white │
+    ~ │                           │         *counts.entry(word).or_i │
+    ~ │                           │     }                            │
+    ~ ╰──────────────────────────────────────────────────────────────╯
+    ~
+ NOR  [No Name]                                                    1:1 100%
+

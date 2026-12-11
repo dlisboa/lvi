@@ -32,6 +32,10 @@ Each picture comes from a script in `shots/`, run on the real release binary in 
 
 ![p3-decorations](p3-decorations.png)
 
+## p3-picker
+
+![p3-picker](p3-picker.png)
+
 ## p3-popups
 
 ![p3-popups](p3-popups.png)

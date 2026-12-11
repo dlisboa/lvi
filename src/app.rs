@@ -15,6 +15,7 @@ mod ex_requests;
 pub mod lsp;
 mod lsp_edits;
 mod lsp_features;
+mod pickers;
 mod repeat;
 mod which_key;
 
@@ -128,6 +129,7 @@ impl<B: Backend> App<B> {
     /// Handle one event.
     pub fn handle_event(&mut self, event: Event) {
         self.dispatch(event);
+        self.handle_picker_request();
         self.editor.sync_views();
         self.sync_lsp();
         self.layers.prune(&self.editor);
