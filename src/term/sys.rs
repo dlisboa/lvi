@@ -122,7 +122,8 @@ pub fn make_raw(termios: &Termios) -> Termios {
     raw
 }
 
-/// The size of the terminal on stdout, as `(columns, rows)`.
+/// The size of the terminal on stdout, as `(columns, rows)`. Some ptys
+/// report 0 × 0 when no size is set; `terminal_size` handles that.
 ///
 /// # Errors
 ///
@@ -189,4 +190,13 @@ pub fn read_fd(fd: c_int, buf: &mut [u8]) -> io::Result<usize> {
     // writable for the duration of the call.
     let n = unsafe { read(fd, buf.as_mut_ptr().cast::<c_void>(), buf.len()) };
     usize::try_from(n).map_err(|_| io::Error::last_os_error())
+}
+
+/// The terminal size, or 80 × 24 if the terminal does not report one (an
+/// error, or 0 columns or 0 rows).
+pub fn terminal_size() -> (u16, u16) {
+    window_size()
+        .ok()
+        .filter(|&(w, h)| w > 0 && h > 0)
+        .unwrap_or((80, 24))
 }

@@ -12,6 +12,20 @@ Code: `src/term/`. lvi does not use `crossterm` or `termion` (ADR
 | `keytest.rs` | `lvi --keytest`: print each decoded key. |
 | `backend.rs` | `Backend`: write one frame (Task 1.6). |
 
+## Start-up and exit
+
+`app::run_in_terminal` starts the editor in the terminal. `main.rs` calls it for `lvi [FILE]`.
+
+1. Check that stdin and stdout are terminals (`sys::is_tty`). If not, exit with an error.
+2. `raw::install_panic_hook`.
+3. `RawMode::enable`.
+4. Write `ENTER_ALT_SCREEN` and `ENABLE_BRACKETED_PASTE`.
+5. Read the size with `sys::terminal_size`. Some ptys report 0 × 0 when no size is set; then the
+   size is 80 × 24.
+6. Start the input thread (`event::spawn_input_thread`) and run `App::run`. On `Event::Resize`,
+   the backend reads the size again (`TerminalBackend::refresh_size`).
+7. On exit: `raw::restore_terminal`, then the `RawMode` guard restores the termios settings.
+
 ## Raw mode
 
 `RawMode::enable` saves the termios settings of stdin and applies `cfmakeraw`, with `VMIN = 1` and

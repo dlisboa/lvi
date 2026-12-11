@@ -48,9 +48,7 @@ impl<W: Write> TerminalBackend<W> {
 
     /// Read the screen size from the terminal again, after `SIGWINCH`.
     pub fn refresh_size(&mut self) {
-        if let Ok(size) = sys::window_size() {
-            self.size = size;
-        }
+        self.size = sys::terminal_size();
     }
 
     /// Give back the writer. For tests.

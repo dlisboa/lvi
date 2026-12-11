@@ -11,18 +11,22 @@
 //! the same code as the terminal. `docs/keypress-lifecycle.md` follows one
 //! key through all of it.
 
-use std::io;
-use std::sync::mpsc::Receiver;
+use std::io::{self, Write};
+use std::sync::mpsc::{self, Receiver};
+use std::time::Duration;
 
 use crate::commands::{self, Operator, cmdline, insert, search};
 use crate::core::rect::Rect;
 use crate::editor::Editor;
 use crate::editor::mode::Mode;
-use crate::event::Event;
+use crate::event::{Event, spawn_input_thread};
 use crate::input::key::{KeyCode, KeyEvent};
 use crate::input::keymap::{Action, Lookup};
 use crate::input::pending::{Pending, Resolution, Resolved, Step};
-use crate::term::backend::Backend;
+use crate::term::backend::{Backend, TerminalBackend};
+use crate::term::escape::{ENABLE_BRACKETED_PASTE, ENTER_ALT_SCREEN};
+use crate::term::raw::{self, RawMode};
+use crate::term::sys;
 use crate::ui::render::render;
 use crate::ui::surface::Surface;
 
@@ -180,4 +184,34 @@ impl<B: Backend> App<B> {
         }
         Ok(())
     }
+}
+
+/// Run `editor` in the real terminal until the user quits.
+///
+/// Start-up order: check for a terminal, install the panic hook, raw mode,
+/// alternate screen and bracketed paste, then the input thread and the
+/// loop. On the way out, `raw::restore_terminal` undoes all of it. The
+/// panic hook runs the same restore, because `panic = "abort"` skips `Drop`.
+///
+/// # Errors
+///
+/// Fails if stdin or stdout is not a terminal, or if a terminal call fails.
+pub fn run_in_terminal(editor: Editor) -> io::Result<()> {
+    if !sys::is_tty(0) || !sys::is_tty(1) {
+        return Err(io::Error::other("lvi needs a terminal on stdin and stdout"));
+    }
+    raw::install_panic_hook();
+    let raw_mode = RawMode::enable()?;
+    let mut out = io::stdout();
+    write!(out, "{ENTER_ALT_SCREEN}{ENABLE_BRACKETED_PASTE}")?;
+    out.flush()?;
+    let size = sys::terminal_size();
+    let esc_timeout = Duration::from_millis(editor.config.options.esc_timeout_ms);
+    let (tx, rx) = mpsc::channel();
+    let _input = spawn_input_thread(tx, esc_timeout);
+    let mut app = App::new(editor, TerminalBackend::new(io::stdout(), size));
+    let result = app.run(&rx, TerminalBackend::refresh_size);
+    raw::restore_terminal();
+    drop(raw_mode);
+    result
 }
