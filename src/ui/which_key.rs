@@ -14,8 +14,11 @@ use crate::core::rect::Rect;
 use crate::editor::Editor;
 use crate::input::key::KeyEvent;
 
-/// The widest a column gets.
+/// The widest a column gets when there are multiple columns.
 const MAX_COLUMN: usize = 36;
+
+/// The narrowest a column gets when splitting into multiple columns.
+const MIN_COLUMN: usize = 24;
 
 /// The which-key popup.
 #[derive(Debug, Clone)]
@@ -43,16 +46,15 @@ impl WhichKey {
             .unwrap_or(1);
         let usable_w = usize::from(screen.w.saturating_sub(4)).max(1);
         let max_rows = usize::from(screen.h.saturating_sub(4)).max(1);
-        let one_column = self.entries.len() <= max_rows;
-        let cap = if one_column {
-            usable_w.saturating_sub(2)
+        let needed_cols = self.entries.len().div_ceil(max_rows).max(1);
+        let max_cols = (usable_w / (MIN_COLUMN + 2)).max(1);
+        let cols = needed_cols.min(max_cols);
+        let cap = if cols == 1 {
+            usable_w
         } else {
-            MAX_COLUMN
+            (usable_w / cols).saturating_sub(2).min(MAX_COLUMN)
         };
         let col_w = (key_w + 2 + doc_w).min(cap).max(1);
-        let cols = (usable_w / (col_w + 2))
-            .max(1)
-            .min(self.entries.len().div_ceil(max_rows).max(1));
         let rows = self.entries.len().div_ceil(cols).min(max_rows);
         (col_w, cols, rows)
     }

@@ -1,30 +1,380 @@
-//! A menu of choices near the cursor: code actions and completion.
+//! Reusable scrollable menu (`Menu<T: MenuItem>`) and the LSP action/completion
+//! menu layer (`ActionMenu`).
 //!
-//! | Key | Code actions | Completion (insert mode) |
-//! |---|---|---|
-//! | `1`–`9` | pick that item | (typed as text) |
-//! | `<C-n>` `<Down>` `<Tab>`, and `j` | next item | next item (not `j`) |
-//! | `<C-p>` `<Up>` `<S-Tab>`, and `k` | previous item | previous item (not `k`) |
-//! | `<CR>` | pick the item | accept the item |
-//! | `<Esc>` | close | close, and `<Esc>` leaves insert mode |
-//! | other keys | kept | go to insert mode; the list filters by the typed word |
-//!
-//! A pick pushes an `LspRequest` (`PickCodeAction`, `AcceptCompletion`)
-//! with the index of the item in the full list; the app does the work.
+//! `Menu<T>` renders a rounded popup with selection, scrolling, a `▐`
+//! scrollbar when items overflow, and an optional documentation side panel
+//! for the selected item. Command-line completion, LSP code actions and LSP
+//! completion all build on `Menu<T>`.
 
 use super::compositor::{Component, EventResult};
-use super::popup::{Anchor, draw_box, place};
+use super::popup::{Anchor, draw_box, pad_x, place};
+use super::style::Style;
 use super::surface::Surface;
+use super::theme::Theme;
 use crate::core::rect::Rect;
+use crate::core::width::char_width;
 use crate::editor::Editor;
 use crate::editor::lsp_state::LspRequest;
 use crate::editor::mode::Mode;
 use crate::input::key::{KeyCode, KeyEvent, Mods};
 
-/// The most items that the menu shows at once.
-const MAX_ROWS: usize = 12;
+/// The default row limit of a menu.
+const DEFAULT_MAX_ROWS: usize = 12;
 
-/// What the menu is for.
+/// The widest a documentation side panel gets, in cells.
+const MAX_DOC_WIDTH: u16 = 48;
+
+/// The narrowest side panel worth drawing, in cells.
+const MIN_DOC_WIDTH: u16 = 16;
+
+/// A styled piece of text inside a `Line`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Span {
+    /// The text.
+    pub text: String,
+    /// Style patched onto the row's base style.
+    pub style: Style,
+}
+
+impl Span {
+    /// A span with `text` and `style`.
+    pub fn new(text: impl Into<String>, style: Style) -> Self {
+        Self {
+            text: text.into(),
+            style,
+        }
+    }
+}
+
+/// A line of styled spans, drawn on one row of a `Menu`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Line {
+    /// The spans from left to right.
+    pub spans: Vec<Span>,
+}
+
+impl Line {
+    /// A line with one unstyled span.
+    pub fn plain(text: impl Into<String>) -> Self {
+        Self {
+            spans: vec![Span::new(text, Style::new())],
+        }
+    }
+
+    /// A line made from `spans`.
+    pub fn new(spans: Vec<Span>) -> Self {
+        Self { spans }
+    }
+
+    /// The display width of the line in cells.
+    pub fn width(&self) -> usize {
+        self.spans
+            .iter()
+            .flat_map(|s| s.text.chars())
+            .map(|c| char_width(c, 1, 0))
+            .sum()
+    }
+
+    /// Draw the line from `(x, y)` up to `max_x`, patching each span onto `base`.
+    pub fn draw(&self, surface: &mut Surface, mut x: u16, y: u16, base: Style, max_x: u16) {
+        for span in &self.spans {
+            if x >= max_x {
+                break;
+            }
+            let style = base.patch(span.style);
+            x = surface.set_str(x, y, &span.text, style, max_x);
+        }
+    }
+}
+
+/// One entry in a `Menu`.
+pub trait MenuItem: std::fmt::Debug {
+    /// The styled label for the row.
+    fn label(&self) -> Line;
+
+    /// Optional documentation for the side panel when this item is selected.
+    fn doc(&self) -> Option<String> {
+        None
+    }
+}
+
+/// A reusable scrollable menu with an optional doc side panel.
+#[derive(Debug, Clone)]
+pub struct Menu<T: MenuItem> {
+    items: Vec<T>,
+    selected: usize,
+    scroll: usize,
+    title: String,
+    max_rows: usize,
+}
+
+impl<T: MenuItem> Menu<T> {
+    /// A menu showing `items`, with item 0 selected.
+    pub fn new(items: Vec<T>) -> Self {
+        Self {
+            items,
+            selected: 0,
+            scroll: 0,
+            title: String::new(),
+            max_rows: DEFAULT_MAX_ROWS,
+        }
+    }
+
+    /// Set the title shown in the top border.
+    #[must_use]
+    pub fn with_title(mut self, title: impl Into<String>) -> Self {
+        self.title = title.into();
+        self
+    }
+
+    /// Set the maximum number of visible item rows.
+    #[must_use]
+    pub fn with_max_rows(mut self, max_rows: usize) -> Self {
+        self.max_rows = max_rows.max(1);
+        self
+    }
+
+    /// The index of the selected item.
+    pub fn selected(&self) -> usize {
+        self.selected
+    }
+
+    /// Set the selected item index and keep it inside the visible window.
+    pub fn set_selected(&mut self, index: usize) {
+        if self.items.is_empty() {
+            self.selected = 0;
+            self.scroll = 0;
+            return;
+        }
+        self.selected = index.min(self.items.len() - 1);
+        self.keep_selected_visible(self.max_rows);
+    }
+
+    /// Move selection to the next item, wrapping around.
+    pub fn select_next(&mut self) {
+        if !self.items.is_empty() {
+            self.set_selected((self.selected + 1) % self.items.len());
+        }
+    }
+
+    /// Move selection to the previous item, wrapping around.
+    pub fn select_prev(&mut self) {
+        if !self.items.is_empty() {
+            let n = self.items.len();
+            self.set_selected((self.selected + n - 1) % n);
+        }
+    }
+
+    /// The currently selected item, if any.
+    pub fn selected_item(&self) -> Option<&T> {
+        self.items.get(self.selected)
+    }
+
+    fn keep_selected_visible(&mut self, visible_rows: usize) {
+        let vis = visible_rows.max(1);
+        if self.selected < self.scroll {
+            self.scroll = self.selected;
+        } else if self.selected >= self.scroll + vis {
+            self.scroll = self.selected + 1 - vis;
+        }
+    }
+
+    /// Draw the menu at `anchor` inside `screen`, plus the doc panel if present.
+    pub fn render(&self, anchor: Anchor, screen: Rect, surface: &mut Surface, theme: &Theme) {
+        if self.items.is_empty() {
+            return;
+        }
+        let rect = self.box_rect(anchor, screen);
+        let inner = draw_box(surface, rect, &self.title, theme.popup_border, theme.popup);
+        if inner.is_empty() {
+            return;
+        }
+        let vis = usize::from(inner.h);
+        let scroll = clamp_scroll(self.scroll, self.selected, self.items.len(), vis);
+        let has_bar = self.items.len() > vis && inner.w > 2;
+        let row_w = inner.w - u16::from(has_bar);
+        self.draw_rows(
+            surface,
+            Rect::new(inner.x, inner.y, row_w, inner.h),
+            scroll,
+            theme,
+        );
+        if has_bar {
+            draw_scrollbar(surface, inner, scroll, self.items.len(), theme.popup_border);
+        }
+        if let Some(doc) = self.selected_item().and_then(MenuItem::doc)
+            && !doc.trim().is_empty()
+        {
+            draw_doc_panel(surface, rect, screen, &doc, theme);
+        }
+    }
+
+    fn box_rect(&self, anchor: Anchor, screen: Rect) -> Rect {
+        let rows = self.items.len().min(self.max_rows);
+        let needs_bar = self.items.len() > rows;
+        let label_w = self
+            .items
+            .iter()
+            .map(|i| i.label().width())
+            .max()
+            .unwrap_or(1);
+        let title_w = if self.title.is_empty() {
+            0
+        } else {
+            self.title.chars().count() + 4
+        };
+        let content_w = label_w + 2 + usize::from(needs_bar);
+        let w = u16::try_from(content_w.max(title_w) + 2).unwrap_or(u16::MAX);
+        let h = u16::try_from(rows + 2).unwrap_or(u16::MAX);
+        place(anchor, w, h, screen)
+    }
+
+    fn draw_rows(&self, surface: &mut Surface, area: Rect, scroll: usize, theme: &Theme) {
+        let padded = pad_x(area, 1);
+        for row in 0..usize::from(area.h) {
+            let idx = scroll + row;
+            let Some(item) = self.items.get(idx) else {
+                break;
+            };
+            let y = area.y + u16::try_from(row).unwrap_or(0);
+            let style = if idx == self.selected {
+                theme.popup_selected
+            } else {
+                theme.popup
+            };
+            surface.fill(Rect::new(area.x, y, area.w, 1), style);
+            item.label()
+                .draw(surface, padded.x, y, style, padded.right());
+        }
+    }
+}
+
+/// Keep `scroll` valid for the actual inner height (which may shrink on a tiny
+/// terminal).
+fn clamp_scroll(scroll: usize, selected: usize, total: usize, vis: usize) -> usize {
+    let vis = vis.max(1);
+    let mut s = scroll.min(total.saturating_sub(vis));
+    if selected < s {
+        s = selected;
+    } else if selected >= s + vis {
+        s = selected + 1 - vis;
+    }
+    s
+}
+
+/// Draw a `▐` scrollbar thumb on the last column of `inner`.
+fn draw_scrollbar(surface: &mut Surface, inner: Rect, scroll: usize, total: usize, style: Style) {
+    let vis = usize::from(inner.h);
+    if total <= vis || vis == 0 {
+        return;
+    }
+    let thumb_len = (vis * vis / total).max(1).min(vis);
+    let max_scroll = total - vis;
+    let thumb_top = scroll * (vis - thumb_len) / max_scroll;
+    let x = inner.right() - 1;
+    for row in thumb_top..thumb_top + thumb_len {
+        let y = inner.y + u16::try_from(row).unwrap_or(0);
+        surface.set_str(x, y, "▐", style, inner.right());
+    }
+}
+
+/// Draw a documentation box beside `menu_rect` (right if it fits, else left).
+fn draw_doc_panel(surface: &mut Surface, menu_rect: Rect, screen: Rect, doc: &str, theme: &Theme) {
+    let reserve = if screen.h > 2 { 2 } else { 1 };
+    let usable = screen.split_bottom(reserve).0;
+    let Some((rect, wrapped)) = doc_panel_layout(menu_rect, usable, doc) else {
+        return;
+    };
+    let inner = draw_box(surface, rect, "", theme.popup_border, theme.popup);
+    let padded = pad_x(inner, 1);
+    for (i, line) in wrapped.iter().enumerate().take(usize::from(padded.h)) {
+        let row_y = padded.y + u16::try_from(i).unwrap_or(0);
+        surface.set_str(padded.x, row_y, line, theme.popup, padded.right());
+    }
+}
+
+/// Place and wrap a documentation side panel next to `menu_rect`.
+fn doc_panel_layout(menu_rect: Rect, usable: Rect, doc: &str) -> Option<(Rect, Vec<String>)> {
+    let right_space = usable.right().saturating_sub(menu_rect.right());
+    let left_space = menu_rect.x.saturating_sub(usable.x);
+    let (avail_w, on_right) = if right_space >= MIN_DOC_WIDTH {
+        (right_space, true)
+    } else if left_space >= MIN_DOC_WIDTH {
+        (left_space, false)
+    } else {
+        return None;
+    };
+    let max_box_w = avail_w.min(MAX_DOC_WIDTH);
+    let wrapped = wrap_doc(doc, usize::from(max_box_w.saturating_sub(4)).max(1));
+    let longest = wrapped.iter().map(|l| l.chars().count()).max().unwrap_or(1);
+    let box_w = u16::try_from(longest + 4)
+        .unwrap_or(max_box_w)
+        .min(max_box_w);
+    let max_h = usable.bottom().saturating_sub(usable.y).max(3);
+    let box_h = u16::try_from(wrapped.len() + 2)
+        .unwrap_or(max_h)
+        .min(menu_rect.h.max(6))
+        .min(max_h);
+    let x = if on_right {
+        menu_rect.right()
+    } else {
+        menu_rect.x - box_w
+    };
+    let y = menu_rect
+        .bottom()
+        .saturating_sub(box_h)
+        .max(usable.y)
+        .min(usable.bottom().saturating_sub(box_h));
+    Some((Rect::new(x, y, box_w, box_h), wrapped))
+}
+
+/// Word-wrap `text` to lines of at most `width` chars.
+fn wrap_doc(text: &str, width: usize) -> Vec<String> {
+    let mut out = Vec::new();
+    for raw in text.lines() {
+        if raw.is_empty() {
+            out.push(String::new());
+            continue;
+        }
+        let mut current = String::new();
+        for word in raw.split_whitespace() {
+            let cur_len = current.chars().count();
+            let word_len = word.chars().count();
+            if cur_len > 0 && cur_len + 1 + word_len > width {
+                out.push(std::mem::take(&mut current));
+            }
+            if !current.is_empty() {
+                current.push(' ');
+            }
+            current.push_str(word);
+        }
+        if !current.is_empty() {
+            out.push(current);
+        }
+    }
+    out
+}
+
+/// A plain menu item with text and optional doc.
+#[derive(Debug, Clone)]
+pub struct SimpleItem {
+    /// Display text.
+    pub text: String,
+    /// Optional documentation.
+    pub doc: Option<String>,
+}
+
+impl MenuItem for SimpleItem {
+    fn label(&self) -> Line {
+        Line::plain(&self.text)
+    }
+
+    fn doc(&self) -> Option<String> {
+        self.doc.clone()
+    }
+}
+
+/// What an `ActionMenu` is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuKind {
     /// Code actions: numbered, modal.
@@ -36,16 +386,16 @@ pub enum MenuKind {
     },
 }
 
-/// The menu layer.
+/// The LSP menu layer (code actions and completion), drawn with `Menu`.
 #[derive(Debug)]
-pub struct Menu {
+pub struct ActionMenu {
     kind: MenuKind,
     items: Vec<String>,
     selected: usize,
     anchor: (u16, u16),
 }
 
-impl Menu {
+impl ActionMenu {
     /// A menu of `items` at the cell `anchor`.
     pub fn new(kind: MenuKind, items: Vec<String>, anchor: (u16, u16)) -> Self {
         Self {
@@ -73,7 +423,7 @@ impl Menu {
         (0..self.items.len()).filter(matches).collect()
     }
 
-    /// Move the selection by `delta`, with wrap-around.
+    /// Move the selection by one step, with wrap-around.
     fn step(&mut self, count: usize, forward: bool) {
         if count > 0 {
             self.selected = if forward {
@@ -84,7 +434,6 @@ impl Menu {
         }
     }
 
-    /// The label of item `i` as shown.
     fn label(&self, i: usize, row: usize) -> String {
         match self.kind {
             MenuKind::CodeActions => format!("{}. {}", row + 1, self.items[i]),
@@ -102,34 +451,28 @@ impl Menu {
     }
 }
 
-impl Component for Menu {
+impl Component for ActionMenu {
     fn render(&self, screen: Rect, surface: &mut Surface, editor: &Editor) {
         let visible = self.visible(editor);
         if visible.is_empty() {
             return;
         }
-        let theme = &editor.config.theme;
-        let rows: Vec<String> = visible
+        let entries: Vec<SimpleItem> = visible
             .iter()
-            .take(MAX_ROWS)
             .enumerate()
-            .map(|(r, &i)| self.label(i, r))
+            .map(|(r, &i)| SimpleItem {
+                text: self.label(i, r),
+                doc: None,
+            })
             .collect();
-        let width = rows.iter().map(|l| l.chars().count()).max().unwrap_or(0);
-        let w = u16::try_from(width + 4).unwrap_or(u16::MAX);
-        let h = u16::try_from(rows.len() + 2).unwrap_or(u16::MAX);
-        let rect = place(Anchor::Cursor(self.anchor.0, self.anchor.1), w, h, screen);
-        let inner = draw_box(surface, rect, "", theme.popup_border, theme.popup);
-        for (row, text) in rows.iter().enumerate().take(usize::from(inner.h)) {
-            let y = inner.y + u16::try_from(row).unwrap_or(0);
-            let style = if row == self.selected {
-                theme.popup_selected
-            } else {
-                theme.popup
-            };
-            surface.fill(Rect::new(inner.x, y, inner.w, 1), style);
-            surface.set_str(inner.x + 1, y, text, style, inner.right());
-        }
+        let mut menu = Menu::new(entries);
+        menu.set_selected(self.selected);
+        menu.render(
+            Anchor::Cursor(self.anchor.0, self.anchor.1),
+            screen,
+            surface,
+            &editor.config.theme,
+        );
     }
 
     fn handle_key(&mut self, key: KeyEvent, editor: &mut Editor) -> EventResult {

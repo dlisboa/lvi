@@ -118,8 +118,22 @@ base      editor view       ui::render
   (it keeps the key), `Ignored` (the key goes down) or `Close { pass_on }` (the layer closes, and the
   key goes on if `pass_on`). Only a key that no layer keeps reaches the modes.
 
-`popup::place` finds a rect near an anchor (the bottom right, the cursor, the center) and clamps it
-above the command line. `popup::draw_box` draws the background, a rounded border and a title.
+`popup::place` finds a rect near an anchor (the bottom right, above the command line, the cursor,
+or the center) and clamps it into the screen above the status line. `popup::draw_box` draws the
+background, a rounded border (`╭╮╰╯─│`) and an optional title.
+
+## Menus and command-line completion
+
+Code: `src/ui/menu.rs`, `src/ui/cmdline.rs`.
+
+`Menu<T: MenuItem>` draws a scrollable list in a rounded popup with 1 cell of horizontal padding.
+When the items overflow the height, a `▐` scrollbar appears on the right inner column. When the
+selected item returns `doc() == Some(_)`, a rounded side panel opens beside the menu with
+word-wrapped text.
+
+- Command-line `<Tab>` completion opens a `Menu` above the status line (`Anchor::AboveCmdline`).
+  Ex commands and `:set` options show their description in the side panel.
+- LSP code actions and completion wrap `Menu` in `ActionMenu`.
 
 ## Which-key
 

@@ -6,10 +6,10 @@ cursor: Some((4, 0)) Block
     ~
     ~
     ~
-    ~
-  ╭─ view ─────────────────────────────────────────────────╮
-  │ b  Scroll so that the cursor line is at the bottom (zb │
-  │ t  Scroll so that the cursor line is at the top (zt)   │
-  │ z  Scroll so that the cursor line is in the middle (zz │
- N╰────────────────────────────────────────────────────────╯
+ ╭─ view ──────────────────────────────────────────────────╮
+ │ b  Scroll so that the cursor line is at the bottom (zb) │
+ │ t  Scroll so that the cursor line is at the top (zt)    │
+ │ z  Scroll so that the cursor line is in the middle (zz) │
+ ╰─────────────────────────────────────────────────────────╯
+ NOR  [No Name]                                     1:1 50%
 

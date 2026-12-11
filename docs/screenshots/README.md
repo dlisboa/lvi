@@ -28,6 +28,10 @@ Each picture comes from a script in `shots/`, run on the real release binary in 
 
 ![p2d-lsp-hover](p2d-lsp-hover.png)
 
+## p3-popups
+
+![p3-popups](p3-popups.png)
+
 ## p3-theme-dark
 
 ![p3-theme-dark](p3-theme-dark.png)

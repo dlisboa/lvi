@@ -28,7 +28,7 @@ use crate::lsp::protocol::{doc_id, hover_text, locations, text_document_position
 use crate::obj;
 use crate::term::backend::Backend;
 use crate::ui::hover::Hover;
-use crate::ui::menu::{Menu, MenuKind};
+use crate::ui::menu::{ActionMenu, MenuKind};
 
 /// What a request was for, to handle its reply.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -365,7 +365,7 @@ impl<B: Backend> App<B> {
         if let Some(lsp) = self.lsp.as_mut() {
             lsp.code_actions = actions.into_iter().map(|a| (server, a)).collect();
         }
-        self.layers.push(Box::new(Menu::new(
+        self.layers.push(Box::new(ActionMenu::new(
             MenuKind::CodeActions,
             titles,
             self.last_cursor.unwrap_or((0, 0)),
@@ -454,7 +454,7 @@ impl<B: Backend> App<B> {
             lsp.completion = Some(CompletionSession { server, items });
         }
         self.layers.remove("menu");
-        let menu = Menu::new(
+        let menu = ActionMenu::new(
             MenuKind::Completion { start },
             labels,
             self.last_cursor.unwrap_or((0, 0)),

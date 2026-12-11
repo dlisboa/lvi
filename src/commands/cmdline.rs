@@ -23,7 +23,7 @@
 use crate::command;
 use crate::commands::ex::{EX_COMMANDS, files::expand_path, find, set::OPTION_SPECS};
 use crate::editor::Editor;
-use crate::editor::message::{CmdLine, Completion};
+use crate::editor::message::{CmdLine, Completion, CompletionItem};
 use crate::editor::mode::Mode;
 use crate::input::key::{KeyCode, KeyEvent, Mods};
 
@@ -68,6 +68,12 @@ pub fn handle_key(editor: &mut Editor, key: KeyEvent) -> Outcome {
         (KeyCode::Down, _) => browse(editor, false),
         (KeyCode::Tab, _) => complete(editor, true),
         (KeyCode::BackTab, _) => complete(editor, false),
+        (KeyCode::Char('n'), Mods::CTRL) if editor.cmdline.completion.is_some() => {
+            complete(editor, true)
+        }
+        (KeyCode::Char('p'), Mods::CTRL) if editor.cmdline.completion.is_some() => {
+            complete(editor, false)
+        }
         _ => {
             let line = &mut editor.cmdline;
             line.completion = None;
@@ -192,16 +198,13 @@ fn show_completion(editor: &mut Editor) {
     };
     let line = &mut editor.cmdline;
     line.text.truncate(c.start);
-    line.text.push_str(&c.items[c.index]);
+    line.text.push_str(&c.items[c.index].text);
     line.cursor = line.text.chars().count();
-    if c.items.len() > 1 {
-        editor.set_info(c.items.join("  "));
-    }
 }
 
 /// The matches for the text before the cursor: where the word starts and
 /// the candidates. Only the `:` line completes.
-fn candidates(editor: &Editor, before: &str) -> Option<(usize, Vec<String>)> {
+fn candidates(editor: &Editor, before: &str) -> Option<(usize, Vec<CompletionItem>)> {
     if editor.cmdline.prefix != ':' {
         return None;
     }
@@ -220,29 +223,49 @@ fn candidates(editor: &Editor, before: &str) -> Option<(usize, Vec<String>)> {
     (!items.1.is_empty()).then_some(items)
 }
 
-/// Command names and aliases that start with `word`.
-fn command_names(word: &str) -> Vec<String> {
-    let mut names: Vec<String> = EX_COMMANDS
+/// Command names and aliases that start with `word`, with their docs.
+fn command_names(word: &str) -> Vec<CompletionItem> {
+    let mut items: Vec<CompletionItem> = EX_COMMANDS
         .iter()
-        .flat_map(|c| std::iter::once(c.name).chain(c.aliases.iter().copied()))
-        .filter(|n| n.starts_with(word) && n.chars().all(|c| c.is_ascii_alphabetic() || c == '-'))
-        .map(str::to_string)
+        .flat_map(|c| {
+            std::iter::once(c.name)
+                .chain(c.aliases.iter().copied())
+                .map(move |n| (n, c.doc))
+        })
+        .filter(|(n, _)| {
+            n.starts_with(word) && n.chars().all(|c| c.is_ascii_alphabetic() || c == '-')
+        })
+        .map(|(n, doc)| CompletionItem {
+            text: n.to_string(),
+            doc: Some(doc.to_string()),
+        })
         .collect();
-    names.sort();
-    names.dedup();
-    names
+    items.sort_by(|a, b| a.text.cmp(&b.text));
+    items.dedup_by(|a, b| a.text == b.text);
+    items
 }
 
-fn argument_candidates(editor: &Editor, command: Option<&str>, word: &str) -> Vec<String> {
+fn plain_items(names: Vec<String>) -> Vec<CompletionItem> {
+    names
+        .into_iter()
+        .map(|text| CompletionItem { text, doc: None })
+        .collect()
+}
+
+fn argument_candidates(editor: &Editor, command: Option<&str>, word: &str) -> Vec<CompletionItem> {
     match command {
-        Some("edit" | "write" | "split" | "vsplit" | "read" | "cd") => path_candidates(word),
+        Some("edit" | "write" | "split" | "vsplit" | "read" | "cd") => {
+            plain_items(path_candidates(word))
+        }
         Some("buffer" | "bdelete") => {
             let names = editor
                 .docs
                 .values()
                 .filter_map(|d| d.path.as_ref())
-                .map(|p| p.display().to_string());
-            names.filter(|n| n.contains(word)).collect()
+                .map(|p| p.display().to_string())
+                .filter(|n| n.contains(word))
+                .collect();
+            plain_items(names)
         }
         Some("help") => {
             let tags = super::help::tags(&editor.config.keys);
@@ -254,13 +277,15 @@ fn argument_candidates(editor: &Editor, command: Option<&str>, word: &str) -> Ve
                 })
                 .collect();
             names.sort_by_key(String::len);
-            names
+            plain_items(names)
         }
         Some("set") => OPTION_SPECS
             .iter()
-            .map(|o| o.name)
-            .filter(|n| n.starts_with(word))
-            .map(str::to_string)
+            .filter(|o| o.name.starts_with(word))
+            .map(|o| CompletionItem {
+                text: o.name.to_string(),
+                doc: Some(o.doc.to_string()),
+            })
             .collect(),
         _ => Vec::new(),
     }

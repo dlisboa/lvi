@@ -2,7 +2,7 @@
 //! it, and the key then runs as usual.
 
 use super::compositor::{Component, EventResult};
-use super::popup::{Anchor, draw_box, place};
+use super::popup::{Anchor, draw_box, pad_x, place};
 use super::surface::Surface;
 use crate::core::rect::Rect;
 use crate::editor::Editor;
@@ -39,9 +39,10 @@ impl Component for Hover {
         let h = u16::try_from(self.lines.len() + 2).unwrap_or(u16::MAX);
         let rect = place(Anchor::Cursor(self.anchor.0, self.anchor.1), w, h, screen);
         let inner = draw_box(surface, rect, "", theme.popup_border, theme.popup);
-        for (i, line) in self.lines.iter().enumerate().take(usize::from(inner.h)) {
-            let y = inner.y + u16::try_from(i).unwrap_or(0);
-            surface.set_str(inner.x + 1, y, line, theme.popup, inner.right());
+        let padded = pad_x(inner, 1);
+        for (i, line) in self.lines.iter().enumerate().take(usize::from(padded.h)) {
+            let y = padded.y + u16::try_from(i).unwrap_or(0);
+            surface.set_str(padded.x, y, line, theme.popup, padded.right());
         }
     }
 

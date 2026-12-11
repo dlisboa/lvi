@@ -13,8 +13,9 @@ For the next agent or model. Read this, then `CLAUDE.md` (the rules), then `docs
 | 3.1 Theme system | done (`f31d266`): see `docs/themes.md` |
 | 3.2 Tree-sitter highlighting | done: see `docs/syntax.md`, ADR 0009 |
 | 3.3 Syntax-aware widen and text objects | done: `docs/syntax.md` |
-| 3.4 Popups, which-key, cmdline completion, polished | next |
-| 3.5 – 3.9 | not started |
+| 3.4 Popups, which-key, cmdline completion, polished | done: `docs/rendering.md` |
+| 3.5 Statusline, gutter, editor decorations | next |
+| 3.6 – 3.9 | not started |
 
 The owner's feedback that drives Phase 3: the UI must fit the terminal theme, dark or light. Text
 uses the terminal's own colors (`Theme::text` is empty); shades come from the terminal background
@@ -45,7 +46,7 @@ uses the terminal's own colors (`Theme::text` is empty); shades come from the te
   `Co-Authored-By` or agent trailers.
 - A new crate needs an ADR in `docs/adr/` and the owner's approval. Spec §4 already approves
   `tree-sitter` and grammar crates for Phase 3 and `unicode-segmentation` for graphemes; still
-  write the ADR (the next number is 0009; 0007 is `gr`, 0008 is the help archive).
+  write the ADR (the next number is 0010; 0009 is tree-sitter).
 - Functions: 40 lines at most, except `match` tables. `cargo xtask check` prints a warning for each
   longer function; only tables are allowed to stay.
 - Screenshots: `cargo xtask shot shots/<name>.keys` drives the release binary in a pty. The header

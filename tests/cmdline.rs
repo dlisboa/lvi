@@ -63,8 +63,8 @@ fn tab_completes_readable_alias_and_cycles() {
     h.keys("<S-Tab>");
     assert_eq!(line(&h), first);
     assert!(
-        h.message().is_some_and(|m| m.contains("write")),
-        "the matches are shown"
+        h.screen().contains("write"),
+        "the matches are shown in the completion popup"
     );
 }
 

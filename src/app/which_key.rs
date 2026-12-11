@@ -101,7 +101,7 @@ fn group_entries(label: &'static str, node: &Node) -> WhichKey {
             entries: Vec::new(),
         };
     };
-    let entries = children
+    let mut entries: Vec<(String, String)> = children
         .iter()
         .map(|(key, child)| {
             let doc = match child {
@@ -113,6 +113,11 @@ fn group_entries(label: &'static str, node: &Node) -> WhichKey {
             (key.to_string(), doc)
         })
         .collect();
+    entries.sort_by(|a, b| {
+        a.0.to_lowercase()
+            .cmp(&b.0.to_lowercase())
+            .then_with(|| a.0.cmp(&b.0))
+    });
     let title = if label.is_empty() { "keys" } else { label };
     WhichKey {
         title: title.to_string(),

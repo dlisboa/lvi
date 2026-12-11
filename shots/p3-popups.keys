@@ -1,0 +1,4 @@
+# size 72x18 file=tests/fixtures/sample.rs bg=1e1e2e
+:wr<Tab>
+@sleep 100
+@snap p3-popups

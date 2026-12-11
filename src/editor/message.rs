@@ -41,11 +41,20 @@ pub struct CmdLine {
     pub label: String,
 }
 
+/// One completion match in the command line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompletionItem {
+    /// The text inserted into the command line.
+    pub text: String,
+    /// Optional documentation for the completion side panel.
+    pub doc: Option<String>,
+}
+
 /// The state of `<Tab>` completion in the command line.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Completion {
     /// The matches.
-    pub items: Vec<String>,
+    pub items: Vec<CompletionItem>,
     /// The match shown now.
     pub index: usize,
     /// Where the completed word starts in the text, in bytes.
