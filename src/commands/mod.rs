@@ -134,6 +134,7 @@ pub static ALL: &[&Command] = &[
     &normal::record_macro,
     &normal::play_macro,
     &normal::repeat_substitute,
+    &normal::alternate_buffer,
     &visual::visual_cmdline,
     &windows::split_horizontal,
     &windows::split_vertical,

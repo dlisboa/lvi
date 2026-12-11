@@ -122,6 +122,13 @@ pub struct Editor {
     pub layout: Layout,
     /// The view that had the focus before, for `<C-w>p`.
     pub prev_focus: Option<ViewId>,
+    /// The buffer that the focused window showed before, for `:e#` and
+    /// `<C-^>`.
+    pub alternate: Option<DocId>,
+    /// The `:` command-line history, oldest first.
+    pub cmd_history: Vec<String>,
+    /// The `/` and `?` history, oldest first.
+    pub search_history: Vec<String>,
     /// The area of all windows in the last frame (the screen without the
     /// command line).
     pub views_area: Rect,
@@ -179,6 +186,7 @@ pub struct Editor {
     /// Set by `:q`. The event loop stops.
     pub should_quit: bool,
     last_id: u32,
+    last_doc: u32,
 }
 
 impl Editor {
@@ -190,6 +198,9 @@ impl Editor {
             focus: ViewId(0),
             layout: Layout::Leaf(ViewId(0)),
             prev_focus: None,
+            alternate: None,
+            cmd_history: Vec::new(),
+            search_history: Vec::new(),
             views_area: Rect::default(),
             mode: Mode::Normal,
             message: None,
@@ -216,8 +227,9 @@ impl Editor {
             last_find: None,
             should_quit: false,
             last_id: 0,
+            last_doc: 0,
         };
-        let doc = DocId(editor.next_id());
+        let doc = editor.next_doc_id();
         editor.docs.insert(doc, Document::scratch(doc));
         editor.focus = ViewId(editor.next_id());
         editor
@@ -238,6 +250,12 @@ impl Editor {
     fn next_id(&mut self) -> u32 {
         self.last_id += 1;
         self.last_id
+    }
+
+    /// A new buffer number: 1, 2, 3 …, as vi shows them.
+    fn next_doc_id(&mut self) -> DocId {
+        self.last_doc += 1;
+        DocId(self.last_doc)
     }
 
     /// The focused view and its document.
@@ -308,7 +326,7 @@ impl Editor {
             self.show_doc(id);
             return Ok(format!("\"{}\"", doc_name(self, id)));
         }
-        let id = DocId(self.next_id());
+        let id = self.next_doc_id();
         let (doc, message) = Document::open(id, path)?;
         self.docs.insert(id, doc);
         self.show_doc(id);
@@ -346,13 +364,33 @@ impl Editor {
         let focus = self.focus;
         let view = self.views.get_mut(&focus).expect("the focused view exists");
         if view.doc != id {
+            self.alternate = Some(view.doc);
             *view = View::new(view.id, id);
+        }
+    }
+
+    /// Remove buffer `id`. Each window that shows it shows the alternate
+    /// buffer, another buffer, or a new empty buffer instead.
+    pub fn delete_doc(&mut self, id: DocId) {
+        self.docs.remove(&id);
+        if self.alternate == Some(id) {
+            self.alternate = None;
+        }
+        let fallback = match self.alternate.or_else(|| self.docs.keys().next().copied()) {
+            Some(doc) => doc,
+            None => self.new_scratch_doc(),
+        };
+        for view in self.views.values_mut().filter(|v| v.doc == id) {
+            *view = View::new(view.id, fallback);
+        }
+        if self.alternate == Some(fallback) {
+            self.alternate = None;
         }
     }
 
     /// A new empty document. Return its id.
     pub fn new_scratch_doc(&mut self) -> DocId {
-        let id = DocId(self.next_id());
+        let id = self.next_doc_id();
         self.docs.insert(id, Document::scratch(id));
         id
     }

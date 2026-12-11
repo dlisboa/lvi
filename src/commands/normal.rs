@@ -38,3 +38,11 @@ command!(
         crate::commands::ex::execute(cx.editor, "s");
     }
 );
+
+command!(
+    alternate_buffer,
+    "Show the alternate buffer (<C-^>)",
+    |cx| {
+        crate::commands::ex::execute(cx.editor, "e#");
+    }
+);

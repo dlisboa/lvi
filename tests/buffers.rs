@@ -1,0 +1,144 @@
+//! Buffers (:ls :b :bn :bp :bd, alternate file) and :set.
+
+use std::fs;
+use std::path::PathBuf;
+
+use lvi::testing::harness::Harness;
+
+/// Two files a.txt and b.txt in a new directory.
+fn two_files(name: &str) -> (PathBuf, PathBuf) {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("target/test-tmp/buffers")
+        .join(name);
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("create dir");
+    let (a, b) = (dir.join("a.txt"), dir.join("b.txt"));
+    fs::write(&a, "aaa\n").expect("write");
+    fs::write(&b, "bbb\n").expect("write");
+    (a, b)
+}
+
+fn open_both(name: &str) -> Harness {
+    let (a, b) = two_files(name);
+    let mut h = Harness::new("");
+    h.keys(&format!(":e {}<CR>:e {}<CR>", a.display(), b.display()));
+    h
+}
+
+#[test]
+fn ls_lists_buffers() {
+    let mut h = open_both("ls");
+    h.keys(":ls<CR>");
+    let message = h.message().unwrap_or_default();
+    let lines: Vec<&str> = message.lines().collect();
+    assert_eq!(lines.len(), 3, "{message}");
+    assert!(
+        lines[1].contains('#') && lines[1].contains("\"a.txt\""),
+        "{message}"
+    );
+    assert!(
+        lines[2].contains("%a") && lines[2].contains("\"b.txt\"") && lines[2].contains("line 1"),
+        "{message}"
+    );
+    assert!(
+        h.screen().contains("\"a.txt\""),
+        "the list is drawn over the bottom rows"
+    );
+    h.keys("j");
+    assert_eq!(h.message(), None, "the next key closes the list");
+}
+
+#[test]
+fn bn_bp_and_b() {
+    let mut h = open_both("cycle");
+    h.keys(":bp<CR>");
+    assert_eq!(h.text(), "aaa\n");
+    h.keys(":bn<CR>");
+    assert_eq!(h.text(), "bbb\n");
+    h.keys(":bnext<CR>");
+    assert_eq!(h.text(), "", "the first, empty buffer");
+    h.keys(":b 2<CR>");
+    assert_eq!(h.text(), "aaa\n");
+    h.keys(":b b.t<CR>");
+    assert_eq!(h.text(), "bbb\n");
+    h.keys(":b nope<CR>");
+    assert!(h.message().is_some_and(|m| m.starts_with("E94")));
+}
+
+#[test]
+fn bd_modified_refuses() {
+    let mut h = open_both("bd");
+    h.keys("x:bd<CR>");
+    assert!(
+        h.message().is_some_and(|m| m.starts_with("E89")),
+        "{:?}",
+        h.message()
+    );
+    h.keys(":bd!<CR>");
+    assert_eq!(h.text(), "aaa\n", "the window shows the alternate buffer");
+    h.keys(":ls<CR>");
+    assert!(!h.message().unwrap_or_default().contains("b.txt"));
+}
+
+#[test]
+fn alternate_file() {
+    let mut h = open_both("alt");
+    h.keys(":e#<CR>");
+    assert_eq!(h.text(), "aaa\n");
+    h.keys("<C-^>");
+    assert_eq!(h.text(), "bbb\n");
+}
+
+#[test]
+fn write_all() {
+    let (a, b) = two_files("wa");
+    let mut h = Harness::new("");
+    h.keys(&format!(
+        ":e {}<CR>x:e {}<CR>x:wa<CR>",
+        a.display(),
+        b.display()
+    ));
+    assert_eq!(fs::read_to_string(&a).expect("read"), "aa\n");
+    assert_eq!(fs::read_to_string(&b).expect("read"), "bb\n");
+    h.keys(":xa<CR>");
+    assert!(h.app.editor.should_quit);
+}
+
+#[test]
+fn set_bool_and_number() {
+    let mut h = Harness::with_size("|a\n", 20, 4);
+    h.keys(":set nonu<CR>");
+    assert!(!h.app.editor.config.options.number);
+    assert!(h.screen().starts_with('a'));
+    h.keys(":set nu! ts=2 et<CR>");
+    assert!(h.app.editor.config.options.number);
+    assert_eq!(h.app.editor.config.options.tab_width, 2);
+    h.keys(":set invnu<CR>");
+    assert!(!h.app.editor.config.options.number);
+    h.keys(":se rnu so=3<CR>");
+    assert!(h.app.editor.config.options.relative_number);
+    assert_eq!(h.app.editor.config.options.scrolloff, 3);
+}
+
+#[test]
+fn set_query_and_errors() {
+    let mut h = Harness::new("|a\n");
+    h.keys(":set ts?<CR>");
+    assert_eq!(h.message().as_deref(), Some("tabstop=4"));
+    h.keys(":set nu?<CR>");
+    assert_eq!(h.message().as_deref(), Some("number"));
+    h.keys(":set nonu<CR>:set number?<CR>");
+    assert_eq!(h.message().as_deref(), Some("nonumber"));
+    h.keys(":set bogus<CR>");
+    assert_eq!(h.message().as_deref(), Some("E518: Unknown option: bogus"));
+    h.keys(":set ts=x<CR>");
+    assert!(h.message().is_some_and(|m| m.starts_with("E521")));
+}
+
+#[test]
+fn cd_and_pwd() {
+    let mut h = Harness::new("|a\n");
+    h.keys(":pwd<CR>");
+    let cwd = std::env::current_dir().expect("cwd");
+    assert_eq!(h.message(), Some(cwd.display().to_string()));
+}

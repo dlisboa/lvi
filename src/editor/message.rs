@@ -29,4 +29,22 @@ pub struct CmdLine {
     pub text: String,
     /// The cursor position in `text`, in chars.
     pub cursor: usize,
+    /// While browsing the history: the entry shown now.
+    pub history_index: Option<usize>,
+    /// While browsing the history: the text typed before, which filters
+    /// the entries.
+    pub typed: String,
+    /// While completing with `<Tab>`: the matches and the one shown.
+    pub completion: Option<Completion>,
+}
+
+/// The state of `<Tab>` completion in the command line.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Completion {
+    /// The matches.
+    pub items: Vec<String>,
+    /// The match shown now.
+    pub index: usize,
+    /// Where the completed word starts in the text, in bytes.
+    pub start: usize,
 }

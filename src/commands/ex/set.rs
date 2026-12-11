@@ -1,0 +1,164 @@
+//! `:set`: change options at runtime.
+//!
+//! `OPTION_SPECS` lists each option with its long and short name, its
+//! kind, and functions to read and write the value in `Options`. The same
+//! table drives `:set`, its completion and the reference docs.
+//!
+//! | Form | Action |
+//! |---|---|
+//! | `:set nu` | turn a bool option on |
+//! | `:set nonu` | turn it off |
+//! | `:set nu!`, `:set invnu` | toggle it |
+//! | `:set ts=2` | set a number option |
+//! | `:set ts?`, `:set nu?` | show the value |
+
+use super::{ExArgs, ExCommand};
+use crate::config::options::Options;
+use crate::editor::Editor;
+
+/// The command of this module.
+pub static COMMANDS: [ExCommand; 1] = [ExCommand {
+    name: "set",
+    abbrev: "se",
+    aliases: &["option"],
+    doc: "Set or show options: :set nu nonu nu! ts=2 ts?",
+    bang: false,
+    takes_args: true,
+    run: set,
+}];
+
+/// The value kinds of options.
+#[derive(Debug, Clone, Copy)]
+pub enum OptionKind {
+    /// On or off.
+    Bool(fn(&Options) -> bool, fn(&mut Options, bool)),
+    /// A number.
+    Number(fn(&Options) -> usize, fn(&mut Options, usize)),
+}
+
+/// One option.
+#[derive(Debug, Clone, Copy)]
+pub struct OptionSpec {
+    /// The long name, as in Vim.
+    pub name: &'static str,
+    /// The short name.
+    pub short: &'static str,
+    /// The kind, with the accessors.
+    pub kind: OptionKind,
+    /// A one-line description.
+    pub doc: &'static str,
+}
+
+/// All options that `:set` knows.
+pub static OPTION_SPECS: [OptionSpec; 6] = [
+    OptionSpec {
+        name: "tabstop",
+        short: "ts",
+        kind: OptionKind::Number(|o| o.tab_width, |o, v| o.tab_width = v.max(1)),
+        doc: "The width of a tab stop",
+    },
+    OptionSpec {
+        name: "expandtab",
+        short: "et",
+        kind: OptionKind::Bool(|o| o.expand_tab, |o, v| o.expand_tab = v),
+        doc: "<Tab> inserts spaces",
+    },
+    OptionSpec {
+        name: "scrolloff",
+        short: "so",
+        kind: OptionKind::Number(|o| o.scrolloff, |o, v| o.scrolloff = v),
+        doc: "Lines to keep above and below the cursor",
+    },
+    OptionSpec {
+        name: "number",
+        short: "nu",
+        kind: OptionKind::Bool(|o| o.number, |o, v| o.number = v),
+        doc: "Show line numbers",
+    },
+    OptionSpec {
+        name: "relativenumber",
+        short: "rnu",
+        kind: OptionKind::Bool(|o| o.relative_number, |o, v| o.relative_number = v),
+        doc: "Show relative line numbers",
+    },
+    OptionSpec {
+        name: "cursorline",
+        short: "cul",
+        kind: OptionKind::Bool(|o| o.cursorline, |o, v| o.cursorline = v),
+        doc: "Highlight the cursor line",
+    },
+];
+
+/// The option with long or short name `name`.
+pub fn find_option(name: &str) -> Option<&'static OptionSpec> {
+    OPTION_SPECS
+        .iter()
+        .find(|o| o.name == name || o.short == name)
+}
+
+fn set(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
+    let mut shown = Vec::new();
+    for word in args.args.split_whitespace() {
+        if let Some(text) = apply(&mut editor.config.options, word)? {
+            shown.push(text);
+        }
+    }
+    if !shown.is_empty() {
+        editor.set_info(shown.join("  "));
+    }
+    Ok(())
+}
+
+/// Apply one `:set` word. Return the text to show for a query.
+fn apply(options: &mut Options, word: &str) -> Result<Option<String>, String> {
+    let unknown = || format!("E518: Unknown option: {word}");
+    if let Some((name, value)) = word.split_once('=') {
+        let spec = find_option(name).ok_or_else(unknown)?;
+        let OptionKind::Number(_, set) = spec.kind else {
+            return Err(format!("E474: Invalid argument: {word}"));
+        };
+        let n = value
+            .parse()
+            .map_err(|_| format!("E521: Number required after =: {word}"))?;
+        set(options, n);
+        return Ok(None);
+    }
+    if let Some(name) = word.strip_suffix('?') {
+        let spec = find_option(name).ok_or_else(unknown)?;
+        return Ok(Some(show(options, spec)));
+    }
+    let (name, change) = bool_change(word);
+    let spec = find_option(name).ok_or_else(unknown)?;
+    match spec.kind {
+        OptionKind::Bool(get, set) => set(options, change.unwrap_or(!get(options))),
+        OptionKind::Number(..) => return Ok(Some(show(options, spec))),
+    }
+    Ok(None)
+}
+
+/// `nu` → on, `nonu` → off, `nu!` and `invnu` → toggle (`None`).
+fn bool_change(word: &str) -> (&str, Option<bool>) {
+    if let Some(name) = word.strip_suffix('!') {
+        return (name, None);
+    }
+    if let Some(name) = word.strip_prefix("inv") {
+        return (name, None);
+    }
+    match word.strip_prefix("no") {
+        Some(name) if find_option(name).is_some() => (name, Some(false)),
+        _ => (word, Some(true)),
+    }
+}
+
+fn show(options: &Options, spec: &OptionSpec) -> String {
+    match spec.kind {
+        OptionKind::Bool(get, _) => {
+            if get(options) {
+                spec.name.to_string()
+            } else {
+                format!("no{}", spec.name)
+            }
+        }
+        OptionKind::Number(get, _) => format!("{}={}", spec.name, get(options)),
+    }
+}

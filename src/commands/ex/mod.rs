@@ -19,10 +19,12 @@
 //! So `:w`, `:wri`, `:write` all match `write`, and `:write-quit` matches
 //! `wq`. Errors are messages for the user.
 
+pub mod buffers;
 pub mod files;
 pub mod lines;
 pub mod parser;
 pub mod range;
+pub mod set;
 pub mod shell;
 pub mod substitute;
 pub mod windows;
@@ -98,6 +100,8 @@ pub static EX_COMMANDS: LazyLock<Vec<ExCommand>> = LazyLock::new(|| {
         lines::COMMANDS.as_slice(),
         shell::COMMANDS.as_slice(),
         windows::COMMANDS.as_slice(),
+        buffers::COMMANDS.as_slice(),
+        set::COMMANDS.as_slice(),
         misc.as_slice(),
     ]
     .concat()

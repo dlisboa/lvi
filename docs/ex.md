@@ -149,3 +149,37 @@ not change the buffer; its stderr is the message (`E485`). A filter is one undo 
   screen, bracketed paste) and draws a full frame.
 - **No terminal** (tests, `--headless`). `:!cmd` captures stdout (or stderr if stdout is empty) into
   the message line. `:sh` gives `E371`.
+
+## `:set`
+
+Code: `src/commands/ex/set.rs`. `OPTION_SPECS` lists each option with its long and short name and
+functions that read and write `Options`. The same table drives `:set`, its completion, and the
+options table in [reference/ex-commands.md](reference/ex-commands.md).
+
+| Form | Action |
+|---|---|
+| `:set nu` / `:set nonu` | turn a bool option on / off |
+| `:set nu!`, `:set invnu` | toggle it |
+| `:set ts=2` | set a number option |
+| `:set ts?`, `:set nu?` | show the value (`tabstop=2`, `nonumber`) |
+
+Several words can follow one `:set`. An unknown name gives `E518`; a bad number gives `E521`.
+
+## History and completion
+
+Code: `src/commands/cmdline.rs`.
+
+- `<Up>` and `<Down>` go through the history entries that start with the text typed before the first
+  `<Up>`. Past the newest entry, the typed text comes back. `:` lines and searches have separate
+  histories (`Editor::cmd_history`, `Editor::search_history`), of up to 100 entries. A submitted line
+  moves to the end of its history.
+- `<Tab>` replaces the word before the cursor with the first match, and `<Tab>` again with the next
+  one; `<S-Tab>` goes back. The matches are shown on the message row. Any other key ends the
+  completion.
+
+| Word | Matches |
+|---|---|
+| the first word | command names and readable aliases (`:vert<Tab>` → `vertical-split`) |
+| after `:e`, `:w`, `:sp`, `:vs`, `:r`, `:cd` | files and directories (`~` is the home directory; directories end with `/`) |
+| after `:b`, `:bd` | the paths of open buffers |
+| after `:set` | option names |

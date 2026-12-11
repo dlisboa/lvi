@@ -79,3 +79,27 @@ that path is used again; else the file is read into a new document. The old docu
 also when it has unsaved changes: as in Neovim, `hidden` is always on. `:q` on the last window and
 `:qa` refuse while any buffer has unsaved changes (`E37`), unless `!`. `:e` without a file reloads the
 current file and refuses to drop unsaved changes, unless `:e!`.
+
+## Buffer commands
+
+Code: `src/commands/ex/buffers.rs`. Buffer numbers are `DocId`s, counted 1, 2, 3 … in the order the
+buffers were opened (documents have their own counter, separate from views).
+
+| Command | Aliases | Action |
+|---|---|---|
+| `:ls` | `:buffers`, `:buffer-list` | the buffer list (see below) |
+| `:b N`, `:b text` | | show buffer N, or the only buffer whose path contains `text` |
+| `:bn`, `:bp` | `:buffer-next`, `:buffer-previous` | the next or previous buffer, with wrap-around |
+| `:bd[!] [N]` | `:buffer-close` | delete a buffer; refuse with unsaved changes unless `!` (`E89`) |
+| `:e#`, `<C-^>` | `:balt` | the alternate buffer: the one the window showed before |
+| `:wa` | `:write-all` | write all modified buffers that have a file |
+| `:wqa`, `:xa` | `:write-quit-all` | write all, then quit |
+| `:cd [dir]`, `:pwd` | | change or show the working directory |
+
+`:ls` shows one line per buffer: `  2 %a + "name" line 3`. `%` is the current buffer, `#` the
+alternate, `a` a buffer that a window shows, `h` a hidden buffer, `+` unsaved changes. A message of
+several lines covers the rows above the command line; the next key closes it (`:` also opens the
+command line).
+
+When `:bd` deletes a buffer, each window that shows it shows the alternate buffer, another buffer, or
+a new empty buffer.

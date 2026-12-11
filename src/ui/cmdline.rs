@@ -1,5 +1,6 @@
 //! The last row of the screen: the command line in `Mode::Command`, else
-//! the message.
+//! the message. A message of several lines (for example `:ls`) covers the
+//! rows above the last row; the next key closes it.
 
 use super::surface::Surface;
 use crate::core::rect::Rect;
@@ -28,7 +29,18 @@ pub fn render(editor: &Editor, area: Rect, surface: &mut Surface) -> Option<(u16
             Level::Info => theme.message_info,
             Level::Warn | Level::Error => theme.message_error,
         };
-        surface.set_str(area.x, area.y, &message.text, style, area.right());
+        let lines: Vec<&str> = message.text.lines().collect();
+        let top = area
+            .y
+            .saturating_sub(u16::try_from(lines.len().saturating_sub(1)).unwrap_or(u16::MAX));
+        for (i, line) in lines.iter().enumerate() {
+            let y = top + u16::try_from(i).unwrap_or(0);
+            if y > area.y {
+                break;
+            }
+            surface.fill(Rect::new(area.x, y, area.w, 1), theme.text);
+            surface.set_str(area.x, y, line, style, area.right());
+        }
     }
     None
 }

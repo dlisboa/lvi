@@ -51,6 +51,7 @@
 | `X` | Delete the char before the cursor (dh) |
 | `Y` | Yank whole lines (yy) |
 | `^` | First non-blank char of line |
+| `<C-^>` | Show the alternate buffer (<C-^>) |
 | ``` | Position of mark (`) |
 | `a` | Insert after the cursor (a) |
 | `<C-a>` | Add the count to the number at or after the cursor (<C-a>) |

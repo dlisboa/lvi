@@ -119,6 +119,17 @@ impl<B: Backend> App<B> {
         if self.editor.confirm.is_some() {
             return self.confirm_key(key);
         }
+        if self
+            .editor
+            .message
+            .as_ref()
+            .is_some_and(|m| m.text.contains('\n'))
+        {
+            self.editor.message = None;
+            if key != KeyEvent::char(':') {
+                return;
+            }
+        }
         match self.editor.mode {
             Mode::Normal | Mode::Visual(_) => self.normal_key(key),
             Mode::Insert => self.insert_key(key),

@@ -9,6 +9,7 @@
 use std::fs;
 
 use lvi::commands::ex::EX_COMMANDS;
+use lvi::commands::ex::set::{OPTION_SPECS, OptionKind};
 use lvi::input::default_keys::default_keymaps;
 use lvi::input::keymap::Keymap;
 
@@ -59,6 +60,25 @@ fn ex_commands() -> String {
             c.abbrev,
             aliases.join(", "),
             c.doc
+        ));
+    }
+    out.push_str(&options_table());
+    out
+}
+
+/// The options of `:set`, from `OPTION_SPECS`.
+fn options_table() -> String {
+    let mut out = String::from(
+        "\n## Options for `:set`\n\n| Name | Short | Kind | Description |\n|---|---|---|---|\n",
+    );
+    for o in &OPTION_SPECS {
+        let kind = match o.kind {
+            OptionKind::Bool(..) => "on/off",
+            OptionKind::Number(..) => "number",
+        };
+        out.push_str(&format!(
+            "| `{}` | `{}` | {kind} | {} |\n",
+            o.name, o.short, o.doc
         ));
     }
     out

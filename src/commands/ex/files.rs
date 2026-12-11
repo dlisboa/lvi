@@ -123,13 +123,16 @@ fn edit(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
         editor.set_info(message);
         return Ok(());
     }
+    if args.args.trim() == "#" {
+        return super::buffers::alternate(editor, args);
+    }
     let message = editor.open_path(&expand_path(&args.args))?;
     editor.set_info(message);
     Ok(())
 }
 
 /// Expand a leading `~/` to the home directory.
-fn expand_path(arg: &str) -> PathBuf {
+pub fn expand_path(arg: &str) -> PathBuf {
     match (arg.strip_prefix("~/"), std::env::var_os("HOME")) {
         (Some(rest), Some(home)) => PathBuf::from(home).join(rest),
         _ => PathBuf::from(arg),

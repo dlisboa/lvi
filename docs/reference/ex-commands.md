@@ -33,4 +33,26 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:vnew` | `:vne` | `:new-vertical-window` |  | Open a new window on the left with an empty buffer |
 | `:close` | `:clo` | `:window-close` | yes | Close the window (not the last one) |
 | `:only` | `:on` | `:window-only` | yes | Close all other windows |
+| `:ls` | `:ls` | `:buffers`, `:buffer-list`, `:files` | yes | List the buffers |
+| `:bnext` | `:bn` | `:buffer-next` | yes | Show the next buffer |
+| `:bprevious` | `:bp` | `:bNext`, `:buffer-previous` | yes | Show the previous buffer |
+| `:bdelete` | `:bd` | `:buffer-close` | yes | Delete a buffer (the current one, or N); refuse with unsaved changes unless ! |
+| `:buffer` | `:b` |  | yes | Show buffer N, or the buffer whose name contains the text |
+| `:wall` | `:wa` | `:write-all` | yes | Write all modified buffers |
+| `:wqall` | `:wqa` | `:xall`, `:xa`, `:write-quit-all` | yes | Write all modified buffers, then quit |
+| `:cd` | `:cd` | `:change-current-directory` |  | Change the working directory |
+| `:pwd` | `:pw` | `:show-directory` |  | Show the working directory |
+| `:balt` | `:balt` | `:buffer-alternate` |  | Show the alternate buffer (as :e# and <C-^>) |
+| `:set` | `:se` | `:option` |  | Set or show options: :set nu nonu nu! ts=2 ts? |
 | `:nohlsearch` | `:noh` | `:clear-search-highlight` |  | Hide the search highlight until the next search |
+
+## Options for `:set`
+
+| Name | Short | Kind | Description |
+|---|---|---|---|
+| `tabstop` | `ts` | number | The width of a tab stop |
+| `expandtab` | `et` | on/off | <Tab> inserts spaces |
+| `scrolloff` | `so` | number | Lines to keep above and below the cursor |
+| `number` | `nu` | on/off | Show line numbers |
+| `relativenumber` | `rnu` | on/off | Show relative line numbers |
+| `cursorline` | `cul` | on/off | Highlight the cursor line |

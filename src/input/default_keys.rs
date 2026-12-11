@@ -140,6 +140,7 @@ fn bind_edits(map: &mut Keymap) {
         ("#", &search::search_word_backward),
         ("R", &replace::enter_replace),
         ("&", &normal::repeat_substitute),
+        ("<C-^>", &normal::alternate_buffer),
     ];
     for (keys, command) in more {
         map.bind(keys, Action::Command(command));

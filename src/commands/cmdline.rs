@@ -1,14 +1,30 @@
 //! The command line: the `:`, `/` and `?` prompt on the last row.
 //!
 //! `open` starts command-line mode with a prefix. `handle_key` edits the
-//! line and returns what the app must do next. `<BS>` on an empty line
-//! and `<Esc>` cancel. `<CR>` submits the text.
+//! line and returns what the app must do next:
+//!
+//! | Key | Action |
+//! |---|---|
+//! | chars, `<BS>`, `<C-u>`, `<Left>`, `<Right>` | edit (`<BS>` on an empty line cancels) |
+//! | `<Up>`, `<Down>` | history entries that start with the typed text |
+//! | `<Tab>`, `<S-Tab>` | next or previous completion |
+//! | `<CR>` | submit (and add to the history) |
+//! | `<Esc>` | cancel |
+//!
+//! `:` and the searches have separate histories of up to `HISTORY_LEN`
+//! entries. Completion knows command names and aliases, file paths after
+//! the file commands, buffer names after `:b`, and option names after
+//! `:set`. The matches are shown on the message row.
 
 use crate::command;
+use crate::commands::ex::{EX_COMMANDS, files::expand_path, find, set::OPTION_SPECS};
 use crate::editor::Editor;
-use crate::editor::message::CmdLine;
+use crate::editor::message::{CmdLine, Completion};
 use crate::editor::mode::Mode;
 use crate::input::key::{KeyCode, KeyEvent, Mods};
+
+/// The most entries a history keeps.
+const HISTORY_LEN: usize = 100;
 
 command!(
     open_ex,
@@ -33,8 +49,7 @@ pub enum Outcome {
 pub fn open(editor: &mut Editor, prefix: char) {
     editor.cmdline = CmdLine {
         prefix,
-        text: String::new(),
-        cursor: 0,
+        ..CmdLine::default()
     };
     editor.mode = Mode::Command;
     editor.message = None;
@@ -42,50 +57,225 @@ pub fn open(editor: &mut Editor, prefix: char) {
 
 /// Edit the command line with one key.
 pub fn handle_key(editor: &mut Editor, key: KeyEvent) -> Outcome {
-    let line = &mut editor.cmdline;
     match (key.code, key.mods) {
         (KeyCode::Esc, _) => Outcome::Cancel,
-        (KeyCode::Enter, _) => Outcome::Submit(line.prefix, line.text.clone()),
-        (KeyCode::Backspace, _) if line.text.is_empty() => Outcome::Cancel,
-        (KeyCode::Backspace, _) => {
-            if line.cursor > 0 {
-                line.cursor -= 1;
-                remove_char(line, line.cursor);
-            }
-            Outcome::Continue
-        }
-        (KeyCode::Char('u'), Mods::CTRL) => {
-            let rest: String = line.text.chars().skip(line.cursor).collect();
-            line.text = rest;
-            line.cursor = 0;
-            Outcome::Continue
-        }
-        (KeyCode::Left, _) => {
-            line.cursor = line.cursor.saturating_sub(1);
-            Outcome::Continue
-        }
-        (KeyCode::Right, _) => {
-            line.cursor = (line.cursor + 1).min(line.text.chars().count());
-            Outcome::Continue
-        }
+        (KeyCode::Enter, _) => submit(editor),
+        (KeyCode::Up, _) => browse(editor, true),
+        (KeyCode::Down, _) => browse(editor, false),
+        (KeyCode::Tab, _) => complete(editor, true),
+        (KeyCode::BackTab, _) => complete(editor, false),
         _ => {
-            if let Some(c) = key.plain_char() {
-                insert_char(line, c);
-            }
-            Outcome::Continue
+            let line = &mut editor.cmdline;
+            line.completion = None;
+            line.history_index = None;
+            edit(line, key)
         }
     }
 }
 
-fn insert_char(line: &mut CmdLine, c: char) {
-    let byte = byte_index(&line.text, line.cursor);
-    line.text.insert(byte, c);
-    line.cursor += 1;
+/// Plain editing keys.
+fn edit(line: &mut CmdLine, key: KeyEvent) -> Outcome {
+    match (key.code, key.mods) {
+        (KeyCode::Backspace, _) if line.text.is_empty() => return Outcome::Cancel,
+        (KeyCode::Backspace, _) if line.cursor > 0 => {
+            line.cursor -= 1;
+            let byte = byte_index(&line.text, line.cursor);
+            line.text.remove(byte);
+        }
+        (KeyCode::Char('u'), Mods::CTRL) => {
+            line.text = line.text.chars().skip(line.cursor).collect();
+            line.cursor = 0;
+        }
+        (KeyCode::Left, _) => line.cursor = line.cursor.saturating_sub(1),
+        (KeyCode::Right, _) => line.cursor = (line.cursor + 1).min(line.text.chars().count()),
+        _ => {
+            if let Some(c) = key.plain_char() {
+                let byte = byte_index(&line.text, line.cursor);
+                line.text.insert(byte, c);
+                line.cursor += 1;
+            }
+        }
+    }
+    Outcome::Continue
 }
 
-fn remove_char(line: &mut CmdLine, at: usize) {
-    let byte = byte_index(&line.text, at);
-    line.text.remove(byte);
+/// `<CR>`: add the line to its history and submit it.
+fn submit(editor: &mut Editor) -> Outcome {
+    let (prefix, text) = (editor.cmdline.prefix, editor.cmdline.text.clone());
+    if !text.is_empty() {
+        let history = history_mut(editor, prefix);
+        history.retain(|entry| *entry != text);
+        history.push(text.clone());
+        let excess = history.len().saturating_sub(HISTORY_LEN);
+        history.drain(..excess);
+    }
+    Outcome::Submit(prefix, text)
+}
+
+fn history_mut(editor: &mut Editor, prefix: char) -> &mut Vec<String> {
+    if prefix == ':' {
+        &mut editor.cmd_history
+    } else {
+        &mut editor.search_history
+    }
+}
+
+/// `<Up>` (`older`) or `<Down>`: the next history entry that starts with
+/// the text typed before browsing. Past the newest entry, the typed text.
+fn browse(editor: &mut Editor, older: bool) -> Outcome {
+    let prefix = editor.cmdline.prefix;
+    if editor.cmdline.history_index.is_none() {
+        editor.cmdline.typed = editor.cmdline.text.clone();
+    }
+    let typed = editor.cmdline.typed.clone();
+    let history = history_mut(editor, prefix).clone();
+    let at = editor.cmdline.history_index.unwrap_or(history.len());
+    let found = if older {
+        (0..at).rev().find(|&i| history[i].starts_with(&typed))
+    } else {
+        (at + 1..history.len()).find(|&i| history[i].starts_with(&typed))
+    };
+    let line = &mut editor.cmdline;
+    match (found, older) {
+        (Some(i), _) => {
+            line.history_index = Some(i);
+            line.text.clone_from(&history[i]);
+        }
+        (None, false) => {
+            line.history_index = None;
+            line.text = typed;
+        }
+        (None, true) => {}
+    }
+    line.cursor = line.text.chars().count();
+    Outcome::Continue
+}
+
+/// `<Tab>` (`forward`) or `<S-Tab>`: replace the word before the cursor
+/// with the next or previous match.
+fn complete(editor: &mut Editor, forward: bool) -> Outcome {
+    if editor.cmdline.completion.is_none() {
+        let before: String = editor
+            .cmdline
+            .text
+            .chars()
+            .take(editor.cmdline.cursor)
+            .collect();
+        let Some((start, items)) = candidates(editor, &before) else {
+            return Outcome::Continue;
+        };
+        let index = if forward { 0 } else { items.len() - 1 };
+        editor.cmdline.completion = Some(Completion {
+            items,
+            index,
+            start,
+        });
+    } else if let Some(c) = editor.cmdline.completion.as_mut() {
+        let n = c.items.len();
+        c.index = if forward {
+            (c.index + 1) % n
+        } else {
+            (c.index + n - 1) % n
+        };
+    }
+    show_completion(editor);
+    Outcome::Continue
+}
+
+fn show_completion(editor: &mut Editor) {
+    let Some(c) = editor.cmdline.completion.clone() else {
+        return;
+    };
+    let line = &mut editor.cmdline;
+    line.text.truncate(c.start);
+    line.text.push_str(&c.items[c.index]);
+    line.cursor = line.text.chars().count();
+    if c.items.len() > 1 {
+        editor.set_info(c.items.join("  "));
+    }
+}
+
+/// The matches for the text before the cursor: where the word starts and
+/// the candidates. Only the `:` line completes.
+fn candidates(editor: &Editor, before: &str) -> Option<(usize, Vec<String>)> {
+    if editor.cmdline.prefix != ':' {
+        return None;
+    }
+    let items = match before.rfind(' ') {
+        None => (0, command_names(before)),
+        Some(space) => {
+            let word = &before[space + 1..];
+            let command = before[..space]
+                .split_whitespace()
+                .next()
+                .and_then(find)
+                .map(|c| c.name);
+            (space + 1, argument_candidates(editor, command, word))
+        }
+    };
+    (!items.1.is_empty()).then_some(items)
+}
+
+/// Command names and aliases that start with `word`.
+fn command_names(word: &str) -> Vec<String> {
+    let mut names: Vec<String> = EX_COMMANDS
+        .iter()
+        .flat_map(|c| std::iter::once(c.name).chain(c.aliases.iter().copied()))
+        .filter(|n| n.starts_with(word) && n.chars().all(|c| c.is_ascii_alphabetic() || c == '-'))
+        .map(str::to_string)
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
+fn argument_candidates(editor: &Editor, command: Option<&str>, word: &str) -> Vec<String> {
+    match command {
+        Some("edit" | "write" | "split" | "vsplit" | "read" | "cd") => path_candidates(word),
+        Some("buffer" | "bdelete") => {
+            let names = editor
+                .docs
+                .values()
+                .filter_map(|d| d.path.as_ref())
+                .map(|p| p.display().to_string());
+            names.filter(|n| n.contains(word)).collect()
+        }
+        Some("set") => OPTION_SPECS
+            .iter()
+            .map(|o| o.name)
+            .filter(|n| n.starts_with(word))
+            .map(str::to_string)
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// Files and directories that start with `word`. Directories end with `/`.
+/// Hidden entries need a `.` in `word`.
+fn path_candidates(word: &str) -> Vec<String> {
+    let (dir_text, prefix) = match word.rfind('/') {
+        Some(i) => (&word[..=i], &word[i + 1..]),
+        None => ("", word),
+    };
+    let dir = if dir_text.is_empty() {
+        std::path::PathBuf::from(".")
+    } else {
+        expand_path(dir_text)
+    };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut out: Vec<String> = entries
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let visible = prefix.starts_with('.') || !name.starts_with('.');
+            let slash = if e.path().is_dir() { "/" } else { "" };
+            (name.starts_with(prefix) && visible).then(|| format!("{dir_text}{name}{slash}"))
+        })
+        .collect();
+    out.sort();
+    out
 }
 
 /// The byte index of char `at` in `s`.
