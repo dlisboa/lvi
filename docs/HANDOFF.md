@@ -1,0 +1,81 @@
+# Handoff: the state of lvi and how to continue
+
+For the next agent or model. Read this, then `CLAUDE.md` (the rules), then `docs/README.md`.
+
+## Where the work is
+
+- Phase 1 and Phase 2 are done and tagged `v0.2.0`. The help system (`:help`, `help/`) is done.
+- Phase 3 (UI) is in progress. The plan is `docs/superpowers/plans/2026-12-11-lvi.md`, section
+  "PHASE 3"; each task has checkboxes. Check `git log --oneline` for the latest commits.
+
+| Task | State |
+|---|---|
+| 3.1 Theme system | done (`f31d266`): see `docs/themes.md` |
+| 3.2 Tree-sitter highlighting | next |
+| 3.3 – 3.9 | not started |
+
+The owner's feedback that drives Phase 3: the UI must fit the terminal theme, dark or light. Text
+uses the terminal's own colors (`Theme::text` is empty); shades come from the terminal background
+(OSC 11). Keep this rule in later tasks: do not paint the text background.
+
+## How to work here
+
+- `export PATH="$HOME/.cargo/bin:$PATH"` first.
+- **Commit gate.** Commit only after `cargo xtask check` passes (fmt, clippy pedantic with
+  `-D warnings`, all tests, generated docs up to date). The pattern used so far:
+
+  ```sh
+  LOG=$TMPDIR/lvi-check.log
+  if cargo xtask check > $LOG 2>&1; then git add -A && git commit -q -F - <<'MSG'
+  type(scope): subject
+  
+  Body in STE, wrapped at 72. What and why. No trailers.
+  MSG
+  else grep -E '^(error)|-->|panicked|FAILED|not up to date' $LOG | head; fi
+  ```
+
+- Run `cargo xtask docs` before the check when ex commands, keys or options change (it
+  regenerates `docs/reference/`).
+- Tick the plan checkboxes of a task in the same commit as the task.
+- Every new command, key, ex command, option or CLI flag needs a page in `help/`
+  (`docs/help.md`); `tests/help.rs` fails without one. Lines at most 76 chars.
+- Docs, comments and commit messages are in Simplified Technical English (`docs/style.md`). No
+  `Co-Authored-By` or agent trailers.
+- A new crate needs an ADR in `docs/adr/` and the owner's approval. Spec §4 already approves
+  `tree-sitter` and grammar crates for Phase 3 and `unicode-segmentation` for graphemes; still
+  write the ADR (the next number is 0009; 0007 is `gr`, 0008 is the help archive).
+- Functions: 40 lines at most, except `match` tables. `cargo xtask check` prints a warning for each
+  longer function; only tables are allowed to stay.
+- Screenshots: `cargo xtask shot shots/<name>.keys` drives the release binary in a pty. The header
+  is `# size WxH file=PATH bg=RRGGBB`. `cargo xtask gallery` runs all scripts into
+  `docs/screenshots/`. Look at the PNGs for UI tasks.
+
+## Traps that cost time before
+
+- Python or sed edits after `cargo fmt`: rustfmt reflows code, so an exact-text replace can miss.
+  Check that an edit applied (`grep`), or use the Edit tool on the current text.
+- In harness key notation, `<` starts a key name. Type a literal `<` as `<lt>`
+  (`h.keys(":h <lt>c-w>s<CR>")`).
+- `tests/help.rs` link check: `|tag|` is a link, except in Markdown table rows. Write the key `|`
+  as `<bar>` in help text.
+- Clippy pedantic is strict: `#[must_use]` on builders, no `map().unwrap_or_default()`, no
+  single-char bindings in bulk, `assert_eq!(x.len(), 0)` instead of `assert!(x.is_empty())` in
+  some tests.
+- The real-terminal start-up (`app::run_in_terminal`) queries the terminal (OSC 11). The test VT
+  (`testing/vt.rs`) does not answer; lvi then waits up to 150 ms.
+- `tests/lsp_real.rs` is ignored; run it with `-- --ignored` when rust-analyzer is installed.
+
+## Next steps for Task 3.2 (tree-sitter)
+
+1. ADR 0009 for `tree-sitter` and the grammar crates (spec §4 lists them). Prefer the grammar
+   crates that ship their `HIGHLIGHTS_QUERY`, so no query files need copying; note the licenses.
+2. `src/syntax/`: `Syntax::parse`, incremental `update` from a `ChangeSet` (convert char
+   positions to bytes and `InputEdit`s), `highlights` for the visible lines only.
+3. Map capture names to `Theme::get(scope)`; the scopes in `config::themes::syntax_scopes` follow
+   the usual capture names.
+4. Draw in `ui::editor_view::draw_row`: syntax style first, then the cursor line, selection and
+   search on top.
+5. Tests from the plan, a `p3_rust_highlight` snapshot and a picture in both themes.
+
+Keep an eye on the binary size (now 2.0 MB; the Phase 3 limit is 15 MB) and the start-up time
+(limit 40 ms with tree-sitter): `cargo xtask bench`.
