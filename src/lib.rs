@@ -19,6 +19,7 @@ pub mod core;
 pub mod editor;
 pub mod event;
 pub mod input;
+pub mod lsp;
 pub mod term;
 pub mod testing;
 pub mod ui;
