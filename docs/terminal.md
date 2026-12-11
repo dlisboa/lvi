@@ -1,0 +1,141 @@
+# The terminal layer
+
+Code: `src/term/`. lvi does not use `crossterm` or `termion` (ADR
+[0002](adr/0002-hand-written-terminal-layer.md)). It supports only macOS, so the layer is small:
+
+| File | Job |
+|---|---|
+| `sys.rs` | FFI to libc: `tcgetattr`, `tcsetattr`, `cfmakeraw`, `ioctl`, `poll`, `read`, `signal`, `isatty`. The only `unsafe` code in `term`. |
+| `raw.rs` | `RawMode` guard, `restore_terminal`, the panic hook. |
+| `escape.rs` | Each escape sequence that lvi writes. |
+| `decode.rs` | `Decoder`: stdin bytes → `KeyEvent`, `Paste`, focus events. |
+| `keytest.rs` | `lvi --keytest`: print each decoded key. |
+| `backend.rs` | `Backend`: write one frame (Task 1.6). |
+
+## Raw mode
+
+`RawMode::enable` saves the termios settings of stdin and applies `cfmakeraw`, with `VMIN = 1` and
+`VTIME = 0`. lvi then gets each byte at once, with no echo and no line editing. `Ctrl-C`,
+`Ctrl-Z` and `Ctrl-S` arrive as keys, not as signals. Output processing is off, so lvi writes `\r\n`
+itself where it needs a line break.
+
+### Restore on exit and on panic
+
+The release profile uses `panic = "abort"`. A panic does not unwind, and `Drop` does not run.
+Thus `install_panic_hook` adds a hook that runs `restore_terminal` first, then the previous hook,
+which prints the message. `restore_terminal` writes the restore sequence (see the table below) and
+applies the saved termios settings. It is safe to call more than once.
+
+## Input
+
+### Read without a buffer
+
+`std::io::stdin()` has an internal buffer of 8 KB. Bytes in that buffer are not visible to `poll`.
+Then `poll` blocks, although input is ready. The input loop uses `sys::poll_readable` and
+`sys::read_fd`, which call `poll` and `read` on fd 0 with no buffer between them.
+
+### The Esc timeout
+
+The Esc key sends one byte, `0x1b`. An Alt key and all escape sequences also start with `0x1b`.
+After a lone `0x1b`, the decoder cannot know which one it is. It waits:
+
+```mermaid
+sequenceDiagram
+  participant T as terminal
+  participant L as input loop
+  participant D as Decoder
+  T->>L: 0x1b
+  L->>D: feed([0x1b])
+  D-->>L: [] (has_pending = true)
+  alt a byte comes within ESC_TIMEOUT (25 ms)
+    T->>L: 'j'
+    L->>D: feed(['j'])
+    D-->>L: [<A-j>]
+  else no byte within 25 ms
+    L->>D: flush_pending()
+    D-->>L: [<Esc>]
+  end
+```
+
+A terminal sends all bytes of one key in one write, so 25 ms is long enough. A human cannot type
+Esc and then another key within 25 ms. Options `esc_timeout_ms` changes the value (Task 1.7).
+
+`flush_pending` also handles an incomplete sequence. For example, `ESC [` with nothing after it
+gives `<Esc>` and then `[`.
+
+### Byte sequences that the decoder understands
+
+| Bytes | Key |
+|---|---|
+| a UTF-8 char | `Char(c)` |
+| `0x0d` | `<CR>` |
+| `0x09` | `<Tab>` |
+| `0x7f` | `<BS>` |
+| `0x00` | `<C-Space>` |
+| `0x01`–`0x1a` | `<C-a>` … `<C-z>`. `0x08` is `<C-h>`, `0x0a` is `<C-j>`. |
+| `0x1c`–`0x1f` | `<C-\>` `<C-]>` `<C-^>` `<C-_>` |
+| `ESC` + key | that key with Alt: `<A-j>` |
+| `ESC ESC` | `<Esc>`, then the second `ESC` is decoded again |
+| `ESC [ A`/`B`/`C`/`D`/`H`/`F` | `<Up>` `<Down>` `<Right>` `<Left>` `<Home>` `<End>` |
+| `ESC [ 1 ; m A` | the same keys with modifiers. `m` = 1 + bits: shift 1, alt 2, ctrl 4 |
+| `ESC O A`…`D`, `H`, `F`, `P`…`S` | application-mode arrows, Home, End, F1–F4 |
+| `ESC [ n ~` | 1/7 Home, 2 Insert, 3 Del, 4/8 End, 5 PageUp, 6 PageDown, 11–24 F1–F12 |
+| `ESC [ Z` | `<S-Tab>` |
+| `ESC [ code ; m u` | kitty keyboard protocol: `code` is the Unicode code point |
+| `ESC [ I`, `ESC [ O` | focus gained, focus lost |
+| `ESC [ 200 ~` … `ESC [ 201 ~` | bracketed paste: one `Paste(text)`, with `\r\n` and `\r` converted to `\n` |
+| any other CSI sequence | ignored |
+
+lvi does not yet ask the terminal to turn on the kitty keyboard protocol, but it can decode the
+`CSI u` form. Phase 3 can turn it on, to tell `<Tab>` from `<C-i>`.
+
+### Key normal form
+
+`KeyEvent::new` puts each key in one normal form, so that equal keys compare equal:
+
+- Shift on a char is part of the char. `A` is `Char('A')`, not `Char('a')` with Shift.
+- Ctrl with a letter uses the lowercase letter. `<C-W>` is `<C-w>`.
+- Shift-Tab is `BackTab`.
+
+`input::notation` parses and prints Vim notation: `"ihello<Esc>"`, `"<C-w>v"`, `"<A-o>"`, `"<lt>"`.
+An unknown name in `<…>` is an error, so a typo in a key binding fails at start-up.
+
+## Output: the escape sequences that lvi writes
+
+The VT parser in the tests (Task 1.12) accepts only the sequences in this table. If lvi writes a
+sequence that is not here, a test fails. Add each new sequence here and in `escape.rs`.
+
+| Constant or function | Sequence | Job |
+|---|---|---|
+| `ENTER_ALT_SCREEN` | `ESC [?1049h` | Use the alternate screen. |
+| `LEAVE_ALT_SCREEN` | `ESC [?1049l` | Go back to the shell screen. |
+| `HIDE_CURSOR` | `ESC [?25l` | Hide the cursor during a frame. |
+| `SHOW_CURSOR` | `ESC [?25h` | Show the cursor. |
+| `SYNC_BEGIN` | `ESC [?2026h` | Begin a synchronized update: the terminal waits for `SYNC_END`. |
+| `SYNC_END` | `ESC [?2026l` | End a synchronized update. |
+| `ENABLE_BRACKETED_PASTE` | `ESC [?2004h` | Mark pasted text. |
+| `DISABLE_BRACKETED_PASTE` | `ESC [?2004l` | Stop marking pasted text. |
+| `ENABLE_FOCUS_EVENTS` | `ESC [?1004h` | Report focus changes. |
+| `DISABLE_FOCUS_EVENTS` | `ESC [?1004l` | Stop reporting focus changes. |
+| `RESET_STYLE` | `ESC [0m` | Reset colors and attributes. |
+| `CLEAR_SCREEN` | `ESC [2J` | Clear the screen. |
+| `move_to(x, y)` | `ESC [ y+1 ; x+1 H` | Move the cursor. |
+| `cursor_shape(Block / Bar / Underline)` | `ESC [2 q`, `ESC [6 q`, `ESC [4 q` | Steady cursor shapes. |
+| `DEFAULT_CURSOR_SHAPE` | `ESC [0 q` | The user's cursor shape. |
+| `sgr(style)` | `ESC [ … m` | Colors and attributes (Task 1.6). |
+
+The restore sequence (`raw::restore_terminal`) is: `RESET_STYLE`, `DISABLE_BRACKETED_PASTE`,
+`DISABLE_FOCUS_EVENTS`, `DEFAULT_CURSOR_SHAPE`, `SHOW_CURSOR`, `SYNC_END`, `LEAVE_ALT_SCREEN`.
+
+## Debugging: `lvi --keytest`
+
+Run `lvi --keytest` and press keys. Each decoded event is shown in Vim notation and in debug form.
+Press `q` to quit. Use it to see what a terminal sends for Alt, the arrow keys and paste. In
+macOS Terminal, set "Use Option as Meta key" for Alt keys. Ghostty, kitty, WezTerm and iTerm2 have
+equivalent settings.
+
+```
+<A-o>        KeyEvent { code: Char('o'), mods: Mods(2) }
+<Del>        KeyEvent { code: Delete, mods: Mods(0) }
+Paste("pa\nste")
+```

@@ -1,0 +1,81 @@
+//! Raw mode and terminal restore, also after a panic.
+//!
+//! `RawMode::enable` saves the terminal settings and switches stdin to raw
+//! mode. Its `Drop` restores the settings. A panic must also restore the
+//! terminal, or the user's shell stays in raw mode on the alternate
+//! screen. With `panic = "abort"` there is no unwinding and `Drop` does
+//! not run, so `install_panic_hook` restores the terminal before the
+//! panic message is printed.
+
+use std::io::{self, Write};
+use std::sync::OnceLock;
+
+use super::escape;
+use super::sys::{self, Termios};
+
+/// The settings from before raw mode, for the panic hook.
+static ORIGINAL: OnceLock<Termios> = OnceLock::new();
+
+/// stdin.
+const STDIN: i32 = 0;
+
+/// A guard for raw mode. Drop it to restore the terminal settings.
+#[derive(Debug)]
+pub struct RawMode {
+    original: Termios,
+}
+
+impl RawMode {
+    /// Save the terminal settings of stdin and switch to raw mode.
+    ///
+    /// # Errors
+    ///
+    /// Fails if stdin is not a terminal.
+    pub fn enable() -> io::Result<RawMode> {
+        let original = sys::get_termios(STDIN)?;
+        let _ = ORIGINAL.set(original);
+        sys::set_termios(STDIN, &sys::make_raw(&original))?;
+        Ok(RawMode { original })
+    }
+}
+
+impl Drop for RawMode {
+    fn drop(&mut self) {
+        let _ = sys::set_termios(STDIN, &self.original);
+    }
+}
+
+/// The sequences that undo everything lvi changes on the screen.
+fn restore_sequence() -> String {
+    [
+        escape::RESET_STYLE,
+        escape::DISABLE_BRACKETED_PASTE,
+        escape::DISABLE_FOCUS_EVENTS,
+        escape::DEFAULT_CURSOR_SHAPE,
+        escape::SHOW_CURSOR,
+        escape::SYNC_END,
+        escape::LEAVE_ALT_SCREEN,
+    ]
+    .concat()
+}
+
+/// Restore the screen and the terminal settings. Safe to call more than
+/// once. Errors are ignored: this runs on the way out.
+pub fn restore_terminal() {
+    let mut out = io::stdout();
+    let _ = out.write_all(restore_sequence().as_bytes());
+    let _ = out.flush();
+    if let Some(original) = ORIGINAL.get() {
+        let _ = sys::set_termios(STDIN, original);
+    }
+}
+
+/// Install a panic hook that restores the terminal, then runs the previous
+/// hook (which prints the panic message).
+pub fn install_panic_hook() {
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        restore_terminal();
+        previous(info);
+    }));
+}
