@@ -98,6 +98,11 @@ impl<B: Backend> App<B> {
 
     /// Handle one event.
     pub fn handle_event(&mut self, event: Event) {
+        self.dispatch(event);
+        self.editor.sync_views();
+    }
+
+    fn dispatch(&mut self, event: Event) {
         match event {
             Event::Key(key) => self.handle_key(key),
             Event::Paste(text) if self.editor.mode != Mode::Command => {

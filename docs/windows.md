@@ -1,0 +1,81 @@
+# Windows
+
+Code: `src/editor/layout.rs`, `src/commands/windows.rs`, `src/commands/ex/windows.rs`.
+
+A window is a `View`: a document, cursors and a scroll position. Several views can show the same
+document. `Editor::layout` places the views on the screen.
+
+## The layout tree
+
+```
+:sp then :vsp                    Editor::layout
+┌──────────┬──────────┐          Split(Horizontal)
+│ view 3   │ view 2   │          ├─ Split(Vertical)  weight 1
+├──────────┴──────────┤          │  ├─ Leaf(3)      weight 1
+│ view 1              │          │  └─ Leaf(2)      weight 1
+└─────────────────────┘          └─ Leaf(1)          weight 1
+```
+
+- `Horizontal` stacks its children (`:sp`). `Vertical` puts them side by side (`:vsp`), with a
+  one-column separator (`│`) between two children.
+- Each child has a weight. `Layout::areas` shares the space by weight: each child gets its share
+  rounded down, and the last child gets the rest. A window keeps at least `MIN_H` rows (one text row
+  and its status line) and `MIN_W` columns, as long as the screen has room.
+- `split` puts the new window **before** the target (above or on the left), as Vim does. If the
+  target's parent already splits in the same direction, the new window joins that parent and takes
+  half of the target's weight. Else the target becomes a new split of the two windows.
+- `remove` takes a window out. A split that has one child left becomes that child.
+
+`Editor::prepare_frame` computes the areas before each frame. Each view's area includes its status
+line, so each window has its own status line. Only the focused window shows the mode and uses the
+active colors.
+
+## Commands
+
+| Keys | Ex | Action |
+|---|---|---|
+| `<C-w>s` | `:sp [file]`, `:split`, `:horizontal-split` | split, the new window above |
+| `<C-w>v` | `:vs [file]`, `:vsplit`, `:vertical-split` | split, the new window on the left |
+| `<C-w>n` | `:new`, `:vnew` | a new window with an empty buffer |
+| `<C-w>q` `<C-w>c` | `:q`, `:close`, `:window-close` | close the window; `:q` on the last window quits |
+| `<C-w>o` | `:only`, `:window-only` | close all other windows |
+| `<C-w>w` `<C-w>W` | | the next or previous window, in layout order |
+| `<C-w>p` | | the window that had the focus before |
+| `<C-w>h j k l` | | the window on that side |
+| `<C-w>H J K L` | | move the window to that edge of the screen |
+| `<C-w>=` | | all weights to 1 |
+| `N<C-w>+` `N<C-w>-` | | N rows taller or shorter |
+| `N<C-w>>` `N<C-w><` | | N columns wider or narrower |
+| `<C-w>_` `<C-w>\|` | | as tall or as wide as possible |
+
+Each `<C-w>` key also works with Ctrl on the second key (`<C-w><C-j>`), as in Vim.
+
+### Finding a neighbor
+
+`Layout::neighbor` uses geometry, not the tree. The candidates are the windows whose edge touches the
+current window on that side and that overlap it. Among them, the window that covers the cursor's
+screen row (for `h` and `l`) or column (for `j` and `k`) wins. Thus `<C-w>k` from a wide bottom
+window goes to the top window above the cursor.
+
+### Resizing
+
+`Layout::resize` finds the nearest split in the direction of the change that holds the window. It
+gives the window its new size (at least the minimum, at most what the other children leave), and the
+other children share the rest in proportion to their old sizes. The weights then hold sizes in cells
+until the next `<C-w>=`.
+
+## Several views of one document
+
+The focused view maps its own cursors when it changes the text (`Document::apply`). The other views
+of the same document must map theirs too. Each document logs its changesets in
+`Document::change_log`, also those of undo and redo (`Document::undo`, `Document::redo`, which also
+map the marks). After each event, `Editor::sync_views` maps the cursors of every other view through
+the log and clears it.
+
+## Buffers stay loaded
+
+`:e file`, `:sp file` and `:vs file` show the file in a window. A document that is already open for
+that path is used again; else the file is read into a new document. The old document stays loaded,
+also when it has unsaved changes: as in Neovim, `hidden` is always on. `:q` on the last window and
+`:qa` refuse while any buffer has unsaved changes (`E37`), unless `!`. `:e` without a file reloads the
+current file and refuses to drop unsaved changes, unless `:e!`.

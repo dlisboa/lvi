@@ -101,32 +101,46 @@ impl History {
     }
 
     /// Undo the newest step on `text`. Return the cursors from before the
-    /// step, or `None` if there is nothing to undo.
+    /// step and the changesets that were applied, in order, or `None` if
+    /// there is nothing to undo. The caller maps other positions through
+    /// the changesets.
     ///
     /// If a step is open, close it first, with its start cursors as its end
     /// cursors.
-    pub fn undo(&mut self, text: &mut Rope) -> Option<Cursors> {
+    pub fn undo(&mut self, text: &mut Rope) -> Option<(Cursors, Vec<ChangeSet>)> {
         self.close_open_step();
         let step = self.undo.pop()?;
-        for (_, inverse) in step.changes.iter().rev() {
-            inverse.apply(text);
+        let applied: Vec<ChangeSet> = step
+            .changes
+            .iter()
+            .rev()
+            .map(|(_, inverse)| inverse.clone())
+            .collect();
+        for cs in &applied {
+            cs.apply(text);
         }
         let cursors = step.cursors_before.clone();
         self.redo.push(step);
-        Some(cursors)
+        Some((cursors, applied))
     }
 
     /// Redo the newest undone step on `text`. Return the cursors from after
-    /// the step, or `None` if there is nothing to redo.
-    pub fn redo(&mut self, text: &mut Rope) -> Option<Cursors> {
+    /// the step and the applied changesets, or `None` if there is nothing
+    /// to redo.
+    pub fn redo(&mut self, text: &mut Rope) -> Option<(Cursors, Vec<ChangeSet>)> {
         self.close_open_step();
         let step = self.redo.pop()?;
-        for (forward, _) in &step.changes {
-            forward.apply(text);
+        let applied: Vec<ChangeSet> = step
+            .changes
+            .iter()
+            .map(|(forward, _)| forward.clone())
+            .collect();
+        for cs in &applied {
+            cs.apply(text);
         }
         let cursors = step.cursors_after.clone();
         self.undo.push(step);
-        Some(cursors)
+        Some((cursors, applied))
     }
 
     /// The id of the newest step on the undo stack, or 0 if it is empty.
@@ -168,9 +182,15 @@ mod tests {
         let mut history = History::default();
         one_step(&mut history, &mut text, ChangeSet::insert(3, 3, "d"), 3);
         assert_eq!(text, "abcd");
-        assert_eq!(history.undo(&mut text).map(|c| c.primary().pos), Some(0));
+        assert_eq!(
+            history.undo(&mut text).map(|(c, _)| c.primary().pos),
+            Some(0)
+        );
         assert_eq!(text, "abc");
-        assert_eq!(history.redo(&mut text).map(|c| c.primary().pos), Some(3));
+        assert_eq!(
+            history.redo(&mut text).map(|(c, _)| c.primary().pos),
+            Some(3)
+        );
         assert_eq!(text, "abcd");
     }
 
@@ -255,7 +275,10 @@ mod tests {
         let mut history = History::default();
         history.begin_step(&Cursors::single(0));
         edit(&mut history, &mut text, ChangeSet::insert(1, 1, "b"));
-        assert_eq!(history.undo(&mut text).map(|c| c.primary().pos), Some(0));
+        assert_eq!(
+            history.undo(&mut text).map(|(c, _)| c.primary().pos),
+            Some(0)
+        );
         assert_eq!(text, "a");
     }
 }

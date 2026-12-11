@@ -4,6 +4,7 @@
 //! a frame. See `docs/architecture.md`.
 
 pub mod document;
+pub mod layout;
 pub mod message;
 pub mod mode;
 pub mod register;
@@ -16,6 +17,7 @@ use crate::core::motion::CharSearch;
 use crate::core::rect::Rect;
 use crate::core::search::Pattern;
 use document::{DocId, Document};
+use layout::{Dir, Layout};
 use message::{CmdLine, Level, Message};
 use mode::Mode;
 use register::Registers;
@@ -116,6 +118,13 @@ pub struct Editor {
     pub views: BTreeMap<ViewId, View>,
     /// The view that has the focus.
     pub focus: ViewId,
+    /// The window layout.
+    pub layout: Layout,
+    /// The view that had the focus before, for `<C-w>p`.
+    pub prev_focus: Option<ViewId>,
+    /// The area of all windows in the last frame (the screen without the
+    /// command line).
+    pub views_area: Rect,
     /// The current mode.
     pub mode: Mode,
     /// The message on the last row, if any.
@@ -179,6 +188,9 @@ impl Editor {
             docs: BTreeMap::new(),
             views: BTreeMap::new(),
             focus: ViewId(0),
+            layout: Layout::Leaf(ViewId(0)),
+            prev_focus: None,
+            views_area: Rect::default(),
             mode: Mode::Normal,
             message: None,
             cmdline: CmdLine::default(),
@@ -211,6 +223,7 @@ impl Editor {
         editor
             .views
             .insert(editor.focus, View::new(editor.focus, doc));
+        editor.layout = Layout::Leaf(editor.focus);
         editor
     }
 
@@ -278,26 +291,145 @@ impl Editor {
         });
     }
 
-    /// Replace the document of the focused view with the file at `path`.
-    /// Return the message for the user.
+    /// Show the file at `path` in the focused view. A document that is
+    /// already open for that path is reused; else the file is read into a
+    /// new document. The old document stays loaded. Return the message.
     ///
     /// # Errors
     ///
-    /// Returns the message of `Document::open`. The buffer does not change.
+    /// Returns the message of `Document::open`. Nothing changes then.
+    pub fn open_path(&mut self, path: &std::path::Path) -> Result<String, String> {
+        if let Some(id) = self
+            .docs
+            .values()
+            .find(|d| d.path.as_deref() == Some(path))
+            .map(|d| d.id)
+        {
+            self.show_doc(id);
+            return Ok(format!("\"{}\"", doc_name(self, id)));
+        }
+        let id = DocId(self.next_id());
+        let (doc, message) = Document::open(id, path)?;
+        self.docs.insert(id, doc);
+        self.show_doc(id);
+        Ok(message)
+    }
+
+    /// Read the file of document `id` again, in place. Every view of it
+    /// gets clamped cursors.
+    ///
+    /// # Errors
+    ///
+    /// Returns `E32` without a path, or the message of `Document::open`.
+    pub fn reload(&mut self, id: DocId) -> Result<String, String> {
+        let path = self
+            .docs
+            .get(&id)
+            .and_then(|d| d.path.clone())
+            .ok_or("E32: No file name")?;
+        let (doc, message) = Document::open(id, &path)?;
+        let len = doc.text.len_chars();
+        self.docs.insert(id, doc);
+        for view in self.views.values_mut().filter(|v| v.doc == id) {
+            view.cursors =
+                crate::core::cursor::Cursors::single(view.cursors.primary().pos.min(len));
+        }
+        Ok(message)
+    }
+
+    /// Show document `id` in the focused view, with the cursor at the start.
     ///
     /// # Panics
     ///
     /// Panics if the focused view is missing, which is a bug.
-    pub fn open_path(&mut self, path: &std::path::Path) -> Result<String, String> {
-        let id = self.current().1.id;
-        let (doc, message) = Document::open(id, path)?;
-        self.docs.insert(id, doc);
-        let view = self
-            .views
-            .get_mut(&self.focus)
-            .expect("the focused view exists");
-        *view = View::new(view.id, id);
-        Ok(message)
+    pub fn show_doc(&mut self, id: DocId) {
+        let focus = self.focus;
+        let view = self.views.get_mut(&focus).expect("the focused view exists");
+        if view.doc != id {
+            *view = View::new(view.id, id);
+        }
+    }
+
+    /// A new empty document. Return its id.
+    pub fn new_scratch_doc(&mut self) -> DocId {
+        let id = DocId(self.next_id());
+        self.docs.insert(id, Document::scratch(id));
+        id
+    }
+
+    /// Split the focused window in `dir`. The new window shows `doc`, or the
+    /// same document with the same cursors and scroll if `None`. The new
+    /// window gets the focus.
+    pub fn split(&mut self, dir: Dir, doc: Option<DocId>) -> ViewId {
+        let id = ViewId(self.next_id());
+        let current = self.current().0.clone();
+        let view = match doc {
+            Some(doc) if doc != current.doc => View::new(id, doc),
+            _ => View { id, ..current },
+        };
+        self.views.insert(id, view);
+        self.layout.split(self.focus, dir, id);
+        self.set_focus(id);
+        id
+    }
+
+    /// Give the focus to view `id`.
+    pub fn set_focus(&mut self, id: ViewId) {
+        if id != self.focus && self.views.contains_key(&id) {
+            self.prev_focus = Some(self.focus);
+            self.focus = id;
+        }
+    }
+
+    /// Close the focused window. Return false if it is the last window
+    /// (then nothing changes).
+    pub fn close_focused(&mut self) -> bool {
+        if self.views.len() < 2 {
+            return false;
+        }
+        let order = self.layout.views();
+        let index = order.iter().position(|v| *v == self.focus).unwrap_or(0);
+        let closed = self.focus;
+        self.layout.remove(closed);
+        self.views.remove(&closed);
+        let remaining = self.layout.views();
+        let fallback = remaining[index.min(remaining.len() - 1)];
+        self.focus = self
+            .prev_focus
+            .filter(|p| remaining.contains(p))
+            .unwrap_or(fallback);
+        self.prev_focus = None;
+        true
+    }
+
+    /// Keep only the focused window.
+    pub fn only(&mut self) {
+        let focus = self.focus;
+        self.views.retain(|id, _| *id == focus);
+        self.layout = Layout::Leaf(focus);
+        self.prev_focus = None;
+    }
+
+    /// Map the cursors of every view through the changes that other views
+    /// made to its document since the last call. The focused view mapped
+    /// its own cursors when it made the change. Run this after each event.
+    pub fn sync_views(&mut self) {
+        let focus = self.focus;
+        for doc in self.docs.values_mut() {
+            let log = std::mem::take(&mut doc.change_log);
+            if log.is_empty() {
+                continue;
+            }
+            for view in self
+                .views
+                .values_mut()
+                .filter(|v| v.doc == doc.id && v.id != focus)
+            {
+                for cs in &log {
+                    view.cursors.map(cs);
+                }
+            }
+        }
     }
 
     /// True if any document has changes that are not saved.
@@ -335,14 +467,24 @@ impl Editor {
         self.mode = Mode::Normal;
     }
 
-    /// Lay out the views for a screen of `w` × `h` cells and scroll the
-    /// focused view to its cursor. Run this before each frame.
+    /// Lay out the windows for a screen of `w` × `h` cells and scroll each
+    /// view to its cursor. Run this before each frame.
     ///
-    /// The last row is the command line. The view gets the rest.
+    /// The last row is the command line. The windows share the rest.
     pub fn prepare_frame(&mut self, w: u16, h: u16) {
-        let views_area = Rect::new(0, 0, w, h).split_bottom(1).0;
-        self.current_mut().0.area = views_area;
-        self.scroll_focused();
+        self.views_area = Rect::new(0, 0, w, h).split_bottom(1).0;
+        for (id, area) in self.layout.areas(self.views_area) {
+            if let Some(view) = self.views.get_mut(&id) {
+                view.area = area;
+            }
+        }
+        let opts = self.config.options.clone();
+        for view in self.views.values_mut() {
+            if let Some(doc) = self.docs.get(&view.doc) {
+                let gutter = View::gutter_width(&doc.text, opts.number);
+                view.scroll_to_cursor(&doc.text, opts.scrolloff, opts.tab_width, gutter);
+            }
+        }
     }
 
     /// Scroll the focused view to its cursor, in its current area. Motions
@@ -354,4 +496,12 @@ impl Editor {
         let gutter = View::gutter_width(&doc.text, opts.number);
         view.scroll_to_cursor(&doc.text, opts.scrolloff, opts.tab_width, gutter);
     }
+}
+
+/// The display name of document `id`.
+fn doc_name(editor: &Editor, id: DocId) -> String {
+    editor
+        .docs
+        .get(&id)
+        .map_or_else(String::new, Document::display_name)
 }

@@ -4,6 +4,10 @@
 //!  NOR  main.rs [+]                    12:5 40%
 //! └mode┘└name, modified┘               └line:col, percent┘
 //! ```
+//!
+//! In a narrow window, the position is left out if it does not fit after
+//! the mode and the name. The blank cells at the edges of the two parts may
+//! overlap.
 
 use super::style::Style;
 use super::surface::Surface;
@@ -26,9 +30,6 @@ pub fn render(editor: &Editor, view: &View, doc: &Document, surface: &mut Surfac
         theme.status_inactive
     };
     surface.fill(row, base);
-    let position = position_label(doc, view);
-    let right_x = row.right().saturating_sub(width(&position));
-    surface.set_str(right_x.max(row.x), row.y, &position, base, row.right());
     let mut x = row.x;
     if focused {
         let label = format!(" {} ", editor.mode.label());
@@ -39,13 +40,13 @@ pub fn render(editor: &Editor, view: &View, doc: &Document, surface: &mut Surfac
         (Some((reg, _)), true) => format!(" recording @{reg}"),
         _ => String::new(),
     };
-    surface.set_str(
-        x,
-        row.y,
-        &format!(" {}{modified}{recording} ", doc.display_name()),
-        base,
-        row.right(),
-    );
+    let left = format!(" {}{modified}{recording} ", doc.display_name());
+    let x = surface.set_str(x, row.y, &left, base, row.right());
+    let position = position_label(doc, view);
+    let right_x = row.right().saturating_sub(width(&position));
+    if right_x + 2 >= x {
+        surface.set_str(right_x, row.y, &position, base, row.right());
+    }
 }
 
 /// `line:col percent`, with line and col counted from 1.

@@ -75,20 +75,27 @@ fn write(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
 
 fn write_quit(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
     write(editor, args)?;
-    editor.should_quit = true;
-    Ok(())
+    quit_window(editor, true)
 }
 
 fn xit(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
     if editor.current().1.is_modified() || !args.args.is_empty() {
         write(editor, args)?;
     }
-    editor.should_quit = true;
-    Ok(())
+    quit_window(editor, true)
 }
 
 fn quit(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
-    if editor.current().1.is_modified() && !args.bang {
+    quit_window(editor, args.bang)
+}
+
+/// Close the focused window, or quit if it is the last one. Quitting
+/// refuses while any buffer has unsaved changes, unless `force`.
+fn quit_window(editor: &mut Editor, force: bool) -> Result<(), String> {
+    if editor.close_focused() {
+        return Ok(());
+    }
+    if editor.any_modified() && !force {
         return Err(E37.to_string());
     }
     editor.should_quit = true;
@@ -103,18 +110,20 @@ fn quit_all(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
     Ok(())
 }
 
-/// `:e file` opens a file; `:e` alone reloads the current file. Both
-/// refuse to drop unsaved changes, unless `!`.
+/// `:e file` shows a file in the window; the old buffer stays loaded, as
+/// in Neovim (`hidden` is on). `:e` alone reloads the current file: it
+/// refuses to drop unsaved changes, unless `!`.
 fn edit(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
-    if editor.current().1.is_modified() && !args.bang {
-        return Err(E37.to_string());
+    if args.args.is_empty() {
+        if editor.current().1.is_modified() && !args.bang {
+            return Err(E37.to_string());
+        }
+        let id = editor.current().1.id;
+        let message = editor.reload(id)?;
+        editor.set_info(message);
+        return Ok(());
     }
-    let path = if args.args.is_empty() {
-        editor.current().1.path.clone().ok_or("E32: No file name")?
-    } else {
-        expand_path(&args.args)
-    };
-    let message = editor.open_path(&path)?;
+    let message = editor.open_path(&expand_path(&args.args))?;
     editor.set_info(message);
     Ok(())
 }

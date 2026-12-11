@@ -31,6 +31,11 @@ pub fn render(editor: &Editor, surface: &mut Surface) -> CursorState {
             cursor = pos;
         }
     }
+    for sep in editor.layout.separators(editor.views_area) {
+        for y in sep.y..sep.bottom() {
+            surface.set_str(sep.x, y, "│", editor.config.theme.gutter, sep.right());
+        }
+    }
     let cmd_area = area.split_bottom(1).1;
     let cmd_cursor = cmdline::render(editor, cmd_area, surface);
     if editor.mode == Mode::Command {

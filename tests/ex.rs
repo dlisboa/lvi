@@ -192,16 +192,34 @@ fn edit_missing_file_opens_as_new() {
 }
 
 #[test]
-fn edit_refuses_when_modified() {
+fn edit_other_file_keeps_the_modified_buffer() {
     let dir = tmp("edit_modified");
     let path = dir.join("b.txt");
     fs::write(&path, "b\n").expect("write");
     let mut h = Harness::new("|abc");
     h.keys(&format!("x:e {}<CR>", path.display()));
-    assert_eq!(h.text(), "bc");
+    assert_eq!(
+        h.text(),
+        "b\n",
+        "as in Neovim (hidden is on), the modified buffer stays loaded"
+    );
+    h.keys(":q<CR>");
+    assert!(
+        !h.app.editor.should_quit,
+        "a hidden modified buffer blocks :q"
+    );
     assert!(h.message().is_some_and(|m| m.starts_with("E37")));
-    h.keys(&format!(":e! {}<CR>", path.display()));
-    assert_eq!(h.text(), "b\n");
+}
+
+#[test]
+fn reload_refuses_when_modified() {
+    let dir = tmp("reload_modified");
+    let path = dir.join("a.txt");
+    fs::write(&path, "abc\n").expect("write");
+    let mut h = open(&path);
+    h.keys("x:e<CR>");
+    assert_eq!(h.text(), "bc\n");
+    assert!(h.message().is_some_and(|m| m.starts_with("E37")));
 }
 
 #[test]

@@ -232,11 +232,7 @@ fn history_steps(editor: &mut Editor, count: usize, backward: bool) {
     let mut done = 0;
     let (view, doc) = editor.current_mut();
     for _ in 0..count {
-        let cursors = if backward {
-            doc.history.undo(&mut doc.text)
-        } else {
-            doc.history.redo(&mut doc.text)
-        };
+        let cursors = if backward { doc.undo() } else { doc.redo() };
         let Some(mut cursors) = cursors else { break };
         for cursor in cursors.iter_mut() {
             cursor.pos = clamp_normal(&doc.text, cursor.pos);

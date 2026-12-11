@@ -27,4 +27,10 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:!` | `:!` | `:shell-command` |  | Run a shell command; with a range, filter the lines through it |
 | `:read` | `:r` |  |  | Insert a file, or the output of !cmd, below the cursor line |
 | `:shell` | `:sh` |  |  | Start an interactive shell; exit it to return |
+| `:split` | `:sp` | `:horizontal-split`, `:hsplit` |  | Split the window, the new one above; with a file, show it there |
+| `:vsplit` | `:vs` | `:vertical-split` |  | Split the window, the new one on the left; with a file, show it there |
+| `:new` | `:new` | `:new-window` |  | Open a new window above with an empty buffer |
+| `:vnew` | `:vne` | `:new-vertical-window` |  | Open a new window on the left with an empty buffer |
+| `:close` | `:clo` | `:window-close` | yes | Close the window (not the last one) |
+| `:only` | `:on` | `:window-only` | yes | Close all other windows |
 | `:nohlsearch` | `:noh` | `:clear-search-highlight` |  | Hide the search highlight until the next search |

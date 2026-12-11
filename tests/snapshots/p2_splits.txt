@@ -1,0 +1,11 @@
+cursor: Some((4, 1)) Block
+  1 one            │  1 one
+  2 two            │  2 two
+    ~              │    ~
+ NOR  [No Name]    │ [No Name]  1:1 50%
+  1 one
+  2 two
+    ~
+    ~
+ [No Name]                      1:1 50%
+

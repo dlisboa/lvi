@@ -26,6 +26,7 @@ pub mod replace;
 pub mod scroll;
 pub mod search;
 pub mod visual;
+pub mod windows;
 
 use ropey::Rope;
 
@@ -134,6 +135,29 @@ pub static ALL: &[&Command] = &[
     &normal::play_macro,
     &normal::repeat_substitute,
     &visual::visual_cmdline,
+    &windows::split_horizontal,
+    &windows::split_vertical,
+    &windows::new_window,
+    &windows::close_window,
+    &windows::only_window,
+    &windows::next_window,
+    &windows::prev_window,
+    &windows::last_window,
+    &windows::window_left,
+    &windows::window_down,
+    &windows::window_up,
+    &windows::window_right,
+    &windows::move_window_left,
+    &windows::move_window_down,
+    &windows::move_window_up,
+    &windows::move_window_right,
+    &windows::equalize_windows,
+    &windows::taller,
+    &windows::shorter,
+    &windows::wider,
+    &windows::narrower,
+    &windows::max_height,
+    &windows::max_width,
     &insert::insert_before,
     &insert::insert_after,
     &insert::insert_line_start,

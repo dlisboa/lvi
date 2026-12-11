@@ -50,6 +50,10 @@ pub struct Document {
     /// Positions that commands follow through edits, for example the lines
     /// that `:g` marks. Every edit maps them, as it maps the marks.
     pub tracked: Vec<usize>,
+    /// The changesets applied since the last `Editor::sync_views`. The
+    /// editor maps the cursors of the other views of this document through
+    /// them.
+    pub change_log: Vec<ChangeSet>,
     saved_revision: usize,
 }
 
@@ -74,6 +78,7 @@ impl Document {
             mtime: None,
             marks: BTreeMap::new(),
             tracked: Vec::new(),
+            change_log: Vec::new(),
             saved_revision: 0,
         }
     }
@@ -88,9 +93,7 @@ impl Document {
         let inverse = cs.invert(&self.text);
         cs.apply(&mut self.text);
         cursors.map(&cs);
-        for pos in self.marks.values_mut().chain(self.tracked.iter_mut()) {
-            *pos = cs.map_pos(*pos, Assoc::Before);
-        }
+        self.map_positions(&cs);
         if let Some(first) = cs.first_change() {
             self.marks.insert('.', cs.map_pos(first, Assoc::Before));
         }
@@ -98,6 +101,33 @@ impl Document {
         if own_step {
             self.history.end_step(cursors);
         }
+    }
+
+    /// Map the marks and tracked positions through `cs`, and log it for
+    /// the other views.
+    fn map_positions(&mut self, cs: &ChangeSet) {
+        for pos in self.marks.values_mut().chain(self.tracked.iter_mut()) {
+            *pos = cs.map_pos(*pos, Assoc::Before);
+        }
+        self.change_log.push(cs.clone());
+    }
+
+    /// Undo one step. Return the cursors from before it.
+    pub fn undo(&mut self) -> Option<Cursors> {
+        let (cursors, applied) = self.history.undo(&mut self.text)?;
+        for cs in &applied {
+            self.map_positions(cs);
+        }
+        Some(cursors)
+    }
+
+    /// Redo one step. Return the cursors from after it.
+    pub fn redo(&mut self) -> Option<Cursors> {
+        let (cursors, applied) = self.history.redo(&mut self.text)?;
+        for cs in &applied {
+            self.map_positions(cs);
+        }
+        Some(cursors)
     }
 
     /// True if the text differs from the last save (or from the load).

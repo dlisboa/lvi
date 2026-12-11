@@ -5,7 +5,7 @@
 
 use super::keymap::{Action, CharTarget, Keymap, Keymaps};
 use crate::commands::{
-    Operator, cmdline, edit, insert, marks, normal, replace, scroll, search, visual,
+    Operator, cmdline, edit, insert, marks, normal, replace, scroll, search, visual, windows,
 };
 use crate::core::motion::Motion;
 use crate::core::textobject::TextObject;
@@ -28,6 +28,7 @@ pub fn default_keymaps() -> Keymaps {
     bind_text_objects(&mut maps.visual);
     bind_visual_mode(&mut maps.visual);
     bind_visual_entries(&mut maps.normal);
+    bind_windows(&mut maps.normal);
     maps
 }
 
@@ -365,4 +366,42 @@ fn bind_text_objects(map: &mut Keymap) {
     }
     map.label("i", "inner");
     map.label("a", "around");
+}
+
+/// The window commands under `<C-w>`. Each key also works with Ctrl
+/// (`<C-w><C-j>`), as in Vim.
+fn bind_windows(map: &mut Keymap) {
+    let commands = [
+        ("s", &windows::split_horizontal),
+        ("v", &windows::split_vertical),
+        ("n", &windows::new_window),
+        ("c", &windows::close_window),
+        ("q", &windows::close_window),
+        ("o", &windows::only_window),
+        ("w", &windows::next_window),
+        ("W", &windows::prev_window),
+        ("p", &windows::last_window),
+        ("h", &windows::window_left),
+        ("j", &windows::window_down),
+        ("k", &windows::window_up),
+        ("l", &windows::window_right),
+        ("H", &windows::move_window_left),
+        ("J", &windows::move_window_down),
+        ("K", &windows::move_window_up),
+        ("L", &windows::move_window_right),
+        ("=", &windows::equalize_windows),
+        ("+", &windows::taller),
+        ("-", &windows::shorter),
+        (">", &windows::wider),
+        ("<lt>", &windows::narrower),
+        ("_", &windows::max_height),
+        ("<bar>", &windows::max_width),
+    ];
+    for (key, command) in commands {
+        map.bind(&format!("<C-w>{key}"), Action::Command(command));
+        if key.chars().count() == 1 && key.chars().all(|c| c.is_ascii_lowercase()) {
+            map.bind(&format!("<C-w><C-{key}>"), Action::Command(command));
+        }
+    }
+    map.label("<C-w>", "window");
 }

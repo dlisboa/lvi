@@ -95,6 +95,42 @@
 | `v` | Start or end charwise visual mode (v) |
 | `<C-v>` | Start or end blockwise visual mode (<C-v>) |
 | `w` | Next word start |
+| `<C-w>+` | Make the window taller by the count (<C-w>+) |
+| `<C-w>-` | Make the window shorter by the count (<C-w>-) |
+| `<C-w><lt>` | Make the window narrower by the count (<C-w><) |
+| `<C-w>=` | Make all windows the same size (<C-w>=) |
+| `<C-w>>` | Make the window wider by the count (<C-w>>) |
+| `<C-w>H` | Move the window to the far left (<C-w>H) |
+| `<C-w>J` | Move the window to the bottom (<C-w>J) |
+| `<C-w>K` | Move the window to the top (<C-w>K) |
+| `<C-w>L` | Move the window to the far right (<C-w>L) |
+| `<C-w>W` | Go to the previous window (<C-w>W) |
+| `<C-w>_` | Make the window as tall as possible (<C-w>_) |
+| `<C-w>c` | Close the window; the last window quits (<C-w>q, <C-w>c) |
+| `<C-w><C-c>` | Close the window; the last window quits (<C-w>q, <C-w>c) |
+| `<C-w>h` | Go to the window on the left (<C-w>h) |
+| `<C-w><C-h>` | Go to the window on the left (<C-w>h) |
+| `<C-w>j` | Go to the window below (<C-w>j) |
+| `<C-w><C-j>` | Go to the window below (<C-w>j) |
+| `<C-w>k` | Go to the window above (<C-w>k) |
+| `<C-w><C-k>` | Go to the window above (<C-w>k) |
+| `<C-w>l` | Go to the window on the right (<C-w>l) |
+| `<C-w><C-l>` | Go to the window on the right (<C-w>l) |
+| `<C-w>n` | Open a new window with an empty buffer (<C-w>n, :new) |
+| `<C-w><C-n>` | Open a new window with an empty buffer (<C-w>n, :new) |
+| `<C-w>o` | Close all other windows (<C-w>o, :only) |
+| `<C-w><C-o>` | Close all other windows (<C-w>o, :only) |
+| `<C-w>p` | Go to the window that had the focus before (<C-w>p) |
+| `<C-w><C-p>` | Go to the window that had the focus before (<C-w>p) |
+| `<C-w>q` | Close the window; the last window quits (<C-w>q, <C-w>c) |
+| `<C-w><C-q>` | Close the window; the last window quits (<C-w>q, <C-w>c) |
+| `<C-w>s` | Split the window: the same buffer above (<C-w>s, :sp) |
+| `<C-w><C-s>` | Split the window: the same buffer above (<C-w>s, :sp) |
+| `<C-w>v` | Split the window: the same buffer on the left (<C-w>v, :vsp) |
+| `<C-w><C-v>` | Split the window: the same buffer on the left (<C-w>v, :vsp) |
+| `<C-w>w` | Go to the next window (<C-w>w) |
+| `<C-w><C-w>` | Go to the next window (<C-w>w) |
+| `<C-w>\|` | Make the window as wide as possible (<C-w>|) |
 | `x` | Delete the char under the cursor (dl) |
 | `<C-x>` | Subtract the count from the number at or after the cursor (<C-x>) |
 | `y` | Yank (operator) |
