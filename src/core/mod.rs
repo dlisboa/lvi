@@ -15,4 +15,5 @@ pub mod search;
 pub mod selection;
 pub mod surround;
 pub mod textobject;
+pub mod widen;
 pub mod width;

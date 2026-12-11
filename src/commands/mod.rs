@@ -18,6 +18,7 @@ pub mod cmdline;
 pub mod edit;
 pub mod ex;
 pub mod insert;
+pub mod leader;
 pub mod marks;
 pub mod motions;
 pub mod multi_ops;
@@ -29,6 +30,7 @@ pub mod scroll;
 pub mod search;
 pub mod surround;
 pub mod visual;
+pub mod widen;
 pub mod windows;
 
 use ropey::Rope;
@@ -143,6 +145,12 @@ pub static ALL: &[&Command] = &[
     &normal::play_macro,
     &normal::repeat_substitute,
     &normal::alternate_buffer,
+    &widen::widen,
+    &widen::narrow,
+    &leader::clipboard_yank,
+    &leader::clipboard_paste,
+    &leader::clear_highlight,
+    &leader::not_yet,
     &surround::delete_surround,
     &surround::change_surround,
     &surround::visual_surround,

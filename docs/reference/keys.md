@@ -8,7 +8,40 @@
 
 | Keys | Action |
 |---|---|
-| `<Space>` | Right |
+| `<Space>/` | Clear the search highlight, as :nohlsearch (<Space>/) |
+| `<Space>a` | A picker: not yet, it arrives in Phase 3 |
+| `<Space>b` | A picker: not yet, it arrives in Phase 3 |
+| `<Space>d` | A picker: not yet, it arrives in Phase 3 |
+| `<Space>f` | A picker: not yet, it arrives in Phase 3 |
+| `<Space>k` | A picker: not yet, it arrives in Phase 3 |
+| `<Space>p` | Paste from the clipboard (<Space>p) |
+| `<Space>r` | A picker: not yet, it arrives in Phase 3 |
+| `<Space>s` | A picker: not yet, it arrives in Phase 3 |
+| `<Space>w+` | Make the window taller by the count (<C-w>+) |
+| `<Space>w-` | Make the window shorter by the count (<C-w>-) |
+| `<Space>w<lt>` | Make the window narrower by the count (<C-w><) |
+| `<Space>w=` | Make all windows the same size (<C-w>=) |
+| `<Space>w>` | Make the window wider by the count (<C-w>>) |
+| `<Space>wH` | Move the window to the far left (<C-w>H) |
+| `<Space>wJ` | Move the window to the bottom (<C-w>J) |
+| `<Space>wK` | Move the window to the top (<C-w>K) |
+| `<Space>wL` | Move the window to the far right (<C-w>L) |
+| `<Space>wW` | Go to the previous window (<C-w>W) |
+| `<Space>w_` | Make the window as tall as possible (<C-w>_) |
+| `<Space>wc` | Close the window; the last window quits (<C-w>q, <C-w>c) |
+| `<Space>wh` | Go to the window on the left (<C-w>h) |
+| `<Space>wj` | Go to the window below (<C-w>j) |
+| `<Space>wk` | Go to the window above (<C-w>k) |
+| `<Space>wl` | Go to the window on the right (<C-w>l) |
+| `<Space>wn` | Open a new window with an empty buffer (<C-w>n, :new) |
+| `<Space>wo` | Close all other windows (<C-w>o, :only) |
+| `<Space>wp` | Go to the window that had the focus before (<C-w>p) |
+| `<Space>wq` | Close the window; the last window quits (<C-w>q, <C-w>c) |
+| `<Space>ws` | Split the window: the same buffer above (<C-w>s, :sp) |
+| `<Space>wv` | Split the window: the same buffer on the left (<C-w>v, :vsp) |
+| `<Space>ww` | Go to the next window (<C-w>w) |
+| `<Space>w\|` | Make the window as wide as possible (<C-w>|) |
+| `<Space>y` | Yank the lines, or the selection, to the clipboard (<Space>y) |
 | `!` | Filter lines through a shell command (operator) |
 | `#` | Search backward for the word under the cursor (#) |
 | `$` | End of line |
@@ -91,6 +124,7 @@
 | `<A-n>` | Select every match of the word under the cursor (<A-n>, gC) |
 | `o` | Open a new line below, with the same indent, and insert (o) |
 | `<C-o>` | Go to the previous position in the jumplist (<C-o>) |
+| `<A-o>` | Widen the selection to the next text object (<A-o>) |
 | `p` | Paste after the cursor, or below the line for lines |
 | `q` | Record keys into a register; q again stops (q{a-z}) |
 | `r` | Replace the char under the cursor with the next typed char |

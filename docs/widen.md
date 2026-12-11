@@ -1,0 +1,61 @@
+# Widen, narrow and the `<Space>` leader
+
+## Widen and narrow
+
+Code: `src/core/widen.rs` (the ladder), `src/commands/widen.rs` (the commands),
+`View::widen` in `src/editor/view.rs` (the stacks).
+
+| Key | Mode | Action |
+|---|---|---|
+| `<A-o>` | normal, visual | Select the next larger text object at each cursor. Enter charwise visual mode. |
+| `<A-i>` | visual | Go back to the range before the last `<A-o>`. Below the first step, leave visual mode. |
+
+### The ladder
+
+`TextObjectLadder::expand(text, range)` collects these objects at the start of the range, inner and
+around: word, the three quotes, the four bracket pairs and tags at each nesting depth, paragraph,
+and the whole file. It picks the smallest one that **strictly contains** the range. An object
+that is equal to the range is skipped, so `i(` is skipped when `a"` already covers the same text.
+
+```
+f("a|bc d")      start: the empty range at the cursor
+    abc          iw
+    abc␠         aw
+    abc d        i"
+   "abc d"       a"
+  ("abc d")      a(
+f("abc d")       ip, then the whole file
+```
+
+A multi-line block uses the linewise inner range, as `i{` does: `{\n    ab\n}` gives `    ab\n`
+first, then the whole block.
+
+`SelectionLadder` is a trait so that Phase 3 can add a ladder over tree-sitter nodes.
+
+### The stacks
+
+The plan put a `widen_stack` in each `Cursor`. `Cursor` is `Copy`, and many commands copy it, so
+the stacks are in the view instead: `View::widen` holds one stack per cursor and the history
+revision of the document.
+
+- `<A-o>` finds the stack whose top is the cursor's selection, or starts one, and pushes the next
+  range.
+- `<A-i>` finds the same stack and pops it.
+- A cursor that moved does not match its stack any more. An edit changes the revision, and the next
+  `<A-o>` or `<A-i>` drops all stacks.
+
+## The `<Space>` leader
+
+Code: `src/commands/leader.rs`, `bind_leader` in `src/input/default_keys.rs`.
+
+`<Space>` is a group in normal and visual mode. In operator-pending mode it is still the motion
+`l`, so `d<Space>` works.
+
+| Keys | Action |
+|---|---|
+| `<Space>w…` | The `<C-w>` window commands: `<Space>wv` splits. |
+| `<Space>y` | Yank the line (normal) or the selection (visual) to the clipboard, register `+`. |
+| `<Space>p` | Paste from the clipboard after the cursor, or over the selection. |
+| `<Space>/` | Clear the search highlight, as `:nohlsearch`. |
+| `<Space>f b s d` | Pickers: files, buffers, symbols, diagnostics. Phase 3. Now they show "not yet". |
+| `<Space>r a k` | Rename, code action, hover. Milestone 2D binds them. |

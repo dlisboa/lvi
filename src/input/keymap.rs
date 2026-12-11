@@ -177,6 +177,19 @@ impl Keymap {
         group.insert(*last, Node::Leaf(action));
     }
 
+    /// Remove the binding or group at `keys`, if there is one.
+    ///
+    /// # Panics
+    ///
+    /// Panics as `bind` does.
+    pub fn unbind(&mut self, keys: &str) {
+        let seq = parse_keys(keys).unwrap_or_else(|e| panic!("bad key binding {keys:?}: {e}"));
+        let (last, prefix) = seq
+            .split_last()
+            .unwrap_or_else(|| panic!("empty key binding"));
+        self.group_mut(prefix, keys).remove(last);
+    }
+
     /// Give the group at `keys` a label for which-key.
     ///
     /// # Panics

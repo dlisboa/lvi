@@ -5,8 +5,8 @@
 
 use super::keymap::{Action, CharTarget, Keymap, Keymaps};
 use crate::commands::{
-    Operator, cmdline, edit, insert, marks, multicursor, normal, replace, scroll, search, surround,
-    visual, windows,
+    Operator, cmdline, edit, insert, leader, marks, multicursor, normal, replace, scroll, search,
+    surround, visual, widen, windows,
 };
 use crate::core::motion::Motion;
 use crate::core::textobject::TextObject;
@@ -29,6 +29,7 @@ pub fn default_keymaps() -> Keymaps {
     bind_text_objects(&mut maps.visual);
     bind_visual_mode(&mut maps.visual);
     bind_visual_entries(&mut maps.normal);
+    bind_leader(&mut maps.normal, &mut maps.visual);
     bind_windows(&mut maps.normal);
     bind_multicursor(&mut maps.normal, &mut maps.visual);
     maps.operator_pending.bind("s", Action::Surround);
@@ -407,11 +408,13 @@ fn bind_windows(map: &mut Keymap) {
     ];
     for (key, command) in commands {
         map.bind(&format!("<C-w>{key}"), Action::Command(command));
+        map.bind(&format!("<Space>w{key}"), Action::Command(command));
         if key.chars().count() == 1 && key.chars().all(|c| c.is_ascii_lowercase()) {
             map.bind(&format!("<C-w><C-{key}>"), Action::Command(command));
         }
     }
     map.label("<C-w>", "window");
+    map.label("<Space>w", "window");
 }
 
 /// The multiple-cursor keys (see `commands::multicursor`).
@@ -434,5 +437,22 @@ fn bind_multicursor(normal: &mut Keymap, visual: &mut Keymap) {
     ];
     for (keys, command) in in_visual {
         visual.bind(keys, Action::Command(command));
+    }
+}
+
+/// `<A-o>`, `<A-i>` and the `<Space>` leader. `<Space>` is not a motion in
+/// normal and visual mode; `d<Space>` still works.
+fn bind_leader(normal: &mut Keymap, visual: &mut Keymap) {
+    for map in [&mut *normal, &mut *visual] {
+        map.bind("<A-o>", Action::Command(&widen::widen));
+        map.unbind("<Space>");
+        map.label("<Space>", "leader");
+        map.bind("<Space>y", Action::Command(&leader::clipboard_yank));
+        map.bind("<Space>p", Action::Command(&leader::clipboard_paste));
+    }
+    visual.bind("<A-i>", Action::Command(&widen::narrow));
+    normal.bind("<Space>/", Action::Command(&leader::clear_highlight));
+    for key in ["f", "b", "s", "d", "r", "a", "k"] {
+        normal.bind(&format!("<Space>{key}"), Action::Command(&leader::not_yet));
     }
 }

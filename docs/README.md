@@ -18,6 +18,7 @@ this codebase. They do not explain Rust, terminals or vi in general.
    [windows.md](windows.md): the layout tree, `<C-w>`, several views of one document.
    [multicursor.md](multicursor.md): the cursor keys, the merge rule, operators and registers at several cursors.
    [surround.md](surround.md): `ys`, `ds`, `cs`, visual `S`, and how `Pending` resolves them.
+   [widen.md](widen.md): `<A-o>`/`<A-i>`, the text-object ladder, and the `<Space>` leader.
 7. [rendering.md](rendering.md): the `Surface`, the frame diff and synchronized output.
 8. [terminal.md](terminal.md): raw mode, input decoding and every escape sequence lvi writes or reads.
 9. [testing.md](testing.md): the three test layers and the screenshots.

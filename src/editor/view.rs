@@ -31,6 +31,18 @@ pub struct View {
     pub left_col: usize,
     /// The screen area, with the status line in its last row.
     pub area: Rect,
+    /// The ranges of `<A-o>`, for `<A-i>` (see `commands::widen`).
+    pub widen: WidenStacks,
+}
+
+/// The ranges that `<A-o>` passed through, one stack per cursor. The top
+/// of each stack is the current selection of its cursor.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct WidenStacks {
+    /// The history revision of the document when the stacks were made.
+    pub revision: usize,
+    /// One stack of `(start, end)` ranges per cursor.
+    pub stacks: Vec<Vec<(usize, usize)>>,
 }
 
 impl View {
@@ -43,6 +55,7 @@ impl View {
             top_line: 0,
             left_col: 0,
             area: Rect::default(),
+            widen: WidenStacks::default(),
         }
     }
 

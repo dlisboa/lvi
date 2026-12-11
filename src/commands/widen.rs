@@ -1,0 +1,95 @@
+//! Widen and narrow the selection: `<A-o>` and `<A-i>`.
+//!
+//! `<A-o>` asks the ladder (`core::widen::TextObjectLadder`) for the next
+//! larger range at each cursor, and enters charwise visual mode. Each
+//! cursor has its own stack of the ranges it passed through, in
+//! `View::widen`. `<A-i>` finds the stack whose top is the cursor's
+//! selection, pops it, and selects the range below. Below the first step
+//! is the empty range of normal mode: `<A-i>` there leaves visual mode.
+//!
+//! A stack is matched by its top range, so a cursor that moved no longer
+//! matches its stack. An edit clears all stacks: `View::widen` keeps the
+//! history revision of the document, and a new revision drops the stacks.
+
+use crate::command;
+use crate::core::cursor::Cursor;
+use crate::core::widen::{SelectionLadder, TextObjectLadder};
+use crate::editor::Editor;
+use crate::editor::mode::{Mode, VisualKind};
+use crate::editor::view::WidenStacks;
+
+command!(
+    widen,
+    "Widen the selection to the next text object (<A-o>)",
+    |cx| {
+        step(cx.editor, true);
+    }
+);
+
+command!(
+    narrow,
+    "Narrow the selection to the previous range of <A-o> (<A-i>)",
+    |cx| {
+        step(cx.editor, false);
+    }
+);
+
+/// The selection of `cursor` as a range. Outside visual mode it is empty.
+fn current_range(cursor: &Cursor, visual: bool) -> (usize, usize) {
+    if visual {
+        cursor.range()
+    } else {
+        (cursor.pos, cursor.pos)
+    }
+}
+
+/// Widen (`out`) or narrow each cursor.
+fn step(editor: &mut Editor, out: bool) {
+    let visual = matches!(editor.mode, Mode::Visual(_));
+    let (view, doc) = editor.current_mut();
+    let revision = doc.history.revision();
+    if view.widen.revision != revision {
+        view.widen = WidenStacks {
+            revision,
+            stacks: Vec::new(),
+        };
+    }
+    let mut stacks = std::mem::take(&mut view.widen.stacks);
+    let mut next_stacks = Vec::new();
+    for cursor in view.cursors.iter_mut() {
+        let range = current_range(cursor, visual);
+        let at = stacks.iter().position(|s| s.last() == Some(&range));
+        let mut stack = at.map_or_else(|| vec![range], |i| stacks.swap_remove(i));
+        if out {
+            if let Some(next) = TextObjectLadder.expand(&doc.text, range) {
+                stack.push(next);
+            }
+        } else if stack.len() > 1 {
+            stack.pop();
+        }
+        let (start, end) = *stack.last().expect("a stack holds its first range");
+        *cursor = select(start, end);
+        next_stacks.push(stack);
+    }
+    view.widen.stacks = next_stacks;
+    view.cursors.normalize();
+    let any_selection = view.cursors.iter().any(|c| c.anchor.is_some());
+    editor.mode = if any_selection {
+        Mode::Visual(VisualKind::Char)
+    } else {
+        Mode::Normal
+    };
+}
+
+/// The cursor for a range: a selection, or a point cursor if it is empty.
+fn select(start: usize, end: usize) -> Cursor {
+    if end > start {
+        Cursor {
+            pos: end - 1,
+            anchor: Some(start),
+            want_col: None,
+        }
+    } else {
+        Cursor::at(start)
+    }
+}
