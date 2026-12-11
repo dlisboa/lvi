@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="350" viewBox="0 0 720 350">
+<style>
+  .bg{fill:#fbfbfd;stroke:#d8dbe3}
+  .t{font:13px ui-monospace,'SF Mono',Menlo,monospace;fill:#1f2430}
+  .s{font:11px ui-monospace,'SF Mono',Menlo,monospace;fill:#6b7280}
+  .h{font:bold 14px ui-monospace,'SF Mono',Menlo,monospace;fill:#1f2430}
+  .nl{fill:#9aa3b5}
+  .node{fill:#eef2ff;stroke:#5468c4;stroke-width:1.2}
+  .leaf{fill:#ecf7ef;stroke:#3f8f5a;stroke-width:1.2}
+  .fold{fill:#f1f2f5;stroke:#b4bac6;stroke-dasharray:4 3}
+  .hl{fill:#fff1e2;stroke:#e07b24;stroke-width:2.4}
+  .edge{stroke:#9aa3b5;stroke-width:1.4;fill:none}
+  .edgehl{stroke:#e07b24;stroke-width:2.6;fill:none}
+  .del{fill:#fde8e8;stroke:#c0392b}
+  .ins{fill:#e3f5e8;stroke:#2e8b57}
+  .ret{fill:#eef2ff;stroke:#5468c4}
+  .delt,.inst,.rett,.hlt{font:13px ui-monospace,'SF Mono',Menlo,monospace}
+  .delt{fill:#c0392b} .inst{fill:#2e8b57} .rett{fill:#5468c4} .hlt{fill:#c2620f}
+  .strike{stroke:#c0392b;stroke-width:2}
+  .cur{fill:#e07b24}
+  .arrow{stroke:#e07b24;stroke-width:1.6;fill:none;stroke-dasharray:5 3}
+  .map{stroke:#9aa3b5;stroke-width:1.2;fill:none}
+  @media (prefers-color-scheme: dark){
+    .bg{fill:#1b1d26;stroke:#2c3040}
+    .t,.h{fill:#e6e8ef} .s{fill:#9aa0ae} .nl{fill:#5f677b}
+    .node{fill:#232a45;stroke:#7f95f0} .leaf{fill:#1d3326;stroke:#6cc28a}
+    .fold{fill:#23262f;stroke:#4a5060}
+    .hl{fill:#3a2a18;stroke:#ffa657} .edge{stroke:#5a6278} .edgehl{stroke:#ffa657}
+    .del{fill:#3b1f22;stroke:#f07178} .ins{fill:#1d3326;stroke:#6cc28a} .ret{fill:#232a45;stroke:#7f95f0}
+    .delt{fill:#f07178} .inst{fill:#6cc28a} .rett{fill:#8fa4f5} .hlt{fill:#ffa657}
+    .strike{stroke:#f07178} .cur{fill:#ffa657} .arrow{stroke:#ffa657} .map{stroke:#5a6278}
+  }
+</style>
+<rect class="bg" x="0.5" y="0.5" width="719" height="349" rx="10"/>
+<text class="h" x="24" y="32" text-anchor="start" xml:space="preserve">ChangeSet on "abcdef":  Retain 2 · Delete 1 · Insert "XY" · Retain 3</text>
+<text class="s" x="24" y="100" text-anchor="start" xml:space="preserve">before</text>
+<rect class="ret" x="152" y="78" width="56" height="34" rx="4"/>
+<text class="t" x="180.0" y="101" text-anchor="middle" xml:space="preserve">a</text>
+<text class="s" x="180.0" y="72" text-anchor="middle" xml:space="preserve">0</text>
+<rect class="ret" x="212" y="78" width="56" height="34" rx="4"/>
+<text class="t" x="240.0" y="101" text-anchor="middle" xml:space="preserve">b</text>
+<text class="s" x="240.0" y="72" text-anchor="middle" xml:space="preserve">1</text>
+<rect class="del" x="272" y="78" width="56" height="34" rx="4"/>
+<text class="delt" x="300.0" y="101" text-anchor="middle" xml:space="preserve">c</text>
+<text class="s" x="300.0" y="72" text-anchor="middle" xml:space="preserve">2</text>
+<rect class="ret" x="332" y="78" width="56" height="34" rx="4"/>
+<text class="t" x="360.0" y="101" text-anchor="middle" xml:space="preserve">d</text>
+<text class="s" x="360.0" y="72" text-anchor="middle" xml:space="preserve">3</text>
+<rect class="ret" x="392" y="78" width="56" height="34" rx="4"/>
+<text class="t" x="420.0" y="101" text-anchor="middle" xml:space="preserve">e</text>
+<text class="s" x="420.0" y="72" text-anchor="middle" xml:space="preserve">4</text>
+<rect class="ret" x="452" y="78" width="56" height="34" rx="4"/>
+<text class="t" x="480.0" y="101" text-anchor="middle" xml:space="preserve">f</text>
+<text class="s" x="480.0" y="72" text-anchor="middle" xml:space="preserve">5</text>
+<line class="strike" x1="276" y1="95" x2="324" y2="95"/>
+<path class="map" d="M153,138 L153,132 L267,132 L267,138"/>
+<text class="rett" x="210.0" y="150" text-anchor="middle" xml:space="preserve">Retain 2</text>
+<path class="map" d="M273,138 L273,132 L327,132 L327,138"/>
+<text class="delt" x="300.0" y="150" text-anchor="middle" xml:space="preserve">Delete 1</text>
+<path class="map" d="M333,138 L333,132 L507,132 L507,138"/>
+<text class="rett" x="420.0" y="150" text-anchor="middle" xml:space="preserve">Retain 3</text>
+<path class="edge" d="M180.0,160 C180.0,181.0 180.0,181.0 180.0,202"/>
+<path class="edge" d="M240.0,160 C240.0,181.0 240.0,181.0 240.0,202"/>
+<path class="edge" d="M360.0,160 C360.0,181.0 420.0,181.0 420.0,202"/>
+<path class="edge" d="M420.0,160 C420.0,181.0 480.0,181.0 480.0,202"/>
+<path class="edge" d="M480.0,160 C480.0,181.0 540.0,181.0 540.0,202"/>
+<path class="map" d="M273,192 L273,198 L387,198 L387,192"/>
+<text class="inst" x="330.0" y="188" text-anchor="middle" xml:space="preserve">Insert "XY"</text>
+<text class="s" x="24" y="242" text-anchor="start" xml:space="preserve">after</text>
+<rect class="ret" x="152" y="220" width="56" height="34" rx="4"/>
+<text class="t" x="180.0" y="243" text-anchor="middle" xml:space="preserve">a</text>
+<text class="s" x="180.0" y="214" text-anchor="middle" xml:space="preserve">0</text>
+<rect class="ret" x="212" y="220" width="56" height="34" rx="4"/>
+<text class="t" x="240.0" y="243" text-anchor="middle" xml:space="preserve">b</text>
+<text class="s" x="240.0" y="214" text-anchor="middle" xml:space="preserve">1</text>
+<rect class="ins" x="272" y="220" width="56" height="34" rx="4"/>
+<text class="inst" x="300.0" y="243" text-anchor="middle" xml:space="preserve">X</text>
+<text class="s" x="300.0" y="214" text-anchor="middle" xml:space="preserve">2</text>
+<rect class="ins" x="332" y="220" width="56" height="34" rx="4"/>
+<text class="inst" x="360.0" y="243" text-anchor="middle" xml:space="preserve">Y</text>
+<text class="s" x="360.0" y="214" text-anchor="middle" xml:space="preserve">3</text>
+<rect class="ret" x="392" y="220" width="56" height="34" rx="4"/>
+<text class="t" x="420.0" y="243" text-anchor="middle" xml:space="preserve">d</text>
+<text class="s" x="420.0" y="214" text-anchor="middle" xml:space="preserve">4</text>
+<rect class="ret" x="452" y="220" width="56" height="34" rx="4"/>
+<text class="t" x="480.0" y="243" text-anchor="middle" xml:space="preserve">e</text>
+<text class="s" x="480.0" y="214" text-anchor="middle" xml:space="preserve">5</text>
+<rect class="ret" x="512" y="220" width="56" height="34" rx="4"/>
+<text class="t" x="540.0" y="243" text-anchor="middle" xml:space="preserve">f</text>
+<text class="s" x="540.0" y="214" text-anchor="middle" xml:space="preserve">6</text>
+<text class="t" x="24" y="290" text-anchor="start" xml:space="preserve">apply walks the ops with one index: Retain moves it, Delete removes, Insert adds.</text>
+<text class="t" x="24" y="308" text-anchor="start" xml:space="preserve">invert (with the old text) gives:  Retain 2 · Delete 2 · Insert "c" · Retain 3</text>
+<text class="t" x="24" y="326" text-anchor="start" xml:space="preserve">len_before = 6, len_after = 7.</text>
+</svg>

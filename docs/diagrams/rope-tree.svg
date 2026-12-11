@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="366" viewBox="0 0 760 366">
+<style>
+  .bg{fill:#fbfbfd;stroke:#d8dbe3}
+  .t{font:13px ui-monospace,'SF Mono',Menlo,monospace;fill:#1f2430}
+  .s{font:11px ui-monospace,'SF Mono',Menlo,monospace;fill:#6b7280}
+  .h{font:bold 14px ui-monospace,'SF Mono',Menlo,monospace;fill:#1f2430}
+  .nl{fill:#9aa3b5}
+  .node{fill:#eef2ff;stroke:#5468c4;stroke-width:1.2}
+  .leaf{fill:#ecf7ef;stroke:#3f8f5a;stroke-width:1.2}
+  .fold{fill:#f1f2f5;stroke:#b4bac6;stroke-dasharray:4 3}
+  .hl{fill:#fff1e2;stroke:#e07b24;stroke-width:2.4}
+  .edge{stroke:#9aa3b5;stroke-width:1.4;fill:none}
+  .edgehl{stroke:#e07b24;stroke-width:2.6;fill:none}
+  .del{fill:#fde8e8;stroke:#c0392b}
+  .ins{fill:#e3f5e8;stroke:#2e8b57}
+  .ret{fill:#eef2ff;stroke:#5468c4}
+  .delt,.inst,.rett,.hlt{font:13px ui-monospace,'SF Mono',Menlo,monospace}
+  .delt{fill:#c0392b} .inst{fill:#2e8b57} .rett{fill:#5468c4} .hlt{fill:#c2620f}
+  .strike{stroke:#c0392b;stroke-width:2}
+  .cur{fill:#e07b24}
+  .arrow{stroke:#e07b24;stroke-width:1.6;fill:none;stroke-dasharray:5 3}
+  .map{stroke:#9aa3b5;stroke-width:1.2;fill:none}
+  @media (prefers-color-scheme: dark){
+    .bg{fill:#1b1d26;stroke:#2c3040}
+    .t,.h{fill:#e6e8ef} .s{fill:#9aa0ae} .nl{fill:#5f677b}
+    .node{fill:#232a45;stroke:#7f95f0} .leaf{fill:#1d3326;stroke:#6cc28a}
+    .fold{fill:#23262f;stroke:#4a5060}
+    .hl{fill:#3a2a18;stroke:#ffa657} .edge{stroke:#5a6278} .edgehl{stroke:#ffa657}
+    .del{fill:#3b1f22;stroke:#f07178} .ins{fill:#1d3326;stroke:#6cc28a} .ret{fill:#232a45;stroke:#7f95f0}
+    .delt{fill:#f07178} .inst{fill:#6cc28a} .rett{fill:#8fa4f5} .hlt{fill:#ffa657}
+    .strike{stroke:#f07178} .cur{fill:#ffa657} .arrow{stroke:#ffa657} .map{stroke:#5a6278}
+  }
+</style>
+<rect class="bg" x="0.5" y="0.5" width="759" height="365" rx="10"/>
+<text class="h" x="24" y="32" text-anchor="start" xml:space="preserve">Rope for "one↵two↵three↵four↵": 19 chars, 4 line breaks</text>
+<text class="s" x="24" y="50" text-anchor="start" xml:space="preserve">Leaves are tiny here so the tree fits. A real leaf holds up to ~990 bytes.</text>
+<rect class="node" x="258" y="62" width="240" height="50" rx="8"/>
+<rect class="node" x="264" y="68" width="112" height="38" rx="4"/>
+<text class="t" x="320.0" y="84" text-anchor="middle" xml:space="preserve">chars 11</text>
+<text class="s" x="320.0" y="99" text-anchor="middle" xml:space="preserve">breaks 2</text>
+<rect class="node" x="380" y="68" width="112" height="38" rx="4"/>
+<text class="t" x="436.0" y="84" text-anchor="middle" xml:space="preserve">chars 8</text>
+<text class="s" x="436.0" y="99" text-anchor="middle" xml:space="preserve">breaks 2</text>
+<text class="s" x="250" y="92" text-anchor="end" xml:space="preserve">root</text>
+<rect class="node" x="78" y="152" width="240" height="50" rx="8"/>
+<rect class="node" x="84" y="158" width="112" height="38" rx="4"/>
+<text class="t" x="140.0" y="174" text-anchor="middle" xml:space="preserve">chars 6</text>
+<text class="s" x="140.0" y="189" text-anchor="middle" xml:space="preserve">breaks 1</text>
+<rect class="node" x="200" y="158" width="112" height="38" rx="4"/>
+<text class="t" x="256.0" y="174" text-anchor="middle" xml:space="preserve">chars 5</text>
+<text class="s" x="256.0" y="189" text-anchor="middle" xml:space="preserve">breaks 1</text>
+<text class="s" x="70" y="182" text-anchor="end" xml:space="preserve">A</text>
+<rect class="node" x="438" y="152" width="240" height="50" rx="8"/>
+<rect class="node" x="444" y="158" width="112" height="38" rx="4"/>
+<text class="t" x="500.0" y="174" text-anchor="middle" xml:space="preserve">chars 5</text>
+<text class="s" x="500.0" y="189" text-anchor="middle" xml:space="preserve">breaks 1</text>
+<rect class="node" x="560" y="158" width="112" height="38" rx="4"/>
+<text class="t" x="616.0" y="174" text-anchor="middle" xml:space="preserve">chars 3</text>
+<text class="s" x="616.0" y="189" text-anchor="middle" xml:space="preserve">breaks 1</text>
+<text class="s" x="430" y="182" text-anchor="end" xml:space="preserve">B</text>
+<path class="edge" d="M320.0,112 C320.0,132.0 198,132.0 198,152"/>
+<path class="edge" d="M436.0,112 C436.0,132.0 558,132.0 558,152"/>
+<path class="edge" d="M140.0,202 C140.0,227.0 140.0,227.0 140.0,252"/>
+<rect class="leaf" x="84.0" y="252" width="112" height="40" rx="6"/>
+<text class="t" x="140.0" y="277" text-anchor="middle" xml:space="preserve">one<tspan class="nl">↵</tspan>tw</text>
+<text class="s" x="140.0" y="307" text-anchor="middle" xml:space="preserve">chars 0–5</text>
+<path class="edge" d="M256.0,202 C256.0,227.0 256.0,227.0 256.0,252"/>
+<rect class="leaf" x="200.0" y="252" width="112" height="40" rx="6"/>
+<text class="t" x="256.0" y="277" text-anchor="middle" xml:space="preserve">o<tspan class="nl">↵</tspan>thr</text>
+<text class="s" x="256.0" y="307" text-anchor="middle" xml:space="preserve">6–10</text>
+<path class="edge" d="M500.0,202 C500.0,227.0 500.0,227.0 500.0,252"/>
+<rect class="leaf" x="444.0" y="252" width="112" height="40" rx="6"/>
+<text class="t" x="500.0" y="277" text-anchor="middle" xml:space="preserve">ee<tspan class="nl">↵</tspan>fo</text>
+<text class="s" x="500.0" y="307" text-anchor="middle" xml:space="preserve">11–15</text>
+<path class="edge" d="M616.0,202 C616.0,227.0 616.0,227.0 616.0,252"/>
+<rect class="leaf" x="560.0" y="252" width="112" height="40" rx="6"/>
+<text class="t" x="616.0" y="277" text-anchor="middle" xml:space="preserve">ur<tspan class="nl">↵</tspan></text>
+<text class="s" x="616.0" y="307" text-anchor="middle" xml:space="preserve">16–18</text>
+<text class="s" x="24" y="330" text-anchor="start" xml:space="preserve">Each slot stores the totals of the subtree below it. A slot also stores the byte</text>
+<text class="s" x="24" y="346" text-anchor="start" xml:space="preserve">count and the UTF-16 surrogate count (not shown). All leaves are at the same depth.</text>
+</svg>

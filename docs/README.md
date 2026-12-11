@@ -6,7 +6,7 @@ this codebase. They do not explain Rust, terminals or vi in general.
 ## Reading order
 
 1. [architecture.md](architecture.md): the layers and the dependency rule.
-2. [rope.md](rope.md): the rope, char indices and changesets, in depth. *(Task 1.2)*
+2. [rope.md](rope.md): the rope, char indices and changesets, in depth.
 3. [text-model.md](text-model.md): positions, line endings and display width.
 4. [keypress-lifecycle.md](keypress-lifecycle.md): one diagram from stdin to the screen. *(Task 1.8)*
 5. Walkthroughs: real input, followed step by step through the real code.
