@@ -4,21 +4,20 @@ For the next agent or model. Read this, then `CLAUDE.md` (the rules), then `docs
 
 ## Where the work is
 
-- Phase 1 and Phase 2 are done and tagged `v0.2.0`. The help system (`:help`, `help/`) is done.
-- Phase 3 (UI) is in progress. The plan is `docs/superpowers/plans/2026-12-11-lvi.md`, section
-  "PHASE 3"; each task has checkboxes. Check `git log --oneline` for the latest commits.
+- Phase 1, Phase 2 (`v0.2.0`), the help system (`:help`), and Phase 3 (`v0.3.0`) are done.
+- The plan is `docs/superpowers/plans/2026-12-11-lvi.md` (see "After Phase 3" for backlog items).
 
 | Task | State |
 |---|---|
 | 3.1 Theme system | done (`f31d266`): see `docs/themes.md` |
-| 3.2 Tree-sitter highlighting | done: see `docs/syntax.md`, ADR 0009 |
-| 3.3 Syntax-aware widen and text objects | done: `docs/syntax.md` |
-| 3.4 Popups, which-key, cmdline completion, polished | done: `docs/rendering.md` |
-| 3.5 Statusline, gutter, editor decorations | done: `docs/configuration.md` |
-| 3.6 Fuzzy matcher and pickers | done |
-| 3.7 Polished LSP UI | done |
-| 3.8 Graphemes, live `:s` preview, start screen | done: ADR 0010 |
-| 3.9 Phase 3 gate | next |
+| 3.2 Tree-sitter highlighting | done (`44381fe`): see `docs/syntax.md`, ADR 0009 |
+| 3.3 Syntax-aware widen and text objects | done (`39dd4ad`): `docs/syntax.md` |
+| 3.4 Popups, which-key, cmdline completion, polished | done (`9232db2`): `docs/rendering.md` |
+| 3.5 Statusline, gutter, editor decorations | done (`69408c6`): `docs/configuration.md` |
+| 3.6 Fuzzy matcher and pickers | done (`6401ca6`) |
+| 3.7 Polished LSP UI | done (`6d4a799`) |
+| 3.8 Graphemes, live `:s` preview, start screen | done (`845de20`): ADR 0010 |
+| 3.9 Phase 3 gate (`v0.3.0`) | done: `docs/screenshots/compare/`, `docs/benchmarks.md` |
 
 The owner's feedback that drives Phase 3: the UI must fit the terminal theme, dark or light. Text
 uses the terminal's own colors (`Theme::text` is empty); shades come from the terminal background
@@ -71,12 +70,10 @@ uses the terminal's own colors (`Theme::text` is empty); shades come from the te
   (`testing/vt.rs`) does not answer; lvi then waits up to 150 ms.
 - `tests/lsp_real.rs` is ignored; run it with `-- --ignored` when rust-analyzer is installed.
 
-## Next steps for Task 3.4 (popups, polished)
+## Current status (Phase 3 complete, `v0.3.0`)
 
-Read Task 3.4 in the plan. Keep the theme rule: popups use `theme.popup*` shades; do not paint the
-text background. The which-key popup covers the right side of the status line (see
-`docs/screenshots/p3-theme-dark.png`); place it above the status line or shrink it. Look at the
-pictures after each change (`cargo xtask shot shots/p3-theme-dark.keys`, and the light one).
-
-Keep an eye on the binary size (now 10.0 MB; limit 15 MB) and the start-up time (19.6 ms; limit
-40 ms): `cargo xtask bench`. Run `cargo xtask gallery` and look at the pictures for UI tasks.
+Phase 3 is complete and tagged `v0.3.0`. Keep the theme rule in future UI work: `Theme::text` stays
+empty and shades derive from the terminal background. Binary size is 10.19 MB (limit 15 MB),
+start-up is 20.4 ms (limit 40 ms), and peak RSS on a 10 MB file is 35.0 MB (limit 40 MB). See
+"After Phase 3" in `docs/superpowers/plans/2026-12-11-lvi.md` and `docs/known-issues.md` for
+backlog items.

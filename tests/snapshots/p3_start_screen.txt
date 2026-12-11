@@ -1,7 +1,7 @@
 cursor: None Block
 
 
-                           lvi 0.2.0
+                           lvi 0.3.0
                    vi motions, Helix comfort
 
                <Space>f  Find files

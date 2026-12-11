@@ -9,10 +9,11 @@ The code converts to other units only at the edges:
 | Unit | Where lvi uses it | Module |
 |---|---|---|
 | char index | all positions in `core` and `editor` | — |
+| grapheme cluster | `h`, `l`, `x`, `clamp_normal`, display width and rendering (ADR 0010) | `core::grapheme` |
 | line and col (chars) | motions `j` `k`, the renderer, ex line numbers | `core::position` |
 | display column (cells) | `want_col`, the renderer, block selections | `core::width` |
-| bytes | file I/O, tree-sitter (Phase 3) | ropey converts |
-| UTF-16 units | LSP servers that do not support `utf-32` (Phase 2) | `lsp::position` |
+| bytes | file I/O, tree-sitter | ropey converts |
+| UTF-16 units | LSP servers that do not support `utf-32` | `lsp::position` |
 
 ## 1. Positions
 

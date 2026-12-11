@@ -1,0 +1,4 @@
+# size 76x18 file=tests/fixtures/sample.rs bg=1e1e2e
+6G
+@sleep 100
+@snap lvi

@@ -33,3 +33,14 @@ ADR 0006 records the trimmed feature set. The spec sets no size limit for Phase 
 The start-up measure now opens `tests/fixtures/sample.rs`, so it includes the parser and the
 highlight query. It sets `LVI_BACKGROUND`, because the test terminal does not answer the background
 query.
+
+## Phase 3, final (`v0.3.0`, 2026-12-11)
+
+| Measure | Value | Phase 3 target |
+|---|---|---|
+| release binary | 10.19 MB | < 15 MB |
+| start-up to first frame (a Rust file, highlighted) | 20.4 ms | < 40 ms |
+| peak RSS, 10 MB file | 35.0 MB | < 40 MB |
+
+All Phase 3 targets pass. Incremental fuzzy filtering over 100,000 items runs in under 16 ms in
+release (`tests/pickers.rs::picker_100k_items_under_16ms`).
