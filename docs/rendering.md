@@ -14,7 +14,7 @@ flowchart LR
   backend -->|"TestBackend"| mem["frame kept in memory<br/>(harness, snapshots, SVG)"]
 ```
 
-Code: `src/ui/rect.rs`, `src/ui/style.rs`, `src/ui/surface.rs`, `src/term/backend.rs`,
+Code: `src/core/rect.rs`, `src/ui/cursor.rs`, `src/ui/style.rs`, `src/ui/surface.rs`, `src/term/backend.rs`,
 `src/term/escape.rs` (`sgr`) and `src/testing/svg.rs`.
 
 ## The surface

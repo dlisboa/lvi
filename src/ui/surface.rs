@@ -18,9 +18,9 @@
 
 use unicode_width::UnicodeWidthChar;
 
-use super::rect::Rect;
 pub use super::style::Modifiers;
 use super::style::Style;
+use crate::core::rect::Rect;
 
 /// One screen cell.
 #[derive(Debug, Clone, PartialEq, Eq)]

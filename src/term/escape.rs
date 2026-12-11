@@ -6,6 +6,7 @@
 //!
 //! `sgr` turns a `ui::style::Style` into one SGR sequence.
 
+use crate::ui::cursor::CursorShape;
 use crate::ui::style::{Color, Modifiers, Style};
 
 /// Switch to the alternate screen. The shell screen comes back on exit.
@@ -32,18 +33,6 @@ pub const DISABLE_FOCUS_EVENTS: &str = "\x1b[?1004l";
 pub const RESET_STYLE: &str = "\x1b[0m";
 /// Clear the whole screen.
 pub const CLEAR_SCREEN: &str = "\x1b[2J";
-
-/// The shape of the terminal cursor.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum CursorShape {
-    /// A block, for normal mode.
-    #[default]
-    Block,
-    /// A vertical bar, for insert mode.
-    Bar,
-    /// An underline, for replace and operator-pending modes.
-    Underline,
-}
 
 /// Move the cursor to column `x`, row `y`, both counted from 0.
 pub fn move_to(x: u16, y: u16) -> String {

@@ -13,21 +13,12 @@
 
 use std::io::{self, Write};
 
-use super::escape::{self, CursorShape};
+use super::escape;
 use super::sys;
-use crate::ui::rect::Rect;
+use crate::core::rect::Rect;
+use crate::ui::cursor::CursorState;
 use crate::ui::style::Style;
 use crate::ui::surface::Surface;
-
-/// Where the terminal cursor goes after a frame, and its shape. With no
-/// position, the cursor stays hidden.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct CursorState {
-    /// The cursor cell, or `None` to hide the cursor.
-    pub pos: Option<(u16, u16)>,
-    /// The cursor shape.
-    pub shape: CursorShape,
-}
 
 /// A place that can show frames.
 pub trait Backend {
@@ -159,7 +150,8 @@ impl Backend for TestBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::rect::Rect;
+    use crate::core::rect::Rect;
+    use crate::ui::cursor::CursorShape;
     use crate::ui::style::{Color, Style};
 
     #[test]

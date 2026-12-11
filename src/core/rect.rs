@@ -1,4 +1,7 @@
-//! Rectangles on the screen, for layout.
+//! Rectangles of screen cells, for layout.
+//!
+//! `Rect` is plain geometry with no dependencies, so it is in `core`. The
+//! editor uses it for view areas, and the UI uses it to draw.
 //!
 //! Coordinates are screen cells, counted from the top-left corner (0, 0).
 //! The split functions never produce a rect that is larger than the

@@ -8,4 +8,5 @@ pub mod history;
 pub mod line_ending;
 pub mod motion;
 pub mod position;
+pub mod rect;
 pub mod width;

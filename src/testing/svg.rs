@@ -168,7 +168,7 @@ fn escape_xml(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::rect::Rect;
+    use crate::core::rect::Rect;
     use crate::ui::style::{Color, Style};
 
     #[test]
