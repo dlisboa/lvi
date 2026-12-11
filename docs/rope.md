@@ -16,6 +16,7 @@ Contents:
 4. [How an insert works](#4-how-an-insert-works)
 5. [Char indices and the other units](#5-char-indices-and-the-other-units)
 6. [Changesets](#6-changesets)
+7. [Undo history](#7-undo-history)
 
 ## 1. Why a rope
 
@@ -194,5 +195,43 @@ With this form, equal edits give equal changesets, and tests can compare changes
 | build: `identity`, `from_edits`, `insert`, `delete`, `replace` | `src/core/changeset.rs` |
 | use: `apply`, `invert`, `map_pos`, `is_empty` | `src/core/changeset.rs` |
 | canonical form: `push`, `merge_or_push` | `src/core/changeset.rs` |
-| history: `Step`, undo and redo | `src/core/history.rs` (Task 1.3) |
+| history: `Step`, undo and redo | `src/core/history.rs` |
 | the full path from a key to a changeset | [walkthroughs/edit-key.md](walkthroughs/edit-key.md) (Task 1.9) |
+
+## 7. Undo history
+
+`core::history::History` stores the changesets of one document in **steps**. One step is what one
+`u` undoes. A step holds a list of `(forward, inverse)` changeset pairs, the cursors before the
+step and the cursors after it.
+
+```mermaid
+sequenceDiagram
+  participant C as command
+  participant H as History
+  C->>H: begin_step(cursors)
+  C->>H: record(forward, inverse)
+  C->>H: record(forward, inverse)
+  C->>H: end_step(cursors)
+  Note over H: push the step on the undo stack,<br/>clear the redo stack
+  C->>H: undo(&mut rope)
+  Note over H: apply the inverses in reverse order,<br/>return the cursors from before the step
+```
+
+Rules:
+
+- An insert session (from `i` to `Esc`) is one step. It records one changeset for each typed key.
+  Thus `u` reverts the whole insert, as in vi.
+- `begin_step` inside an open step does nothing. A command that calls other commands makes one step.
+- A step without changes is dropped. A failed command does not add an empty undo entry.
+- `record` outside a step is a bug and panics. `Document::apply` (Task 1.7) opens a step when no
+  step is open.
+- A new step clears the redo stack. The history is linear. There is no undo tree.
+- Each step gets a unique id. `revision()` gives the id of the newest step on the undo stack. A
+  document stores the revision at its last save. If the two are different, the document is
+  modified. The ids are unique, so a new branch after an undo never matches the saved revision:
+
+| Action | Undo stack | `revision()` | Saved at 1: modified? |
+|---|---|---|---|
+| edit A | [1] | 1 | no |
+| `u` | [] | 0 | yes |
+| edit B | [2] | 2 | yes, B is not A |
