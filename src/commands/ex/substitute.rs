@@ -39,6 +39,57 @@ pub struct SubFlags {
     pub count_only: bool,
 }
 
+/// Compute planned `:s` edits for `cmdline` restricted to `visible` lines,
+/// without modifying `editor`. Returns empty when `cmdline` is not a `:s`
+/// command or the regex is incomplete/invalid.
+pub fn preview_edits(editor: &Editor, cmdline: &str, visible: std::ops::Range<usize>) -> Vec<Edit> {
+    let (range_text, rest) = super::range::split(cmdline);
+    let parsed = super::parser::parse_command(rest);
+    let is_sub = super::find(&parsed.name).is_some_and(|c| c.name == "substitute");
+    if !is_sub || parsed.args.len() < 2 {
+        return Vec::new();
+    }
+    let Ok(range_opt) = super::evaluate_range(editor, range_text) else {
+        return Vec::new();
+    };
+    let line = super::cursor_line(editor);
+    let raw = range_opt.unwrap_or(LineRange {
+        start: line,
+        end: line,
+    });
+    let vis_end = visible.end.saturating_sub(1);
+    if raw.end < visible.start || raw.start > vis_end {
+        return Vec::new();
+    }
+    let range = LineRange {
+        start: raw.start.max(visible.start),
+        end: raw.end.min(vis_end),
+    };
+    let (pattern_str, replacement, flags) = parse(&parsed.args);
+    let source = if pattern_str.is_empty() {
+        let Some(prev) = editor.search.as_ref() else {
+            return Vec::new();
+        };
+        prev.pattern.source().to_string()
+    } else {
+        pattern_str
+    };
+    let case = match flags.ignore_case {
+        Some(true) => "\\c",
+        Some(false) => "\\C",
+        None => "",
+    };
+    let Ok(pattern) = Pattern::new(&format!("{source}{case}")) else {
+        return Vec::new();
+    };
+    let state = SubstituteState {
+        source,
+        replacement,
+        flags,
+    };
+    plan(editor, range, &pattern, &state).edits
+}
+
 /// `:s`. With no argument, repeat the last substitute without its flags.
 ///
 /// # Errors

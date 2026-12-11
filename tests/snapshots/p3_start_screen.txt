@@ -1,0 +1,19 @@
+cursor: None Block
+
+
+                           lvi 0.2.0
+                   vi motions, Helix comfort
+
+               <Space>f  Find files
+               <Space>g  Search across files
+               :help     Open documentation
+               :q        Quit lvi
+
+               Recent files
+               src/main.rs
+               src/editor/mod.rs
+
+
+
+ NOR  [No Name]                                        1:1 100%
+

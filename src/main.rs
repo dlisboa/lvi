@@ -60,7 +60,7 @@ fn main() -> ExitCode {
 }
 
 /// An editor with `file` open, if given. An open error goes to the
-/// message line.
+/// message line. Without a file, show the start screen with recent files.
 fn editor_with(file: Option<&Path>) -> Editor {
     let mut editor = Editor::new(Config::load());
     if let Some(path) = file {
@@ -68,6 +68,9 @@ fn editor_with(file: Option<&Path>) -> Editor {
             Ok(message) => editor.set_info(message),
             Err(message) => editor.set_error(message),
         }
+    } else {
+        editor.show_start_screen = true;
+        editor.recent_files = lvi::editor::recent::load();
     }
     editor
 }

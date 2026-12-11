@@ -130,6 +130,20 @@ impl<B: Backend> App<B> {
     pub fn handle_event(&mut self, event: Event) {
         self.dispatch(event);
         self.handle_picker_request();
+        if self.editor.show_start_screen {
+            let doc = self.editor.current().1;
+            if doc.text.len_chars() > 0
+                || doc.path.is_some()
+                || doc.is_modified()
+                || self.editor.views.len() > 1
+                || matches!(
+                    self.editor.mode,
+                    Mode::Insert | Mode::Replace | Mode::Visual(_)
+                )
+            {
+                self.editor.show_start_screen = false;
+            }
+        }
         self.editor.sync_views();
         self.sync_lsp();
         self.layers.prune(&self.editor);
@@ -309,16 +323,24 @@ impl<B: Backend> App<B> {
                 if let (Some((cursors, _, _)), '/' | '?') = (&self.search_origin, prefix) {
                     let origin = cursors.primary().pos;
                     search::preview(&mut self.editor, &text, prefix == '/', origin);
+                } else if prefix == ':' {
+                    let view = self.editor.current().0;
+                    let top = view.top_line;
+                    let h = usize::from(view.text_area().h).max(1);
+                    self.editor.sub_preview =
+                        commands::ex::substitute::preview_edits(&self.editor, &text, top..top + h);
                 }
             }
             cmdline::Outcome::Cancel => {
                 self.editor.mode = Mode::Normal;
+                self.editor.sub_preview.clear();
                 self.editor.surround_request = None;
                 self.search_wait = (None, None);
                 self.restore_search_origin();
             }
             cmdline::Outcome::Submit(prefix, text) => {
                 self.editor.mode = Mode::Normal;
+                self.editor.sub_preview.clear();
                 self.restore_search_origin();
                 let (operator, count) = std::mem::take(&mut self.search_wait);
                 match prefix {

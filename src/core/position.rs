@@ -85,7 +85,14 @@ pub fn clamp_normal(text: &Rope, pos: usize) -> usize {
     let line = text.char_to_line(pos).min(last_line(text));
     let start = text.line_to_char(line);
     let len = line_len_no_eol(text, line);
-    pos.clamp(start, start + len.saturating_sub(1))
+    if len == 0 {
+        return start;
+    }
+    let end = start + len;
+    if pos >= end {
+        return super::grapheme::prev_grapheme(text, end);
+    }
+    super::grapheme::grapheme_start(text, pos)
 }
 
 #[cfg(test)]

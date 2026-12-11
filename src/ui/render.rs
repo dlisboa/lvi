@@ -15,7 +15,7 @@
 
 use super::cursor::{CursorShape, CursorState};
 use super::surface::Surface;
-use super::{cmdline, editor_view};
+use super::{cmdline, editor_view, start_screen, statusline};
 use crate::editor::Editor;
 use crate::editor::mode::Mode;
 
@@ -24,16 +24,27 @@ pub fn render(editor: &Editor, surface: &mut Surface) -> CursorState {
     let area = surface.area;
     surface.fill(area, editor.config.theme.text);
     let mut cursor = None;
-    for view in editor.views.values() {
-        let focused = view.id == editor.focus;
-        let pos = editor_view::render(editor, view, surface, focused);
-        if focused {
-            cursor = pos;
+    let showing_start = editor.show_start_screen
+        && editor.views.len() == 1
+        && editor.mode == Mode::Normal
+        && editor.current().1.path.is_none()
+        && editor.current().1.text.len_chars() == 0;
+    if showing_start {
+        let (view, doc) = editor.current();
+        start_screen::render(editor, view.text_area(), surface);
+        statusline::render(editor, view, doc, surface, true);
+    } else {
+        for view in editor.views.values() {
+            let focused = view.id == editor.focus;
+            let pos = editor_view::render(editor, view, surface, focused);
+            if focused {
+                cursor = pos;
+            }
         }
-    }
-    for sep in editor.layout.separators(editor.views_area) {
-        for y in sep.y..sep.bottom() {
-            surface.set_str(sep.x, y, "│", editor.config.theme.gutter, sep.right());
+        for sep in editor.layout.separators(editor.views_area) {
+            for y in sep.y..sep.bottom() {
+                surface.set_str(sep.x, y, "│", editor.config.theme.gutter, sep.right());
+            }
         }
     }
     let cmd_area = area.split_bottom(1).1;

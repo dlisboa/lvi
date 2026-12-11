@@ -6,11 +6,13 @@
 //! char becomes `^X`, matching `core::width`.
 
 use ropey::Rope;
+use unicode_segmentation::UnicodeSegmentation;
 
 use super::style::{Modifiers, Style};
 use super::surface::Surface;
 use super::{gutter, statusline};
 use crate::config::options::InlineDiagnostics;
+use crate::core::grapheme::grapheme_width;
 use crate::core::motion::bracket_match;
 use crate::core::position::{last_line, line_end_char, line_len_no_eol};
 use crate::core::rect::Rect;
@@ -155,9 +157,11 @@ fn draw_screen_row(
             ctx.cursor_line,
         );
     }
-    draw_line(ctx, surface, line, body_row, start_col);
+    let has_sub = draw_line(ctx, surface, line, body_row, start_col);
     if ctx.focused {
-        draw_syntax(ctx, surface, body_row, line, start_col);
+        if !has_sub {
+            draw_syntax(ctx, surface, body_row, line, start_col);
+        }
     } else {
         surface.set_style(body_row, theme.text_inactive);
     }
@@ -508,34 +512,112 @@ pub fn severity_style(theme: &crate::ui::theme::Theme, severity: Severity) -> St
     }
 }
 
-/// Draw the text of `line` into the one-row rect `row`, from display column `left_col`.
-fn draw_line(ctx: &ViewCtx<'_>, surface: &mut Surface, line: usize, row: Rect, left_col: usize) {
+/// Draw the text of `line` into the one-row rect `row`, from display column
+/// `left_col`. Return true if live `:s` preview edits were drawn on this line.
+fn draw_line(
+    ctx: &ViewCtx<'_>,
+    surface: &mut Surface,
+    line: usize,
+    row: Rect,
+    left_col: usize,
+) -> bool {
+    if ctx.focused
+        && !ctx.editor.sub_preview.is_empty()
+        && let Some(segments) = preview_segments(ctx, line)
+    {
+        draw_segments(ctx, surface, &segments, row, left_col);
+        return true;
+    }
+    let line_start = ctx.text.line_to_char(line);
+    let len = line_len_no_eol(ctx.text, line);
+    let content = ctx.text.slice(line_start..line_start + len).to_string();
+    let segs = [(content, Style::new())];
+    let col = draw_segments(ctx, surface, &segs, row, left_col);
+    let opts = &ctx.editor.config.options;
+    if opts.show_whitespace && col >= left_col && ctx.text.line(line).chars().last() == Some('\n') {
+        let dx = u16::try_from(col - left_col).unwrap_or(u16::MAX);
+        if row.x.saturating_add(dx) < row.right() {
+            surface.set_str(
+                row.x + dx,
+                row.y,
+                "⏎",
+                ctx.editor.config.theme.whitespace,
+                row.right(),
+            );
+        }
+    }
+    false
+}
+
+/// Build `(text, style)` pieces for `line` with planned `:s` edits applied in memory.
+fn preview_segments(ctx: &ViewCtx<'_>, line: usize) -> Option<Vec<(String, Style)>> {
+    let start = ctx.text.line_to_char(line);
+    let end = line_end_char(ctx.text, line);
+    let line_edits: Vec<_> = ctx
+        .editor
+        .sub_preview
+        .iter()
+        .filter(|e| e.start >= start && e.start <= end)
+        .collect();
+    if line_edits.is_empty() {
+        return None;
+    }
+    let mut out = Vec::new();
+    let mut at = start;
+    let style = ctx.editor.config.theme.preview;
+    for edit in line_edits {
+        let s = edit.start.max(at).min(end);
+        let e = edit.end.min(end);
+        if s > at {
+            out.push((ctx.text.slice(at..s).to_string(), Style::new()));
+        }
+        let rep = edit.text.as_deref().unwrap_or("").replace('\n', "⏎");
+        if !rep.is_empty() {
+            out.push((rep, style));
+        }
+        at = e;
+    }
+    if at < end {
+        out.push((ctx.text.slice(at..end).to_string(), Style::new()));
+    }
+    Some(out)
+}
+
+/// Draw styled text segments by extended grapheme cluster starting at `left_col`.
+fn draw_segments(
+    ctx: &ViewCtx<'_>,
+    surface: &mut Surface,
+    segments: &[(String, Style)],
+    row: Rect,
+    left_col: usize,
+) -> usize {
     let opts = &ctx.editor.config.options;
     let ws_style = ctx.editor.config.theme.whitespace;
-    let mut col = 0;
+    let mut col = 0usize;
     let mut x = row.x;
-    for c in ctx.text.line(line).chars().take_while(|&c| c != '\n') {
-        let w = char_width(c, opts.tab_width, col);
-        if col + w > left_col {
-            let (shown, style) = if col < left_col {
-                (" ".repeat(col + w - left_col), Style::new())
-            } else {
-                cell_text(c, w, opts.show_whitespace, ws_style)
-            };
-            x = surface.set_str(x, row.y, &shown, style, row.right());
-        }
-        col += w;
-        if x >= row.right() {
-            return;
+    for (text, base_style) in segments {
+        for g in text.graphemes(true) {
+            let w = grapheme_width(g, opts.tab_width, col);
+            if col + w > left_col {
+                if col < left_col {
+                    let pad = " ".repeat(col + w - left_col);
+                    x = surface.set_str(x, row.y, &pad, *base_style, row.right());
+                } else if g.chars().count() == 1 {
+                    let c = g.chars().next().unwrap_or(' ');
+                    let (shown, st) = cell_text(c, w, opts.show_whitespace, ws_style);
+                    x = surface.set_str(x, row.y, &shown, base_style.patch(st), row.right());
+                } else {
+                    let wu = u16::try_from(w).unwrap_or(1);
+                    x = surface.set_grapheme(x, row.y, g, wu, *base_style, row.right());
+                }
+            }
+            col += w;
+            if x >= row.right() {
+                return col;
+            }
         }
     }
-    if opts.show_whitespace
-        && col >= left_col
-        && x < row.right()
-        && ctx.text.line(line).chars().last() == Some('\n')
-    {
-        surface.set_str(x, row.y, "⏎", ws_style, row.right());
-    }
+    col
 }
 
 /// The text and style that show `c` in `w` cells.

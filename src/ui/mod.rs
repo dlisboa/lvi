@@ -12,6 +12,7 @@ pub mod menu;
 pub mod picker;
 pub mod popup;
 pub mod render;
+pub mod start_screen;
 pub mod statusline;
 pub mod style;
 pub mod surface;

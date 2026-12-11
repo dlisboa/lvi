@@ -7,20 +7,31 @@ use crate::core::cursor::Cursor;
 use crate::core::position::{clamp_normal, last_line, line_end_char, line_len_no_eol};
 use crate::core::width::{char_col_at_display, display_col};
 
-/// `h`: move left by up to `n` chars. Never leave the line.
+/// `h`: move left by up to `n` grapheme clusters. Never leave the line.
 pub fn left(text: &Rope, pos: usize, n: usize) -> Option<usize> {
-    let col = pos - line_start(text, pos);
-    (col > 0).then(|| pos - n.min(col))
+    let mut cur = pos;
+    for _ in 0..n {
+        let prev = crate::core::grapheme::prev_grapheme(text, cur);
+        if prev == cur {
+            break;
+        }
+        cur = prev;
+    }
+    (cur < pos).then_some(cur)
 }
 
-/// `l`: move right by up to `n` chars. The result can be the position of
-/// the line ending, so that `dl` at the last char works.
+/// `l`: move right by up to `n` grapheme clusters. The result can be the
+/// position of the line ending, so that `dl`/`x` at the last grapheme works.
 pub fn right(text: &Rope, pos: usize, n: usize) -> Option<usize> {
-    let line = text.char_to_line(pos);
-    let start = text.line_to_char(line);
-    let len = line_len_no_eol(text, line);
-    let col = pos - start;
-    (col < len).then(|| start + (col + n).min(len))
+    let mut cur = pos;
+    for _ in 0..n {
+        let next = crate::core::grapheme::next_grapheme(text, cur);
+        if next == cur {
+            break;
+        }
+        cur = next;
+    }
+    (cur > pos).then_some(cur)
 }
 
 /// `j` (`down`) or `k`: move `n` lines and keep the display column.

@@ -1,0 +1,4 @@
+# size 72x18 file=tests/fixtures/sample.rs bg=1e1e2e
+:%s/counts/totals/g
+@sleep 100
+@snap p3-s-preview

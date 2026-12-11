@@ -1,0 +1,9 @@
+cursor: Some((15, 7)) Bar
+  1 let count = 1;
+  2 let bar = count + 2;
+    ~
+    ~
+    ~
+    ~
+ CMD  [No Name]                         1:1 50%
+:%s/foo/count/g

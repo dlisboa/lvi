@@ -159,7 +159,7 @@ fn run(editor: &mut Editor, line: &str) -> Result<(), String> {
     )
 }
 
-fn evaluate_range(editor: &Editor, text: &str) -> Result<Option<LineRange>, String> {
+pub(super) fn evaluate_range(editor: &Editor, text: &str) -> Result<Option<LineRange>, String> {
     let (_, doc) = editor.current();
     let ctx = RangeCtx {
         text: &doc.text,
@@ -170,7 +170,7 @@ fn evaluate_range(editor: &Editor, text: &str) -> Result<Option<LineRange>, Stri
     range::evaluate(text, &ctx)
 }
 
-fn cursor_line(editor: &Editor) -> usize {
+pub(super) fn cursor_line(editor: &Editor) -> usize {
     let (view, doc) = editor.current();
     doc.text
         .char_to_line(view.cursors.primary().pos.min(doc.text.len_chars()))

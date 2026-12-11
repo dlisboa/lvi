@@ -118,6 +118,8 @@ pub struct Theme {
     pub diff_change: Style,
     /// Deleted line marker (`▎`) in the diff gutter.
     pub diff_delete: Style,
+    /// In-place `:s` live preview replacement highlight.
+    pub preview: Style,
 }
 
 impl Theme {

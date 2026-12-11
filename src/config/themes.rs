@@ -151,6 +151,7 @@ pub fn from_palette(p: &Palette) -> Theme {
         diff_add: Style::new().fg(rgb(p.green)),
         diff_change: Style::new().fg(rgb(p.blue)),
         diff_delete: Style::new().fg(rgb(p.red)),
+        preview: Style::new().bg(mix(p.bg, p.green, 0.28)).bold(),
     }
 }
 

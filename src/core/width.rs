@@ -12,7 +12,11 @@
 //! stays in the same screen column across lines with tabs or wide chars.
 
 use ropey::Rope;
+use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthChar;
+
+use super::grapheme::grapheme_width;
+use super::position::line_len_no_eol;
 
 /// The number of cells that `c` uses when it starts at display column
 /// `at_col`. `at_col` matters only for a tab.
@@ -32,36 +36,40 @@ pub fn char_width(c: char, tab_width: usize, at_col: usize) -> usize {
 /// A `char_col` past the end of the line gives the column after the last
 /// char.
 pub fn display_col(text: &Rope, line: usize, char_col: usize, tab_width: usize) -> usize {
-    line_chars(text, line)
-        .take(char_col)
-        .fold(0, |col, c| col + char_width(c, tab_width, col))
-}
-
-/// The char column of the char that covers `display_col` on `line`.
-///
-/// If `display_col` is inside a wide char or a tab, the result is that
-/// char. If it is past the end of the line, the result is the line length.
-pub fn char_col_at_display(
-    text: &Rope,
-    line: usize,
-    display_col: usize,
-    tab_width: usize,
-) -> usize {
+    let start = text.line_to_char(line);
+    let len = line_len_no_eol(text, line);
+    let content = text.slice(start..start + len).to_string();
     let mut col = 0;
-    let mut count = 0;
-    for c in line_chars(text, line) {
-        col += char_width(c, tab_width, col);
-        if col > display_col {
-            return count;
+    let mut seen = 0;
+    for g in content.graphemes(true) {
+        if seen >= char_col {
+            break;
         }
-        count += 1;
+        col += grapheme_width(g, tab_width, col);
+        seen += g.chars().count();
     }
-    count
+    col
 }
 
-/// The chars of `line`, without its line ending.
-fn line_chars(text: &Rope, line: usize) -> impl Iterator<Item = char> + '_ {
-    text.line(line).chars().take_while(|&c| c != '\n')
+/// The char column of the grapheme that covers `display_col` on `line`.
+///
+/// If `display_col` is inside a wide grapheme or a tab, the result is the
+/// start char of that grapheme. If it is past the end of the line, the
+/// result is the line length.
+pub fn char_col_at_display(text: &Rope, line: usize, target_col: usize, tab_width: usize) -> usize {
+    let start = text.line_to_char(line);
+    let len = line_len_no_eol(text, line);
+    let content = text.slice(start..start + len).to_string();
+    let mut col = 0;
+    let mut chars = 0;
+    for g in content.graphemes(true) {
+        col += grapheme_width(g, tab_width, col);
+        if col > target_col {
+            return chars;
+        }
+        chars += g.chars().count();
+    }
+    chars
 }
 
 #[cfg(test)]

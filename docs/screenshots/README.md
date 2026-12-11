@@ -40,6 +40,14 @@ Each picture comes from a script in `shots/`, run on the real release binary in 
 
 ![p3-popups](p3-popups.png)
 
+## p3-s-preview
+
+![p3-s-preview](p3-s-preview.png)
+
+## p3-start-screen
+
+![p3-start-screen](p3-start-screen.png)
+
 ## p3-theme-dark
 
 ![p3-theme-dark](p3-theme-dark.png)

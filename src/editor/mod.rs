@@ -11,6 +11,7 @@ pub mod lsp_state;
 pub mod message;
 pub mod mode;
 pub mod quickfix;
+pub mod recent;
 pub mod register;
 pub mod view;
 
@@ -237,6 +238,12 @@ pub struct Editor {
     pub lsp_requests: Vec<lsp_state::LspRequest>,
     /// Active LSP progress notification for the status line spinner.
     pub lsp_progress: Option<LspProgress>,
+    /// Planned `:s` edits previewed in place while typing in command-line mode.
+    pub sub_preview: Vec<crate::core::changeset::Edit>,
+    /// True when lvi started with no file and the start screen is visible.
+    pub show_start_screen: bool,
+    /// Recently opened files shown on the start screen.
+    pub recent_files: Vec<std::path::PathBuf>,
     /// The quickfix list.
     pub quickfix: quickfix::Quickfix,
     /// True if `:!` can use the real terminal. False in tests and
@@ -297,6 +304,9 @@ impl Editor {
             picker_request: None,
             lsp_requests: Vec::new(),
             lsp_progress: None,
+            sub_preview: Vec::new(),
+            show_start_screen: false,
+            recent_files: Vec::new(),
             quickfix: quickfix::Quickfix::default(),
             shell_interactive: false,
             registers: Registers::default(),
@@ -449,6 +459,8 @@ impl Editor {
         let (doc, message) = Document::open(id, path)?;
         self.docs.insert(id, doc);
         self.show_doc(id);
+        self.show_start_screen = false;
+        recent::record(path);
         Ok(message)
     }
 

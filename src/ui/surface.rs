@@ -127,6 +127,32 @@ impl Surface {
         x
     }
 
+    /// Write one grapheme cluster `g` of display width `w` (1 or 2) at `(x, y)`.
+    /// Return the next column, or `x` if it does not fit before `max_x`.
+    pub fn set_grapheme(
+        &mut self,
+        x: u16,
+        y: u16,
+        g: &str,
+        w: u16,
+        style: Style,
+        max_x: u16,
+    ) -> u16 {
+        let max_x = max_x.min(self.area.right());
+        if y < self.area.y || y >= self.area.bottom() || w == 0 {
+            return x;
+        }
+        if x.saturating_add(w) > max_x {
+            if x < max_x {
+                self.put(x, y, " ".to_string(), 1, style);
+                return x + 1;
+            }
+            return x;
+        }
+        self.put(x, y, g.to_string(), w, style);
+        x + w
+    }
+
     /// Add a zero-width char (a combining mark) to the cell before `x`.
     fn append_to_previous(&mut self, x: u16, y: u16, c: char) {
         let mut px = x;
