@@ -106,6 +106,13 @@ mod tests {
     }
 
     #[test]
+    fn only_lf_is_a_line_break() {
+        assert_eq!(Rope::from_str("a\rb").len_lines(), 1);
+        assert_eq!(Rope::from_str("a\u{2028}b\u{85}c").len_lines(), 1);
+        assert_eq!(line_len_no_eol(&Rope::from_str("a\rb\n"), 0), 3);
+    }
+
+    #[test]
     fn line_len_and_end_exclude_line_ending() {
         let text = Rope::from_str("abc\nd");
         assert_eq!(line_len_no_eol(&text, 0), 3);

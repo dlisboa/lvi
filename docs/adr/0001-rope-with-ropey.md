@@ -17,6 +17,10 @@ use it.
 All positions are char indices, because `ropey` 1.x indexes by char, and a char index is equal to
 an LSP position in the `utf-32` encoding.
 
+Disable the default `unicode_lines` and `cr_lines` features. With them, ropey counts `\r`,
+U+0085, U+2028 and other chars as line breaks. In lvi, as in vi, only `\n` ends a line. Keep the
+`simd` feature.
+
 ## Consequences
 
 - Insert, delete and line lookup are O(log n).
