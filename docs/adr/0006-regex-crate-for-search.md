@@ -24,3 +24,7 @@ the highlight and `n` do not compile it again.
   in Vim's default mode. Write `\(` for a literal `(`.
 - A match never crosses a line break: lvi searches one line at a time.
 - One more crate, with its own dependencies (`regex-syntax`, `aho-corasick`, `memchr`).
+- lvi builds `regex` with only the features `std`, `perf`, `unicode-case` and `unicode-perl`
+  (added at the Phase 2 gate). Case folding and `\w`, `\d`, `\s`, `\b` stay Unicode-aware. The
+  Unicode property classes (`\p{Greek}`, `\p{Lu}`) are not available. This keeps the release
+  binary under 2 MB: 1.93 MB instead of 2.17 MB.
