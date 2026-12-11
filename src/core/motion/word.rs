@@ -77,6 +77,29 @@ pub fn back(text: &Rope, pos: usize, big: bool) -> Option<usize> {
     Some(p)
 }
 
+/// `ge`: the last char of the previous word. Empty lines count as words.
+pub fn end_back(text: &Rope, pos: usize, big: bool) -> Option<usize> {
+    let pos = pos.min(text.len_chars());
+    if pos == 0 {
+        return None;
+    }
+    let mut p = pos;
+    let class = text.get_char(p).map(|c| char_class(c, big));
+    if matches!(class, Some(CharClass::Word | CharClass::Punct)) {
+        while p > 0 && text.get_char(p - 1).map(|c| char_class(c, big)) == class {
+            p -= 1;
+        }
+    }
+    if p == 0 {
+        return None;
+    }
+    p -= 1;
+    while p > 0 && is_blank(text.char(p)) && !(text.char(p) == '\n' && text.char(p - 1) == '\n') {
+        p -= 1;
+    }
+    Some(p)
+}
+
 /// If `pos` is on a word or punctuation char, skip the run of chars of
 /// that class. Return the first position after the run.
 fn skip_class(text: &Rope, pos: usize, end: usize, big: bool) -> usize {

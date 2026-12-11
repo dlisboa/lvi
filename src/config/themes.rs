@@ -33,6 +33,7 @@ pub fn default_dark() -> Theme {
         status_insert: pill(GREEN),
         status_command: pill(YELLOW),
         status_visual: pill(PURPLE),
+        status_replace: pill(RED),
         status_text: Style::new().fg(FG_STATUS).bg(BG_STATUS),
         status_inactive: Style::new().fg(FG_INACTIVE).bg(BG_DARK),
         message_info: Style::new().fg(CYAN),

@@ -113,3 +113,62 @@ fn search_highlight_screen() {
         "match cells use the search style"
     );
 }
+
+#[test]
+fn regex_search() {
+    case("|a1 b22 c333", "/[0-9]{3}<CR>", "a1 b22 c|333");
+    case("|foobar foo", "/\\<lt>foo\\><CR>", "foobar |foo");
+}
+
+#[test]
+fn smartcase() {
+    case("|x Foo foo", "/foo<CR>", "x |Foo foo");
+    case("|x foo Foo", "/Foo<CR>", "x foo |Foo");
+    case("|x Foo foo", "/foo\\C<CR>", "x Foo |foo");
+    case("|x foo Foo", "/\\cFOO<CR>", "x |foo Foo");
+}
+
+#[test]
+fn invalid_regex_is_an_error() {
+    let mut h = Harness::new("|abc");
+    h.keys("/a(<CR>");
+    assert!(
+        h.message().is_some_and(|m| m.starts_with("E383")),
+        "{:?}",
+        h.message()
+    );
+}
+
+#[test]
+fn star_and_hash_whole_word() {
+    case("|foo foobar foo", "*", "foo foobar |foo");
+    case("foo foobar |foo", "#", "|foo foobar foo");
+}
+
+#[test]
+fn incsearch_moves_and_esc_restores_view() {
+    let text: String = (1..=60)
+        .map(|i| format!("line {i}\n"))
+        .collect::<Vec<_>>()
+        .concat();
+    let mut h = Harness::with_size(&format!("|{text}"), 30, 10);
+    h.keys("/line 50");
+    assert!(
+        h.screen().contains("line 50"),
+        "the view shows the first match while typing"
+    );
+    h.keys("<Esc>");
+    assert_eq!(h.app.editor.current().0.top_line, 0);
+    assert_eq!(h.app.editor.current().0.cursors.primary().pos, 0);
+}
+
+#[test]
+fn nohlsearch_hides_highlight() {
+    let mut h = Harness::with_size("|foo bar foo", 30, 4);
+    h.keys("/foo<CR>:noh<CR>");
+    let bg = h.app.backend().screen.get(4, 0).and_then(|c| c.style.bg);
+    assert_ne!(bg, h.app.editor.config.theme.search_match.bg);
+    h.keys("n");
+    let bg = h.app.backend().screen.get(4, 0).and_then(|c| c.style.bg);
+    assert_eq!(bg, h.app.editor.config.theme.search_match.bg);
+}

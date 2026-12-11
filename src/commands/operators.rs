@@ -18,9 +18,10 @@
 use ropey::Rope;
 
 use super::Operator;
-use crate::core::changeset::ChangeSet;
+use crate::core::changeset::{ChangeSet, Edit};
 use crate::core::chars::{CharClass, char_class};
 use crate::core::cursor::Cursor;
+use crate::core::indent::{IndentOp, indent_edit, indent_unit, previous_indent};
 use crate::core::motion::{Motion, MotionCtx, MotionKind, MotionResult, apply_motion};
 use crate::core::position::{clamp_normal, last_line, line_end_char};
 use crate::core::textobject::{TextObject, select};
@@ -45,8 +46,8 @@ pub fn operate(editor: &mut Editor, op: Operator, motion: Motion, count: Option<
     if let Motion::FindChar(search) = motion {
         editor.last_find = Some(search);
     }
-    let search = super::search_copy(editor);
-    let ctx = super::motion_ctx(editor, &search);
+    let inputs = super::MotionInputs::of(editor);
+    let ctx = inputs.ctx();
     let (view, doc) = editor.current();
     let cursor = *view.cursors.primary();
     let range = if op == Operator::Change && is_change_word(&doc.text, cursor.pos, motion) {
@@ -56,8 +57,19 @@ pub fn operate(editor: &mut Editor, op: Operator, motion: Motion, count: Option<
             .and_then(|res| motion_range(&doc.text, cursor.pos, motion, &res))
     };
     let Some(range) = range else {
+        if let Motion::Mark { .. } = motion {
+            editor.set_error("E20: Mark not set");
+        }
         editor.failed = true;
         return false;
+    };
+    let range = if matches!(op, Operator::Indent | Operator::Dedent | Operator::Reindent) {
+        OpRange {
+            linewise: true,
+            ..range
+        }
+    } else {
+        range
     };
     run_operator(editor, op, range);
     true
@@ -243,6 +255,7 @@ pub fn run_operator(editor: &mut Editor, op: Operator, range: OpRange) {
         Operator::Delete => delete_range(editor, range),
         Operator::Change => change_range(editor, range),
         Operator::Lower | Operator::Upper | Operator::ToggleCase => case_range(editor, op, range),
+        Operator::Indent | Operator::Dedent | Operator::Reindent => indent_range(editor, op, range),
     }
 }
 
@@ -261,6 +274,40 @@ fn case_range(editor: &mut Editor, op: Operator, range: OpRange) {
         );
     }
     *view.cursors.primary_mut() = Cursor::at(clamp_normal(&doc.text, range.start));
+}
+
+/// `>`, `<`, `=`: change the indent of the whole lines that `range`
+/// touches, in one changeset. Empty lines stay empty. The cursor goes to
+/// the first non-blank char of the first line.
+fn indent_range(editor: &mut Editor, op: Operator, range: OpRange) {
+    let unit = indent_unit(
+        editor.config.options.expand_tab,
+        editor.config.options.tab_width,
+    );
+    let op = match op {
+        Operator::Indent => IndentOp::Indent,
+        Operator::Dedent => IndentOp::Dedent,
+        _ => IndentOp::Reindent,
+    };
+    let tab = editor.config.options.tab_width;
+    let (view, doc) = editor.current_mut();
+    let text = &doc.text;
+    let first = text.char_to_line(range.start);
+    let last = text
+        .char_to_line(range.end.saturating_sub(1).max(range.start))
+        .min(last_line(text));
+    let target = previous_indent(text, first);
+    let edits: Vec<Edit> = (first..=last)
+        .filter_map(|line| indent_edit(text, line, op, &unit, tab, &target))
+        .collect();
+    if !edits.is_empty() {
+        doc.apply(
+            ChangeSet::from_edits(text.len_chars(), edits),
+            &mut view.cursors,
+        );
+    }
+    let pos = super::first_non_blank_at(&doc.text, doc.text.line_to_char(first));
+    *view.cursors.primary_mut() = Cursor::at(pos);
 }
 
 /// The text of `range` as a yank. A linewise yank always ends with `\n`.

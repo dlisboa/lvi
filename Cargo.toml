@@ -11,6 +11,7 @@ members = ["xtask"]
 [dependencies]
 ropey = { version = "1.6", default-features = false, features = ["simd"] }
 unicode-width = "0.2"
+regex = "1"
 
 [profile.release]
 opt-level = 3

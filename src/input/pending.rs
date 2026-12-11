@@ -16,7 +16,8 @@
 //! - `0` is a digit only after a count has started. Alone, it is a motion.
 //! - The counts before and after the operator multiply: `2d3w` deletes 6
 //!   words. Counts saturate at `MAX_COUNT`.
-//! - The same operator key twice (`dd`, `yy`) is the operator on whole lines.
+//! - The same operator key twice (`dd`, `yy`) is the operator on whole
+//!   lines. For a two-key operator, its last key also works: `gUU`, `g~~`.
 //! - `<Esc>` cancels any pending keys. An unknown key cancels silently.
 //! - A command after an operator cancels: vi has no `d` + `x`.
 
@@ -207,6 +208,10 @@ impl Pending {
         let Some(op) = self.operator else {
             return Step::Cancel;
         };
+        if self.op_keys.len() > 1 && self.keys.len() == 1 && self.op_keys.last() == self.keys.last()
+        {
+            return self.run(Resolution::OperatorLine(op), None);
+        }
         match normal.lookup(&self.keys) {
             Lookup::Found(Action::Operator(again)) if *again == op && self.keys == self.op_keys => {
                 self.run(Resolution::OperatorLine(op), None)
@@ -216,24 +221,23 @@ impl Pending {
     }
 
     fn resolve_char(&self, target: CharTarget, c: char) -> Step {
-        match target {
-            CharTarget::Find { forward, till } => {
-                let motion = Motion::FindChar(CharSearch {
-                    ch: c,
-                    forward,
-                    till,
-                });
-                let what = match self.operator {
-                    Some(op) => Resolution::OperatorMotion(op, motion),
-                    None => Resolution::Motion(motion),
-                };
-                self.run(what, None)
-            }
+        let motion = match target {
+            CharTarget::Find { forward, till } => Motion::FindChar(CharSearch {
+                ch: c,
+                forward,
+                till,
+            }),
+            CharTarget::Mark { exact } => Motion::Mark { name: c, exact },
             CharTarget::Command(cmd) if self.operator.is_none() => {
-                self.run(Resolution::Command(cmd), Some(c))
+                return self.run(Resolution::Command(cmd), Some(c));
             }
-            CharTarget::Command(_) => Step::Cancel,
-        }
+            CharTarget::Command(_) => return Step::Cancel,
+        };
+        let what = match self.operator {
+            Some(op) => Resolution::OperatorMotion(op, motion),
+            None => Resolution::Motion(motion),
+        };
+        self.run(what, None)
     }
 
     fn run(&self, what: Resolution, char_arg: Option<char>) -> Step {

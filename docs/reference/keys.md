@@ -9,14 +9,22 @@
 | Keys | Action |
 |---|---|
 | `<Space>` | Right |
+| `#` | Search backward for the word under the cursor (#) |
 | `$` | End of line |
 | `%` | Matching bracket (or N% of file) |
+| `'` | Line of mark (') |
+| `(` | Previous sentence |
+| `)` | Next sentence |
+| `*` | Search forward for the word under the cursor (*) |
 | `,` | Repeat f/t/F/T backward |
 | `.` | Repeat the last change (.) |
 | `/` | Search forward |
 | `0` | Start of line |
 | `:` | Open the command line for an ex command (:) |
 | `;` | Repeat f/t/F/T |
+| `<lt>` | Dedent (operator) |
+| `=` | Reindent (operator) |
+| `>` | Indent (operator) |
 | `?` | Search backward |
 | `@` | Play the keys in a register; @@ plays the last one, @: the last ex command (@{r}) |
 | `A` | Insert at the end of the line (A) |
@@ -26,18 +34,24 @@
 | `E` | Next WORD end |
 | `F` | Find char backward (F) |
 | `G` | Last line (or line N) |
+| `H` | Top of screen |
 | `I` | Insert before the first non-blank char of the line (I) |
 | `J` | Join the line below to this line, with one space |
+| `L` | Bottom of screen |
+| `M` | Middle of screen |
 | `N` | Go to the previous match of the last search (N) |
 | `O` | Open a new line above, with the same indent, and insert (O) |
 | `P` | Paste before the cursor, or above the line for lines |
+| `R` | Start replace mode: typed chars overwrite the text (R) |
 | `T` | Till char backward (T) |
 | `V` | Start or end linewise visual mode (V) |
 | `W` | Next WORD start |
 | `X` | Delete the char before the cursor (dh) |
 | `Y` | Yank whole lines (yy) |
 | `^` | First non-blank char of line |
+| ``` | Position of mark (`) |
 | `a` | Insert after the cursor (a) |
+| `<C-a>` | Add the count to the number at or after the cursor (<C-a>) |
 | `b` | Previous word start |
 | `<C-b>` | Scroll up one screen (<C-b>) |
 | `c` | Change (operator) |
@@ -47,15 +61,27 @@
 | `<C-e>` | Scroll the view down; the cursor stays if it can (<C-e>) |
 | `f` | Find char forward (f) |
 | `<C-f>` | Scroll down one screen (<C-f>) |
+| `gE` | Previous WORD end |
+| `gJ` | Join the line below to this line, with no space change (gJ) |
+| `gU` | Uppercase (operator) |
+| `g_` | Last non-blank char of line |
+| `ga` | Show the code of the char under the cursor (ga) |
+| `ge` | Previous word end |
 | `gg` | First line (or line N) |
+| `gi` | Insert where the last insert ended (gi) |
+| `gu` | Lowercase (operator) |
 | `gv` | Select the last visual selection again (gv) |
+| `g~` | Toggle case (operator) |
 | `h` | Left |
 | `i` | Insert before the cursor (i) |
+| `<C-i>` | Go to the next position in the jumplist (<C-i>) |
 | `j` | Down a line |
 | `k` | Up a line |
 | `l` | Right |
+| `m` | Set a mark at the cursor (m{a-z} or m{A-Z}) |
 | `n` | Go to the next match of the last search (n) |
 | `o` | Open a new line below, with the same indent, and insert (o) |
+| `<C-o>` | Go to the previous position in the jumplist (<C-o>) |
 | `p` | Paste after the cursor, or below the line for lines |
 | `q` | Record keys into a register; q again stops (q{a-z}) |
 | `r` | Replace the char under the cursor with the next typed char |
@@ -68,13 +94,19 @@
 | `<C-v>` | Start or end blockwise visual mode (<C-v>) |
 | `w` | Next word start |
 | `x` | Delete the char under the cursor (dl) |
+| `<C-x>` | Subtract the count from the number at or after the cursor (<C-x>) |
 | `y` | Yank (operator) |
 | `<C-y>` | Scroll the view up; the cursor stays if it can (<C-y>) |
 | `zb` | Scroll so that the cursor line is at the bottom (zb) |
 | `zt` | Scroll so that the cursor line is at the top (zt) |
 | `zz` | Scroll so that the cursor line is in the middle (zz) |
+| `{` | Previous paragraph |
+| `\|` | Column N |
+| `}` | Next paragraph |
+| `~` | Toggle the case of the char under the cursor and move right (~) |
 | `<Esc>` | Keep only the primary cursor and clear the message |
 | `<BS>` | Left |
+| `<Tab>` | Go to the next position in the jumplist (<C-i>) |
 | `<Up>` | Up a line |
 | `<Down>` | Down a line |
 | `<Left>` | Left |
@@ -93,6 +125,9 @@
 | `<Space>` | Right |
 | `$` | End of line |
 | `%` | Matching bracket (or N% of file) |
+| `'` | Line of mark (') |
+| `(` | Previous sentence |
+| `)` | Next sentence |
 | `,` | Repeat f/t/F/T backward |
 | `/` | Search forward |
 | `0` | Start of line |
@@ -102,10 +137,14 @@
 | `E` | Next WORD end |
 | `F` | Find char backward (F) |
 | `G` | Last line (or line N) |
+| `H` | Top of screen |
+| `L` | Bottom of screen |
+| `M` | Middle of screen |
 | `N` | Previous search match |
 | `T` | Till char backward (T) |
 | `W` | Next WORD start |
 | `^` | First non-blank char of line |
+| ``` | Position of mark (`) |
 | `a"` | " string |
 | `a'` | ' string |
 | `a(` | ( ) block |
@@ -127,6 +166,9 @@
 | `b` | Previous word start |
 | `e` | Next word end |
 | `f` | Find char forward (f) |
+| `gE` | Previous WORD end |
+| `g_` | Last non-blank char of line |
+| `ge` | Previous word end |
 | `gg` | First line (or line N) |
 | `h` | Left |
 | `i"` | " string |
@@ -153,6 +195,9 @@
 | `n` | Next search match |
 | `t` | Till char forward (t) |
 | `w` | Next word start |
+| `{` | Previous paragraph |
+| `\|` | Column N |
+| `}` | Next paragraph |
 | `<BS>` | Left |
 | `<Up>` | Up a line |
 | `<Down>` | Down a line |

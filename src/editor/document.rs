@@ -8,6 +8,7 @@
 //! file next to the target, calls `fsync`, and renames it over the target.
 //! A crash during a save never leaves a half-written file.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -15,7 +16,7 @@ use std::time::SystemTime;
 
 use ropey::Rope;
 
-use crate::core::changeset::ChangeSet;
+use crate::core::changeset::{Assoc, ChangeSet};
 use crate::core::cursor::Cursors;
 use crate::core::history::History;
 use crate::core::line_ending::{self, LineEnding};
@@ -42,6 +43,10 @@ pub struct Document {
     pub had_final_newline: bool,
     /// The modification time of the file at the last read or save.
     pub mtime: Option<SystemTime>,
+    /// The marks of this document: `a`–`z`, `A`–`Z`, and the special marks
+    /// `'` (before the last jump) and `.` (the last change). Every edit
+    /// maps them, so they follow their text.
+    pub marks: BTreeMap<char, usize>,
     saved_revision: usize,
 }
 
@@ -64,6 +69,7 @@ impl Document {
             history: History::default(),
             line_ending,
             mtime: None,
+            marks: BTreeMap::new(),
             saved_revision: 0,
         }
     }
@@ -78,6 +84,12 @@ impl Document {
         let inverse = cs.invert(&self.text);
         cs.apply(&mut self.text);
         cursors.map(&cs);
+        for pos in self.marks.values_mut() {
+            *pos = cs.map_pos(*pos, Assoc::Before);
+        }
+        if let Some(first) = cs.first_change() {
+            self.marks.insert('.', cs.map_pos(first, Assoc::Before));
+        }
         self.history.record(cs, inverse);
         if own_step {
             self.history.end_step(cursors);

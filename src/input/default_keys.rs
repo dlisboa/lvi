@@ -4,7 +4,9 @@
 //! them with their docs.
 
 use super::keymap::{Action, CharTarget, Keymap, Keymaps};
-use crate::commands::{Operator, cmdline, edit, insert, normal, scroll, search, visual};
+use crate::commands::{
+    Operator, cmdline, edit, insert, marks, normal, replace, scroll, search, visual,
+};
 use crate::core::motion::Motion;
 use crate::core::textobject::TextObject;
 
@@ -58,6 +60,17 @@ fn bind_motions(map: &mut Keymap) {
         (";", Motion::RepeatFind { reverse: false }),
         (",", Motion::RepeatFind { reverse: true }),
         ("%", Motion::MatchPair),
+        ("}", Motion::ParagraphForward),
+        ("{", Motion::ParagraphBack),
+        (")", Motion::SentenceForward),
+        ("(", Motion::SentenceBack),
+        ("H", Motion::ScreenTop),
+        ("M", Motion::ScreenMiddle),
+        ("L", Motion::ScreenBottom),
+        ("ge", Motion::WordEndBack { big: false }),
+        ("gE", Motion::WordEndBack { big: true }),
+        ("g_", Motion::LastNonBlank),
+        ("<bar>", Motion::Column),
     ];
     for (keys, motion) in motions {
         map.bind(keys, Action::Motion(motion));
@@ -70,6 +83,8 @@ fn bind_motions(map: &mut Keymap) {
     ] {
         map.bind(keys, Action::AwaitChar(CharTarget::Find { forward, till }));
     }
+    map.bind("'", Action::AwaitChar(CharTarget::Mark { exact: false }));
+    map.bind("`", Action::AwaitChar(CharTarget::Mark { exact: true }));
     map.label("g", "goto");
 }
 
@@ -78,6 +93,12 @@ fn bind_operators(map: &mut Keymap) {
     map.bind("d", Action::Operator(Operator::Delete));
     map.bind("c", Action::Operator(Operator::Change));
     map.bind("y", Action::Operator(Operator::Yank));
+    map.bind("g~", Action::Operator(Operator::ToggleCase));
+    map.bind("gu", Action::Operator(Operator::Lower));
+    map.bind("gU", Action::Operator(Operator::Upper));
+    map.bind(">", Action::Operator(Operator::Indent));
+    map.bind("<lt>", Action::Operator(Operator::Dedent));
+    map.bind("=", Action::Operator(Operator::Reindent));
 }
 
 /// The simple edit commands.
@@ -102,6 +123,27 @@ fn bind_edits(map: &mut Keymap) {
     map.bind(
         "r",
         Action::AwaitChar(CharTarget::Command(&edit::replace_char)),
+    );
+    let more = [
+        ("~", &edit::toggle_case_char),
+        ("gJ", &edit::join_lines_raw),
+        ("<C-a>", &edit::increment),
+        ("<C-x>", &edit::decrement),
+        ("gi", &edit::insert_at_last_insert),
+        ("ga", &edit::show_char_code),
+        ("<C-o>", &marks::jump_back),
+        ("<Tab>", &marks::jump_forward),
+        ("<C-i>", &marks::jump_forward),
+        ("*", &search::search_word_forward),
+        ("#", &search::search_word_backward),
+        ("R", &replace::enter_replace),
+    ];
+    for (keys, command) in more {
+        map.bind(keys, Action::Command(command));
+    }
+    map.bind(
+        "m",
+        Action::AwaitChar(CharTarget::Command(&marks::set_mark)),
     );
     map.bind(".", Action::Command(&normal::dot_repeat));
     map.bind(
@@ -216,6 +258,9 @@ fn bind_visual_mode(map: &mut Keymap) {
         ("P", &visual::visual_paste),
         ("I", &visual::block_insert),
         ("A", &visual::block_append),
+        (">", &visual::visual_indent),
+        ("<lt>", &visual::visual_dedent),
+        ("=", &visual::visual_reindent),
     ];
     for (keys, command) in commands {
         map.bind(keys, Action::Command(command));

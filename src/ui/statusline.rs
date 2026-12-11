@@ -65,6 +65,7 @@ fn mode_style(editor: &Editor) -> Style {
         Mode::Insert => theme.status_insert,
         Mode::Command => theme.status_command,
         Mode::Visual(_) => theme.status_visual,
+        Mode::Replace => theme.status_replace,
     }
 }
 

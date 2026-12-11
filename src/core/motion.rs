@@ -23,12 +23,13 @@
 
 mod find;
 mod line;
+mod text_obj;
 mod word;
 
 use ropey::Rope;
 
 use crate::core::cursor::Cursor;
-use crate::core::search;
+use crate::core::search::{self, Pattern};
 
 /// How an operator uses the text between the cursor and a motion result.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -114,6 +115,47 @@ pub enum Motion {
         /// True for `N`: the opposite direction of the search.
         reverse: bool,
     },
+    /// `}`
+    ParagraphForward,
+    /// `{`
+    ParagraphBack,
+    /// `)`
+    SentenceForward,
+    /// `(`
+    SentenceBack,
+    /// `H`
+    ScreenTop,
+    /// `M`
+    ScreenMiddle,
+    /// `L`
+    ScreenBottom,
+    /// `ge`, or `gE` if `big`.
+    WordEndBack {
+        /// True for `gE`.
+        big: bool,
+    },
+    /// `g_`
+    LastNonBlank,
+    /// `|`
+    Column,
+    /// `'x` (line, first non-blank) or `` `x `` (exact position, if `exact`).
+    Mark {
+        /// The mark name.
+        name: char,
+        /// True for `` ` ``.
+        exact: bool,
+    },
+}
+
+/// The view that `H`, `M` and `L` need.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ViewInfo {
+    /// The first line on the screen.
+    pub top: usize,
+    /// The number of text rows.
+    pub height: usize,
+    /// The scrolloff, already limited to half the height.
+    pub scrolloff: usize,
 }
 
 impl Motion {
@@ -141,7 +183,39 @@ impl Motion {
             Motion::MatchPair => "Matching bracket (or N% of file)",
             Motion::SearchNext { reverse: false } => "Next search match",
             Motion::SearchNext { reverse: true } => "Previous search match",
+            Motion::ParagraphForward => "Next paragraph",
+            Motion::ParagraphBack => "Previous paragraph",
+            Motion::SentenceForward => "Next sentence",
+            Motion::SentenceBack => "Previous sentence",
+            Motion::ScreenTop => "Top of screen",
+            Motion::ScreenMiddle => "Middle of screen",
+            Motion::ScreenBottom => "Bottom of screen",
+            Motion::WordEndBack { big: false } => "Previous word end",
+            Motion::WordEndBack { big: true } => "Previous WORD end",
+            Motion::LastNonBlank => "Last non-blank char of line",
+            Motion::Column => "Column N",
+            Motion::Mark { exact: false, .. } => "Line of mark",
+            Motion::Mark { exact: true, .. } => "Position of mark",
         }
+    }
+
+    /// True for motions that add an entry to the jumplist, as in vi.
+    pub fn is_jump(self) -> bool {
+        matches!(
+            self,
+            Motion::FileStart
+                | Motion::FileEnd
+                | Motion::MatchPair
+                | Motion::SearchNext { .. }
+                | Motion::ParagraphForward
+                | Motion::ParagraphBack
+                | Motion::SentenceForward
+                | Motion::SentenceBack
+                | Motion::ScreenTop
+                | Motion::ScreenMiddle
+                | Motion::ScreenBottom
+                | Motion::Mark { .. }
+        )
     }
 }
 
@@ -152,8 +226,12 @@ pub struct MotionCtx<'a> {
     pub tab_width: usize,
     /// The last `f t F T` search, for `;` and `,`.
     pub last_find: Option<CharSearch>,
-    /// The last `/` or `?` search: the needle, and true for forward.
-    pub search: Option<(&'a str, bool)>,
+    /// The last `/` or `?` search: the pattern, and true for forward.
+    pub search: Option<(&'a Pattern, bool)>,
+    /// The view, for `H`, `M` and `L`.
+    pub view: Option<ViewInfo>,
+    /// The marks of the document, for `'x` and `` `x ``.
+    pub marks: &'a [(char, usize)],
 }
 
 impl Default for MotionCtx<'_> {
@@ -162,6 +240,8 @@ impl Default for MotionCtx<'_> {
             tab_width: 4,
             last_find: None,
             search: None,
+            view: None,
+            marks: &[],
         }
     }
 }
@@ -197,10 +277,30 @@ pub fn apply_motion(
         Motion::RepeatFind { reverse } => find::repeat_find(text, pos, ctx.last_find?, reverse, n),
         Motion::MatchPair => find::match_pair(text, pos, count),
         Motion::SearchNext { reverse } => {
-            let (needle, forward) = ctx.search?;
-            let step = |p| search::find(text, needle, p, forward != reverse, true).map(|m| m.start);
+            let (pattern, forward) = ctx.search?;
+            let step =
+                |p| search::find(text, pattern, p, forward != reverse, true).map(|m| m.start);
             repeat(n, pos, step).map(exclusive)
         }
+        Motion::ParagraphForward => {
+            repeat(n, pos, |p| text_obj::paragraph_forward(text, p)).map(exclusive)
+        }
+        Motion::ParagraphBack => {
+            repeat(n, pos, |p| text_obj::paragraph_back(text, p)).map(exclusive)
+        }
+        Motion::SentenceForward => {
+            repeat(n, pos, |p| text_obj::sentence_forward(text, p)).map(exclusive)
+        }
+        Motion::SentenceBack => repeat(n, pos, |p| text_obj::sentence_back(text, p)).map(exclusive),
+        Motion::ScreenTop | Motion::ScreenMiddle | Motion::ScreenBottom => {
+            Some(line::screen(text, motion, n, ctx.view?))
+        }
+        Motion::WordEndBack { big } => {
+            repeat(n, pos, |p| word::end_back(text, p, big)).map(inclusive)
+        }
+        Motion::LastNonBlank => Some(inclusive(line::last_non_blank(text, pos, n))),
+        Motion::Column => Some(exclusive(line::column(text, pos, n))),
+        Motion::Mark { name, exact } => mark(text, ctx, name, exact),
     }
 }
 
@@ -215,6 +315,22 @@ fn repeat(n: usize, pos: usize, step: impl Fn(usize) -> Option<usize>) -> Option
         }
     }
     Some(pos)
+}
+
+/// `'x` and `` `x ``: the mark's line (linewise, first non-blank) or its
+/// exact position (exclusive).
+fn mark(text: &Rope, ctx: &MotionCtx<'_>, name: char, exact: bool) -> Option<MotionResult> {
+    let name = if name == '`' { '\'' } else { name };
+    let pos = ctx
+        .marks
+        .iter()
+        .find(|(n, _)| *n == name)?
+        .1
+        .min(text.len_chars());
+    if exact {
+        return Some(exclusive(pos));
+    }
+    Some(line::goto_line(text, text.char_to_line(pos) + 1))
 }
 
 fn exclusive(pos: usize) -> MotionResult {

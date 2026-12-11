@@ -1,13 +1,110 @@
-//! Literal search: find a needle in the rope, line by line.
+//! Regex search: find a pattern in the rope, one line at a time.
 //!
-//! Phase 1 searches for literal text, case-sensitive, inside one line.
-//! Phase 2 replaces it with regular expressions and smartcase.
+//! `Pattern::new` compiles a search string with the vi additions from
+//! ADR 0006: `\<` and `\>` are word boundaries, `\c` and `\C` force the
+//! case, and without them a pattern with no upper-case letter ignores
+//! case (smartcase).
 //!
 //! `find` returns the first match after (or before) a position, and wraps
 //! around the end of the text if `wrap` is true. The result tells the
 //! caller if it wrapped, for the "search hit BOTTOM" message.
 
+use regex::Regex;
 use ropey::Rope;
+
+/// A compiled search pattern.
+#[derive(Debug, Clone)]
+pub struct Pattern {
+    regex: Regex,
+    source: String,
+}
+
+impl Pattern {
+    /// Compile `source`. See the module doc for the syntax.
+    ///
+    /// # Errors
+    ///
+    /// Returns `E383` with the source if the pattern is not valid.
+    pub fn new(source: &str) -> Result<Pattern, String> {
+        let (body, forced) = strip_case_flags(source);
+        let ignore_case = forced.unwrap_or_else(|| !has_upper_case(&body));
+        let translated = translate(&body);
+        let full = if ignore_case {
+            format!("(?i){translated}")
+        } else {
+            translated
+        };
+        Regex::new(&full)
+            .map(|regex| Pattern {
+                regex,
+                source: source.to_string(),
+            })
+            .map_err(|_| format!("E383: Invalid search string: {source}"))
+    }
+
+    /// The pattern as the user typed it.
+    pub fn source(&self) -> &str {
+        &self.source
+    }
+}
+
+/// Remove `\c` and `\C`. Return the rest and the forced case: `Some(true)`
+/// to ignore case, `Some(false)` to match case.
+fn strip_case_flags(source: &str) -> (String, Option<bool>) {
+    let mut out = String::with_capacity(source.len());
+    let mut forced = None;
+    let mut chars = source.chars();
+    while let Some(c) = chars.next() {
+        match (c, c == '\\') {
+            ('\\', true) => match chars.next() {
+                Some('c') => forced = Some(true),
+                Some('C') => forced = Some(false),
+                Some(next) => {
+                    out.push('\\');
+                    out.push(next);
+                }
+                None => out.push('\\'),
+            },
+            (c, _) => out.push(c),
+        }
+    }
+    (out, forced)
+}
+
+/// True if `s` has an upper-case letter outside an escape (`\S` does not
+/// count).
+fn has_upper_case(s: &str) -> bool {
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            chars.next();
+        } else if c.is_uppercase() {
+            return true;
+        }
+    }
+    false
+}
+
+/// Translate the vi escapes `\<` and `\>` to `\b`.
+fn translate(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('<' | '>') => out.push_str("\\b"),
+            Some(next) => {
+                out.push('\\');
+                out.push(next);
+            }
+            None => out.push_str("\\\\"),
+        }
+    }
+    out
+}
 
 /// One match, as char indices, and whether the search wrapped to find it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,44 +117,49 @@ pub struct Match {
     pub wrapped: bool,
 }
 
-/// The matches of `needle` in `line`, as absolute `(start, end)` char
-/// indices, in order. Matches do not overlap.
-pub fn matches_in_line(text: &Rope, line: usize, needle: &str) -> Vec<(usize, usize)> {
-    if needle.is_empty() || line >= text.len_lines() {
+/// The matches of `pattern` in `line`, as absolute `(start, end)` char
+/// indices, in order. The line ending is not part of the searched text.
+pub fn matches_in_line(text: &Rope, line: usize, pattern: &Pattern) -> Vec<(usize, usize)> {
+    if line >= text.len_lines() {
         return Vec::new();
     }
     let line_start = text.line_to_char(line);
     let content = text.line(line).to_string();
-    let needle_len = needle.chars().count();
-    content
-        .match_indices(needle)
-        .map(|(byte, _)| {
-            let start = line_start + content[..byte].chars().count();
-            (start, start + needle_len)
-        })
+    let content = content.strip_suffix('\n').unwrap_or(&content);
+    let char_index = |byte: usize| line_start + content[..byte].chars().count();
+    pattern
+        .regex
+        .find_iter(content)
+        .map(|m| (char_index(m.start()), char_index(m.end())))
         .collect()
 }
 
-/// The first match of `needle` after `from` (`forward`) or before it.
-/// With `wrap`, continue from the other end of the text.
-pub fn find(text: &Rope, needle: &str, from: usize, forward: bool, wrap: bool) -> Option<Match> {
+/// The first match of `pattern` that starts after `from` (`forward`) or
+/// before it. With `wrap`, continue from the other end of the text.
+pub fn find(
+    text: &Rope,
+    pattern: &Pattern,
+    from: usize,
+    forward: bool,
+    wrap: bool,
+) -> Option<Match> {
     let from = from.min(text.len_chars());
     let here = text.char_to_line(from);
     let lines = text.len_lines();
     if forward {
-        let ahead = (here..lines).find_map(|l| first_where(text, l, needle, |s| s > from));
-        let around = || (0..=here).find_map(|l| first_where(text, l, needle, |s| s <= from));
+        let ahead = (here..lines).find_map(|l| first_where(text, l, pattern, |s| s > from));
+        let around = || (0..=here).find_map(|l| first_where(text, l, pattern, |s| s <= from));
         ahead
             .map(|m| hit(m, false))
             .or_else(|| wrap.then(around).flatten().map(|m| hit(m, true)))
     } else {
         let behind = (0..=here)
             .rev()
-            .find_map(|l| last_where(text, l, needle, |s| s < from));
+            .find_map(|l| last_where(text, l, pattern, |s| s < from));
         let around = || {
             (here..lines)
                 .rev()
-                .find_map(|l| last_where(text, l, needle, |s| s >= from))
+                .find_map(|l| last_where(text, l, pattern, |s| s >= from))
         };
         behind
             .map(|m| hit(m, false))
@@ -68,10 +170,10 @@ pub fn find(text: &Rope, needle: &str, from: usize, forward: bool, wrap: bool) -
 fn first_where(
     text: &Rope,
     line: usize,
-    needle: &str,
+    pattern: &Pattern,
     ok: impl Fn(usize) -> bool,
 ) -> Option<(usize, usize)> {
-    matches_in_line(text, line, needle)
+    matches_in_line(text, line, pattern)
         .into_iter()
         .find(|&(s, _)| ok(s))
 }
@@ -79,10 +181,10 @@ fn first_where(
 fn last_where(
     text: &Rope,
     line: usize,
-    needle: &str,
+    pattern: &Pattern,
     ok: impl Fn(usize) -> bool,
 ) -> Option<(usize, usize)> {
-    matches_in_line(text, line, needle)
+    matches_in_line(text, line, pattern)
         .into_iter()
         .rev()
         .find(|&(s, _)| ok(s))
@@ -100,40 +202,56 @@ fn hit((start, end): (usize, usize), wrapped: bool) -> Match {
 mod tests {
     use super::*;
 
+    fn p(s: &str) -> Pattern {
+        Pattern::new(s).expect("valid pattern")
+    }
+
     #[test]
     fn matches_in_line_uses_char_indices() {
         let text = Rope::from_str("日x日x\nx");
-        assert_eq!(matches_in_line(&text, 0, "x"), vec![(1, 2), (3, 4)]);
-        assert_eq!(matches_in_line(&text, 1, "x"), vec![(5, 6)]);
-        assert_eq!(matches_in_line(&text, 0, ""), vec![]);
+        assert_eq!(matches_in_line(&text, 0, &p("x")), vec![(1, 2), (3, 4)]);
+        assert_eq!(matches_in_line(&text, 1, &p("x")), vec![(5, 6)]);
     }
 
     #[test]
     fn find_forward_backward_and_wrap() {
         let text = Rope::from_str("ab ab\nab");
         assert_eq!(
-            find(&text, "ab", 0, true, false),
+            find(&text, &p("ab"), 0, true, false),
             Some(Match {
                 start: 3,
                 end: 5,
                 wrapped: false
             })
         );
-        assert_eq!(find(&text, "ab", 6, true, false), None);
+        assert_eq!(find(&text, &p("ab"), 6, true, false), None);
         assert_eq!(
-            find(&text, "ab", 6, true, true).map(|m| (m.start, m.wrapped)),
+            find(&text, &p("ab"), 6, true, true).map(|m| (m.start, m.wrapped)),
             Some((0, true))
         );
-        assert_eq!(find(&text, "ab", 3, false, false).map(|m| m.start), Some(0));
         assert_eq!(
-            find(&text, "ab", 0, false, true).map(|m| (m.start, m.wrapped)),
+            find(&text, &p("ab"), 3, false, false).map(|m| m.start),
+            Some(0)
+        );
+        assert_eq!(
+            find(&text, &p("ab"), 0, false, true).map(|m| (m.start, m.wrapped)),
             Some((6, true))
         );
-        assert_eq!(find(&text, "zz", 0, true, true), None);
+        assert_eq!(find(&text, &p("zz"), 0, true, true), None);
+        assert_eq!(find(&Rope::new(), &p("a"), 0, true, true), None);
     }
 
     #[test]
-    fn find_on_empty_text() {
-        assert_eq!(find(&Rope::new(), "a", 0, true, true), None);
+    fn vi_additions() {
+        let text = Rope::from_str("foobar foo Foo");
+        assert_eq!(
+            matches_in_line(&text, 0, &p("\\<foo\\>")),
+            vec![(7, 10), (11, 14)]
+        );
+        assert_eq!(matches_in_line(&text, 0, &p("\\<foo\\>\\C")), vec![(7, 10)]);
+        assert_eq!(matches_in_line(&text, 0, &p("Foo")), vec![(11, 14)]);
+        assert_eq!(matches_in_line(&text, 0, &p("\\cFOO")).len(), 3);
+        assert_eq!(matches_in_line(&text, 0, &p("o$")), vec![(13, 14)]);
+        assert!(Pattern::new("a(").is_err());
     }
 }

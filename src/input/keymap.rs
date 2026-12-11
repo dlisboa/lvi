@@ -33,6 +33,11 @@ pub enum CharTarget {
     },
     /// A command that gets the char in `Context::char_arg`, for example `r`.
     Command(&'static Command),
+    /// `'` or `` ` ``: the char names a mark (`Motion::Mark`).
+    Mark {
+        /// True for `` ` ``: the exact position.
+        exact: bool,
+    },
 }
 
 /// What a complete key sequence does.
@@ -74,6 +79,11 @@ impl Action {
             Action::Operator(Operator::Lower) => "Lowercase (operator)",
             Action::Operator(Operator::Upper) => "Uppercase (operator)",
             Action::Operator(Operator::ToggleCase) => "Toggle case (operator)",
+            Action::Operator(Operator::Indent) => "Indent (operator)",
+            Action::Operator(Operator::Dedent) => "Dedent (operator)",
+            Action::Operator(Operator::Reindent) => "Reindent (operator)",
+            Action::AwaitChar(CharTarget::Mark { exact: false }) => "Line of mark (')",
+            Action::AwaitChar(CharTarget::Mark { exact: true }) => "Position of mark (`)",
             Action::AwaitChar(CharTarget::Find {
                 forward: true,
                 till: false,

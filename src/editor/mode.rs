@@ -2,7 +2,7 @@
 
 pub use crate::core::selection::VisualKind;
 
-/// The mode decides which keymap handles a key. Task 2A.4 adds Replace.
+/// The mode decides which keymap handles a key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Mode {
     /// Normal mode: keys are commands.
@@ -15,6 +15,8 @@ pub enum Mode {
     /// A visual mode: the cursors have anchors, and operators act on the
     /// selection.
     Visual(VisualKind),
+    /// Replace mode (`R`): typed chars overwrite the text.
+    Replace,
 }
 
 impl Mode {
@@ -27,6 +29,7 @@ impl Mode {
             Mode::Visual(VisualKind::Char) => "VIS",
             Mode::Visual(VisualKind::Line) => "V-L",
             Mode::Visual(VisualKind::Block) => "V-B",
+            Mode::Replace => "REP",
         }
     }
 }

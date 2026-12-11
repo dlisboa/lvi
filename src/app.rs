@@ -17,7 +17,8 @@ use std::io::{self, Write};
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
-use crate::commands::{self, Operator, cmdline, insert, search};
+use crate::commands::{self, Operator, cmdline, insert, replace, search, visual};
+use crate::core::cursor::Cursors;
 use crate::core::rect::Rect;
 use crate::editor::Editor;
 use crate::editor::mode::Mode;
@@ -54,6 +55,13 @@ pub struct App<B: Backend> {
     last_macro: Option<char>,
     /// How many macros are playing now (a macro can call a macro).
     macro_depth: usize,
+    /// `<C-r>` in insert mode: the next key names a register to insert.
+    insert_register: bool,
+    /// `<C-o>` in insert mode: run one normal command, then insert again.
+    one_normal_command: bool,
+    /// For incremental search: the cursors, top line and left column
+    /// before `/` or `?`, restored on `<Esc>`.
+    search_origin: Option<(Cursors, usize, usize)>,
 }
 
 impl<B: Backend> App<B> {
@@ -70,6 +78,9 @@ impl<B: Backend> App<B> {
             replaying: false,
             last_macro: None,
             macro_depth: 0,
+            insert_register: false,
+            one_normal_command: false,
+            search_origin: None,
         }
     }
 
@@ -101,6 +112,7 @@ impl<B: Backend> App<B> {
         match self.editor.mode {
             Mode::Normal | Mode::Visual(_) => self.normal_key(key),
             Mode::Insert => self.insert_key(key),
+            Mode::Replace => self.replace_key(key),
             Mode::Command => self.command_key(key),
         }
     }
@@ -108,20 +120,81 @@ impl<B: Backend> App<B> {
     /// A key in normal mode goes through the pending-key machine.
     fn normal_key(&mut self, key: KeyEvent) {
         let visual = matches!(self.editor.mode, Mode::Visual(_));
-        let Step::Run(resolved) = self.pending.push(key, &self.editor.config.keys, visual) else {
-            return;
-        };
-        if let Resolution::Search { forward, operator } = resolved.what {
-            self.search_wait = (operator, resolved.count);
-            cmdline::open(&mut self.editor, if forward { '/' } else { '?' });
-        } else {
-            self.run_resolved(resolved);
+        let step = self.pending.push(key, &self.editor.config.keys, visual);
+        if let Step::Run(resolved) = step {
+            if let Resolution::Search { forward, operator } = resolved.what {
+                self.open_search(forward, operator, resolved.count);
+            } else {
+                self.run_resolved(resolved);
+            }
+        }
+        if step != Step::Wait && self.one_normal_command && self.editor.mode == Mode::Normal {
+            self.one_normal_command = false;
+            self.editor.mode = Mode::Insert;
+        }
+    }
+
+    /// `/` or `?`: open the command line and remember the view, for the
+    /// incremental search and for `<Esc>`.
+    fn open_search(&mut self, forward: bool, operator: Option<Operator>, count: Option<usize>) {
+        if matches!(self.editor.mode, Mode::Visual(_)) {
+            visual::exit(&mut self.editor);
+        }
+        self.search_wait = (operator, count);
+        let (view, _) = self.editor.current();
+        self.search_origin = Some((view.cursors.clone(), view.top_line, view.left_col));
+        cmdline::open(&mut self.editor, if forward { '/' } else { '?' });
+    }
+
+    /// Put back the cursors and the scroll position from before `/`.
+    fn restore_search_origin(&mut self) {
+        self.editor.search_preview = None;
+        if let Some((cursors, top, left)) = self.search_origin.take() {
+            let (view, _) = self.editor.current_mut();
+            view.cursors = cursors;
+            view.top_line = top;
+            view.left_col = left;
+        }
+    }
+
+    /// A key in replace mode: overwrite, `<BS>`, or `<Esc>`.
+    fn replace_key(&mut self, key: KeyEvent) {
+        self.record_insert_key(key);
+        match key.code {
+            KeyCode::Esc => {
+                self.editor.exit_insert();
+                self.finish_change();
+            }
+            KeyCode::Backspace => replace::backspace(&mut self.editor),
+            _ => {
+                if let Some(c) = key.plain_char() {
+                    replace::type_char(&mut self.editor, c);
+                }
+            }
         }
     }
 
     /// A key in insert mode: a bound command, `<Esc>`, or a char to type.
     fn insert_key(&mut self, key: KeyEvent) {
         self.record_insert_key(key);
+        if std::mem::take(&mut self.insert_register) {
+            let text = key
+                .plain_char()
+                .and_then(|c| self.editor.registers.get(Some(c)));
+            if let Some(yank) = text {
+                insert::insert_text(&mut self.editor, &yank.text);
+            }
+            return;
+        }
+        if key == KeyEvent::new(KeyCode::Char('r'), crate::input::key::Mods::CTRL) {
+            self.insert_register = true;
+            return;
+        }
+        if key == KeyEvent::new(KeyCode::Char('o'), crate::input::key::Mods::CTRL) {
+            self.one_normal_command = true;
+            self.editor.mode = Mode::Normal;
+            return;
+        }
         if key.code == KeyCode::Esc {
             let collapse = insert::finish_insert(&mut self.editor);
             self.editor.exit_insert();
@@ -152,13 +225,22 @@ impl<B: Backend> App<B> {
     /// A key in command-line mode edits the line, or runs it on `<CR>`.
     fn command_key(&mut self, key: KeyEvent) {
         match cmdline::handle_key(&mut self.editor, key) {
-            cmdline::Outcome::Continue => {}
+            cmdline::Outcome::Continue => {
+                let line = &self.editor.cmdline;
+                let (prefix, text) = (line.prefix, line.text.clone());
+                if let (Some((cursors, _, _)), '/' | '?') = (&self.search_origin, prefix) {
+                    let origin = cursors.primary().pos;
+                    search::preview(&mut self.editor, &text, prefix == '/', origin);
+                }
+            }
             cmdline::Outcome::Cancel => {
                 self.editor.mode = Mode::Normal;
                 self.search_wait = (None, None);
+                self.restore_search_origin();
             }
             cmdline::Outcome::Submit(prefix, text) => {
                 self.editor.mode = Mode::Normal;
+                self.restore_search_origin();
                 let (operator, count) = std::mem::take(&mut self.search_wait);
                 match prefix {
                     '/' | '?' => {

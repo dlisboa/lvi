@@ -18,9 +18,11 @@ pub mod cmdline;
 pub mod edit;
 pub mod ex;
 pub mod insert;
+pub mod marks;
 pub mod motions;
 pub mod normal;
 pub mod operators;
+pub mod replace;
 pub mod scroll;
 pub mod search;
 pub mod visual;
@@ -113,6 +115,12 @@ pub enum Operator {
     Upper,
     /// `g~`, visual `~`
     ToggleCase,
+    /// `>`: indent whole lines.
+    Indent,
+    /// `<`: remove one level of indent from whole lines.
+    Dedent,
+    /// `=`: set the indent of whole lines to the indent above them.
+    Reindent,
 }
 
 /// All commands, for the generated reference docs.
@@ -180,6 +188,21 @@ pub static ALL: &[&Command] = &[
     &edit::join_lines,
     &edit::undo,
     &edit::redo,
+    &edit::join_lines_raw,
+    &edit::toggle_case_char,
+    &edit::increment,
+    &edit::decrement,
+    &edit::insert_at_last_insert,
+    &edit::show_char_code,
+    &marks::set_mark,
+    &marks::jump_back,
+    &marks::jump_forward,
+    &replace::enter_replace,
+    &search::search_word_forward,
+    &search::search_word_backward,
+    &visual::visual_indent,
+    &visual::visual_dedent,
+    &visual::visual_reindent,
 ];
 
 /// Run a resolved command on the editor. It sets `Editor::register` to
@@ -233,22 +256,54 @@ pub fn first_non_blank_at(text: &Rope, pos: usize) -> usize {
     .map_or(text.line_to_char(line), |r| r.pos)
 }
 
-/// A copy of the last search, as `(needle, forward)`. A `MotionCtx`
-/// borrows it while a command changes the editor.
-pub fn search_copy(editor: &Editor) -> Option<(String, bool)> {
-    editor
-        .search
-        .as_ref()
-        .map(|s| (s.needle.clone(), s.forward))
+/// Copies of the editor state that motions need. A `MotionCtx` borrows
+/// from it while a command changes the editor.
+#[derive(Debug)]
+pub struct MotionInputs {
+    tab_width: usize,
+    last_find: Option<crate::core::motion::CharSearch>,
+    search: Option<(crate::core::search::Pattern, bool)>,
+    marks: Vec<(char, usize)>,
+    view: crate::core::motion::ViewInfo,
 }
 
-/// The motion context for `editor`, with the search copy from `search_copy`.
-pub fn motion_ctx<'a>(editor: &Editor, search: &'a Option<(String, bool)>) -> MotionCtx<'a> {
-    MotionCtx {
-        tab_width: editor.config.options.tab_width,
-        last_find: editor.last_find,
-        search: search
-            .as_ref()
-            .map(|(needle, forward)| (needle.as_str(), *forward)),
+impl MotionInputs {
+    /// Copy the inputs from `editor` (focused view and document). The view
+    /// is scrolled to the cursor first, so `H`, `M` and `L` see the view
+    /// that the user sees after the previous command.
+    pub fn of(editor: &mut Editor) -> Self {
+        editor.scroll_focused();
+        let (view, doc) = editor.current();
+        let height = usize::from(view.text_area().h);
+        let scrolloff = editor
+            .config
+            .options
+            .scrolloff
+            .min(height.saturating_sub(1) / 2);
+        Self {
+            tab_width: editor.config.options.tab_width,
+            last_find: editor.last_find,
+            search: editor
+                .search
+                .as_ref()
+                .map(|s| (s.pattern.clone(), s.forward)),
+            marks: doc.marks.iter().map(|(name, pos)| (*name, *pos)).collect(),
+            view: crate::core::motion::ViewInfo {
+                top: view.top_line,
+                height,
+                scrolloff,
+            },
+        }
+    }
+
+    /// The motion context that borrows these inputs.
+    pub fn ctx(&self) -> MotionCtx<'_> {
+        MotionCtx {
+            tab_width: self.tab_width,
+            last_find: self.last_find,
+            search: self.search.as_ref().map(|(p, forward)| (p, *forward)),
+            view: Some(self.view),
+            marks: &self.marks,
+        }
     }
 }

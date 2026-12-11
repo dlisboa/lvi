@@ -12,3 +12,4 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:quit` | `:q` |  | yes | Quit; refuse if the buffer has unsaved changes, unless ! |
 | `:qall` | `:qa` | `:quit-all` | yes | Quit; refuse if any buffer has unsaved changes, unless ! |
 | `:edit` | `:e` | `:open` | yes | Open a file; without a file, reload the current file |
+| `:nohlsearch` | `:noh` | `:clear-search-highlight` |  | Hide the search highlight until the next search |

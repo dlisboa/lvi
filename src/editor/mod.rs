@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 use crate::config::Config;
 use crate::core::motion::CharSearch;
 use crate::core::rect::Rect;
+use crate::core::search::Pattern;
 use document::{DocId, Document};
 use message::{CmdLine, Level, Message};
 use mode::Mode;
@@ -36,10 +37,10 @@ pub struct InsertSession {
 }
 
 /// The last `/` or `?` search, for `n`, `N` and the highlight.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct SearchState {
-    /// The text to find.
-    pub needle: String,
+    /// The compiled pattern. `Pattern::source` is the text as typed.
+    pub pattern: Pattern,
     /// True for `/`, false for `?`.
     pub forward: bool,
 }
@@ -76,6 +77,22 @@ pub struct Editor {
     pub insert: Option<InsertSession>,
     /// The last `/` or `?` search.
     pub search: Option<SearchState>,
+    /// True if search matches are highlighted. `:noh` clears it; the next
+    /// search sets it.
+    pub hlsearch: bool,
+    /// The pattern of a search that is still being typed (incremental
+    /// search). The UI highlights it instead of the last search.
+    pub search_preview: Option<Pattern>,
+    /// The jumplist: positions before jumps, oldest first.
+    pub jumps: Vec<usize>,
+    /// The place in `jumps` for `<C-o>` and `<C-i>`. Equal to the length
+    /// when no `<C-o>` is in progress.
+    pub jump_index: usize,
+    /// Where the last insert session ended, for `gi`.
+    pub last_insert_pos: Option<usize>,
+    /// The chars that replace mode overwrote, for `<BS>`. `None` for a char
+    /// that replace mode added after the end of the line.
+    pub replace_stack: Vec<Option<char>>,
     /// The last visual selection, for `gv`.
     pub last_visual: Option<LastVisual>,
     /// The registers for yank, delete and paste.
@@ -106,6 +123,12 @@ impl Editor {
             config,
             insert: None,
             search: None,
+            hlsearch: true,
+            search_preview: None,
+            jumps: Vec::new(),
+            jump_index: 0,
+            last_insert_pos: None,
+            replace_stack: Vec::new(),
             last_visual: None,
             registers: Registers::default(),
             register: None,
@@ -215,9 +238,21 @@ impl Editor {
         self.docs.values().any(Document::is_modified)
     }
 
+    /// Add the primary cursor position to the jumplist, and set the mark
+    /// `'` to it. Run this before a jump.
+    pub fn push_jump(&mut self) {
+        let (view, doc) = self.current_mut();
+        let pos = view.cursors.primary().pos;
+        doc.marks.insert('\'', pos);
+        self.jumps.truncate(self.jump_index);
+        self.jumps.push(pos);
+        self.jump_index = self.jumps.len();
+    }
+
     /// Leave insert mode: close the undo step of the insert session and
     /// move each cursor one char left, as vi does.
     pub fn exit_insert(&mut self) {
+        self.last_insert_pos = Some(self.current().0.cursors.primary().pos);
         let (view, doc) = self.current_mut();
         doc.history.end_step(&view.cursors);
         for cursor in view.cursors.iter_mut() {
@@ -239,9 +274,16 @@ impl Editor {
     /// The last row is the command line. The view gets the rest.
     pub fn prepare_frame(&mut self, w: u16, h: u16) {
         let views_area = Rect::new(0, 0, w, h).split_bottom(1).0;
+        self.current_mut().0.area = views_area;
+        self.scroll_focused();
+    }
+
+    /// Scroll the focused view to its cursor, in its current area. Motions
+    /// that depend on the view (`H`, `M`, `L`) run this first, because the
+    /// view otherwise scrolls only before the next frame.
+    pub fn scroll_focused(&mut self) {
         let opts = self.config.options.clone();
         let (view, doc) = self.current_mut();
-        view.area = views_area;
         let gutter = View::gutter_width(&doc.text, opts.number);
         view.scroll_to_cursor(&doc.text, opts.scrolloff, opts.tab_width, gutter);
     }

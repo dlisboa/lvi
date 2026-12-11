@@ -2,7 +2,7 @@
 
 use ropey::Rope;
 
-use super::{MotionKind, MotionResult};
+use super::{Motion, MotionKind, MotionResult, ViewInfo};
 use crate::core::cursor::Cursor;
 use crate::core::position::{clamp_normal, last_line, line_end_char, line_len_no_eol};
 use crate::core::width::{char_col_at_display, display_col};
@@ -102,4 +102,54 @@ pub fn goto_line(text: &Rope, number: usize) -> MotionResult {
         kind: MotionKind::Linewise,
         want_col: None,
     }
+}
+
+/// `H`, `M`, `L`: a line on the screen, then its first non-blank char.
+/// `H` and `L` keep `scrolloff` lines from the edge, unless the edge is the
+/// start or the end of the file. A count counts from the edge.
+pub fn screen(text: &Rope, motion: Motion, n: usize, view: ViewInfo) -> MotionResult {
+    let last = last_line(text);
+    let bottom = (view.top + view.height.max(1) - 1).min(last);
+    let line = match motion {
+        Motion::ScreenTop => {
+            let target = view.top + n - 1;
+            if view.top > 0 {
+                target.max(view.top + view.scrolloff)
+            } else {
+                target
+            }
+        }
+        Motion::ScreenBottom => {
+            let target = bottom.saturating_sub(n - 1).max(view.top);
+            if bottom < last {
+                target.min(bottom.saturating_sub(view.scrolloff))
+            } else {
+                target
+            }
+        }
+        _ => view.top + (bottom - view.top) / 2,
+    };
+    goto_line(text, line.min(last) + 1)
+}
+
+/// `g_`: the last non-blank char of the line `n - 1` lines below.
+pub fn last_non_blank(text: &Rope, pos: usize, n: usize) -> usize {
+    let line = text
+        .char_to_line(pos)
+        .saturating_add(n - 1)
+        .min(last_line(text));
+    let start = text.line_to_char(line);
+    let len = line_len_no_eol(text, line);
+    let chars: Vec<char> = text.line(line).chars().take(len).collect();
+    let last = chars
+        .iter()
+        .rposition(|&c| c != ' ' && c != '\t')
+        .unwrap_or(0);
+    start + last
+}
+
+/// `|`: column `n` (counted from 1) of the line, in chars.
+pub fn column(text: &Rope, pos: usize, n: usize) -> usize {
+    let line = text.char_to_line(pos);
+    text.line_to_char(line) + (n - 1).min(line_len_no_eol(text, line))
 }

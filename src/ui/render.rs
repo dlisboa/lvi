@@ -47,5 +47,6 @@ fn cursor_shape(mode: Mode) -> CursorShape {
     match mode {
         Mode::Normal | Mode::Visual(_) => CursorShape::Block,
         Mode::Insert | Mode::Command => CursorShape::Bar,
+        Mode::Replace => CursorShape::Underline,
     }
 }

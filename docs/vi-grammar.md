@@ -17,6 +17,7 @@ This page describes the parts in lvi:
 5. [Visual modes](#5-visual-modes).
 6. [Text objects](#6-text-objects).
 7. [Registers, dot repeat and macros](#7-registers-dot-repeat-and-macros).
+8. [More motions, marks, jumps and edits](#8-more-motions-marks-jumps-and-edits).
 
 ## 1. Motions
 
@@ -334,7 +335,11 @@ rows, with `scrolloff` rows of margin. The order matters: if the cursor stayed o
 
 Code: `src/core/search.rs`, `src/commands/search.rs`, `src/commands/cmdline.rs`.
 
-Phase 1 search is literal and case-sensitive, inside one line. `/` and `?` are `Action::Search` in
+Search uses regular expressions (ADR [0006](adr/0006-regex-crate-for-search.md)): the syntax of the
+`regex` crate, plus `\<` and `\>` for word boundaries, `\c` and `\C` to force the case, and
+smartcase (a pattern with no upper-case letter ignores case). `core::search::Pattern` compiles a
+pattern once; `SearchState` keeps it for `n`, `N` and the highlight. An invalid pattern gives
+`E383`. A match never crosses a line break. `/` and `?` are `Action::Search` in
 the keymap. `Pending` resolves them to `Resolution::Search`, and `App` opens the command line. If an
 operator was pending (`d/foo`), `App` keeps it in `search_wait` until `<CR>`.
 
@@ -501,3 +506,64 @@ runs exactly as typed keys run. `App::play_macro` clears `Editor::failed` before
 it after: a motion or an operator that fails sets it, and then the macro and the rest of its count
 stop. `@@` plays the last played register. `@:` runs the last ex command line again. Macros that call
 macros stop at a depth of 50.
+
+## 8. More motions, marks, jumps and edits
+
+### Motions
+
+| Key | Motion | Kind | Notes |
+|---|---|---|---|
+| `}` `{` | `ParagraphForward`, `ParagraphBack` | Exclusive | The next or previous empty line. `d}` on a paragraph is linewise, by the exclusive rule. |
+| `)` `(` | `SentenceForward`, `SentenceBack` | Exclusive | A sentence ends at `.` `!` `?` and a blank. |
+| `H` `M` `L` | `ScreenTop`, `ScreenMiddle`, `ScreenBottom` | Linewise | `H` and `L` keep `scrolloff` lines from the edge, except at the start and end of the file. |
+| `ge` `gE` | `WordEndBack` | Inclusive | The end of the previous word. |
+| `g_` | `LastNonBlank` | Inclusive | |
+| `N\|` | `Column` | Exclusive | Column N of the line. |
+| `'x` `` `x `` | `Mark` | Linewise / Exclusive | The line of a mark, or its exact position. |
+
+`H`, `M` and `L` need the view. `MotionInputs::of` scrolls the view to the cursor first
+(`Editor::scroll_focused`): the view otherwise scrolls only before the next frame, and `20GH` in one
+batch of keys would use the old view.
+
+### Marks
+
+`m{a-z}` and `m{A-Z}` set a mark in `Document::marks`. Every edit maps the marks
+(`Document::apply`), so a mark follows its text when lines are added above it. Special marks:
+
+| Mark | Set by |
+|---|---|
+| `'` (also `` ` ``) | `Editor::push_jump`, before each jump: `''` goes back |
+| `.` | `Document::apply`: the first changed position of the last change |
+
+A missing mark gives `E20: Mark not set`, and an operator with it is cancelled.
+
+### Jumplist
+
+A jump motion (`Motion::is_jump`: `G`, `gg`, `%`, `{`, `}`, `(`, `)`, `H`, `M`, `L`, marks, search
+matches) and `:N`, `n`, `N`, `*`, `#` call `Editor::push_jump` first. `<C-o>` goes back in the list;
+the first `<C-o>` also stores the current position, so that `<C-i>` (or `<Tab>`) can come back to
+it.
+
+### Edits
+
+| Key | Action |
+|---|---|
+| `~` | Toggle the case of count chars and move right. |
+| `g~` `gu` `gU` | Case operators. `g~~`, `guu`, `gUU` (and `g~g~` …) act on lines: for a two-key operator, its last key repeated also means "whole lines". |
+| `>` `<` | Indent operators, always linewise. `>>` and `<<` act on lines. One level is `tab_width` spaces (`expand_tab`) or a tab. Empty lines stay empty. |
+| `=` | Reindent operator: each line gets the indent of the first non-blank line above the range. |
+| `gJ` | Join without changing spaces or indent. |
+| `R` | Replace mode: typed chars overwrite; at the end of a line they are added. `<BS>` restores the overwritten char. One undo step. |
+| `<C-a>` `<C-x>` | Add or subtract the count to the number at or after the cursor: decimal (with `-`) or hex (`0x`). |
+| `gi` | Insert where the last insert ended. |
+| `ga` | Show the code of the char under the cursor. |
+| `*` `#` | Search forward or backward for the whole word under the cursor, case-sensitive. |
+| insert `<C-r>{r}` | Insert the text of register `r`. |
+| insert `<C-o>` | Run one normal-mode command, then return to insert mode. |
+
+### Incremental search
+
+While a `/` or `?` pattern is typed, `search::preview` puts the cursor on the first match from the
+start position and highlights all matches (`Editor::search_preview`). The view follows. `<Esc>`
+restores the cursors and the scroll position (`App::restore_search_origin`). `<CR>` restores them
+too, then runs the search from the start position. `:noh` hides the highlight until the next search.

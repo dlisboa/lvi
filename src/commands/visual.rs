@@ -244,6 +244,23 @@ fn operator(editor: &mut Editor, op: Operator) {
     block_operator(editor, op, &spans);
 }
 
+/// An operator that always acts on whole lines (`>`, `<`, `=`): the
+/// lines from the first to the last span.
+fn lines_operator(editor: &mut Editor, op: Operator) {
+    let (_, spans) = take_selection(editor);
+    if let (Some(first), Some(last)) = (spans.first(), spans.last()) {
+        run_operator(
+            editor,
+            op,
+            OpRange {
+                start: first.start,
+                end: last.end.max(first.start + 1),
+                linewise: true,
+            },
+        );
+    }
+}
+
 /// An operator on a block: one span per line, one changeset.
 fn block_operator(editor: &mut Editor, op: Operator, spans: &[Span]) {
     let Some(top) = spans.first().map(|s| s.start) else {
@@ -274,7 +291,7 @@ fn block_operator(editor: &mut Editor, op: Operator, spans: &[Span]) {
         doc.history.begin_step(&view.cursors);
     }
     match op {
-        Operator::Yank => {}
+        Operator::Yank | Operator::Indent | Operator::Dedent | Operator::Reindent => {}
         Operator::Delete | Operator::Change => edit_spans(editor, spans, |_| None),
         Operator::Lower | Operator::Upper | Operator::ToggleCase => {
             edit_spans(editor, spans, |old| {
@@ -396,3 +413,19 @@ pub fn select_object(editor: &mut Editor, obj: TextObject, inner: bool, count: O
         editor.mode = Mode::Visual(VisualKind::Line);
     }
 }
+
+command!(visual_indent, "Indent the selected lines", |cx| {
+    lines_operator(cx.editor, Operator::Indent);
+});
+
+command!(
+    visual_dedent,
+    "Remove one indent level from the selected lines",
+    |cx| {
+        lines_operator(cx.editor, Operator::Dedent);
+    }
+);
+
+command!(visual_reindent, "Reindent the selected lines", |cx| {
+    lines_operator(cx.editor, Operator::Reindent);
+});

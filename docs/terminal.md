@@ -101,7 +101,8 @@ gives `<Esc>` and then `[`.
 | any other CSI sequence | ignored |
 
 lvi does not yet ask the terminal to turn on the kitty keyboard protocol, but it can decode the
-`CSI u` form. Phase 3 can turn it on, to tell `<Tab>` from `<C-i>`.
+`CSI u` form. Phase 3 can turn it on, to tell `<Tab>` from `<C-i>`. Until then, both arrive as
+`<Tab>`, and both are bound to `jump_forward`.
 
 ### Key normal form
 

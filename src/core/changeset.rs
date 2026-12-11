@@ -153,6 +153,19 @@ impl ChangeSet {
         self.len_after
     }
 
+    /// The position of the first change, in the old text. `None` if the
+    /// changeset changes nothing.
+    pub fn first_change(&self) -> Option<usize> {
+        let mut pos = 0;
+        for op in &self.ops {
+            match op {
+                Op::Retain(n) => pos += n,
+                Op::Delete(_) | Op::Insert(_) => return Some(pos),
+            }
+        }
+        None
+    }
+
     /// True if the changeset changes nothing.
     pub fn is_empty(&self) -> bool {
         self.ops.iter().all(|op| matches!(op, Op::Retain(_)))

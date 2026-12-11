@@ -92,7 +92,7 @@ impl<B: Backend> App<B> {
             resolved,
             insert_keys: Vec::new(),
         };
-        if self.editor.mode == Mode::Insert {
+        if matches!(self.editor.mode, Mode::Insert | Mode::Replace) {
             self.change_in_progress = Some(repeat);
         } else if self.revision() != before {
             self.last_change = Some(repeat);

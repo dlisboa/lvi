@@ -103,8 +103,16 @@ fn draw_row(ctx: &ViewCtx<'_>, surface: &mut Surface, row: u16) {
             }
         }
     }
-    if let Some(search) = &ctx.editor.search {
-        for (start, end) in matches_in_line(ctx.text, line, &search.needle) {
+    let editor = ctx.editor;
+    let pattern = editor.search_preview.as_ref().or_else(|| {
+        editor
+            .search
+            .as_ref()
+            .filter(|_| editor.hlsearch)
+            .map(|s| &s.pattern)
+    });
+    if let Some(pattern) = pattern {
+        for (start, end) in matches_in_line(ctx.text, line, pattern) {
             style_span(ctx, surface, body_row, (start, end), theme.search_match);
         }
     }

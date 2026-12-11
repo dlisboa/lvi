@@ -32,7 +32,7 @@ pub struct ExArgs {
 pub type ExFn = fn(&mut Editor, &ExArgs) -> Result<(), String>;
 
 /// One ex command. See the module doc for the matching rule.
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub struct ExCommand {
     /// The vi name.
     pub name: &'static str,
@@ -51,7 +51,32 @@ pub struct ExCommand {
 }
 
 /// All ex commands. `docs/reference/ex-commands.md` is generated from it.
-pub static EX_COMMANDS: &[ExCommand] = &files::COMMANDS;
+pub static EX_COMMANDS: &[ExCommand] = &[
+    files::COMMANDS[0],
+    files::COMMANDS[1],
+    files::COMMANDS[2],
+    files::COMMANDS[3],
+    files::COMMANDS[4],
+    files::COMMANDS[5],
+    ExCommand {
+        name: "nohlsearch",
+        abbrev: "noh",
+        aliases: &["clear-search-highlight"],
+        doc: "Hide the search highlight until the next search",
+        bang: false,
+        takes_args: false,
+        run: nohlsearch,
+    },
+];
+
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "every ex command has the ExFn signature"
+)]
+fn nohlsearch(editor: &mut Editor, _args: &ExArgs) -> Result<(), String> {
+    editor.hlsearch = false;
+    Ok(())
+}
 
 /// The command that `name` selects, if any.
 pub fn find(name: &str) -> Option<&'static ExCommand> {
@@ -98,6 +123,7 @@ fn run(editor: &mut Editor, parsed: &ParsedEx) -> Result<(), String> {
 /// `:N`: go to line N (counted from 1), on its first non-blank char.
 fn goto_line(editor: &mut Editor, number: &str) {
     let line = number.parse::<usize>().unwrap_or(1).saturating_sub(1);
+    editor.push_jump();
     let (view, doc) = editor.current_mut();
     let line = line.min(crate::core::position::last_line(&doc.text));
     let pos = first_non_blank_at(&doc.text, doc.text.line_to_char(line));

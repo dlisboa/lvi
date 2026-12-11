@@ -79,7 +79,7 @@ command!(
     join_lines,
     "Join the line below to this line, with one space",
     |cx| {
-        join(cx.editor, cx.count_or(2).max(2) - 1);
+        join(cx.editor, cx.count_or(2).max(2) - 1, false);
     }
 );
 
@@ -175,8 +175,9 @@ fn paste_lines(editor: &mut Editor, s: &str, after: bool) {
     *view.cursors.primary_mut() = Cursor::at(pos);
 }
 
-/// `J`: join `joins` times, in one undo step. Fail on the last line.
-fn join(editor: &mut Editor, joins: usize) {
+/// `J` (or `gJ` if `raw`): join `joins` times, in one undo step. Fail on
+/// the last line.
+fn join(editor: &mut Editor, joins: usize, raw: bool) {
     let (view, doc) = editor.current_mut();
     let line = doc
         .text
@@ -188,7 +189,12 @@ fn join(editor: &mut Editor, joins: usize) {
     doc.history.begin_step(&view.cursors);
     let mut at = 0;
     for _ in 0..joins {
-        let (start, end, sep) = join_edit(&doc.text, line);
+        let (start, end, sep) = if raw {
+            let eol = line_end_char(&doc.text, line);
+            (eol, eol + 1, "")
+        } else {
+            join_edit(&doc.text, line)
+        };
         doc.apply(
             ChangeSet::replace(doc.text.len_chars(), start..end, sep),
             &mut view.cursors,
@@ -246,3 +252,126 @@ fn history_steps(editor: &mut Editor, count: usize, backward: bool) {
         });
     }
 }
+
+/// `<C-a>` and `<C-x>`: find the number under or after the cursor on the
+/// line (decimal, with an optional `-`, or hex with `0x`), add `delta`,
+/// and put the cursor on its last digit.
+fn add_to_number(editor: &mut Editor, delta: i128) {
+    let (view, doc) = editor.current_mut();
+    let text = &doc.text;
+    let pos = view.cursors.primary().pos.min(text.len_chars());
+    let line = text.char_to_line(pos);
+    let start = text.line_to_char(line);
+    let chars: Vec<char> = text
+        .line(line)
+        .chars()
+        .take(line_len_no_eol(text, line))
+        .collect();
+    let Some((from, to, new)) = number_edit(&chars, pos - start, delta) else {
+        editor.failed = true;
+        return;
+    };
+    let cs = ChangeSet::replace(text.len_chars(), start + from..start + to, &new);
+    doc.apply(cs, &mut view.cursors);
+    *view.cursors.primary_mut() = Cursor::at(start + from + new.chars().count() - 1);
+}
+
+/// The number at or after `col` in `chars`: its range and the new text.
+fn number_edit(chars: &[char], col: usize, delta: i128) -> Option<(usize, usize, String)> {
+    let mut s = (col..chars.len()).find(|&i| chars[i].is_ascii_digit())?;
+    while s > 0 && chars[s - 1].is_ascii_alphanumeric() && chars[s - 1] != 'x' {
+        s -= 1;
+    }
+    let hex = chars.get(s) == Some(&'0')
+        && matches!(chars.get(s + 1), Some('x' | 'X'))
+        && chars.get(s + 2).is_some_and(char::is_ascii_hexdigit);
+    if hex {
+        let e = (s + 2..chars.len())
+            .find(|&i| !chars[i].is_ascii_hexdigit())
+            .unwrap_or(chars.len());
+        let value = i128::from_str_radix(&chars[s + 2..e].iter().collect::<String>(), 16).ok()?;
+        return Some((s, e, format!("0x{:x}", value.saturating_add(delta).max(0))));
+    }
+    let e = (s..chars.len())
+        .find(|&i| !chars[i].is_ascii_digit())
+        .unwrap_or(chars.len());
+    let negative = s > 0 && chars[s - 1] == '-';
+    let from = if negative { s - 1 } else { s };
+    let value: i128 = chars[from..e].iter().collect::<String>().parse().ok()?;
+    Some((from, e, value.saturating_add(delta).to_string()))
+}
+
+command!(
+    join_lines_raw,
+    "Join the line below to this line, with no space change (gJ)",
+    |cx| {
+        join(cx.editor, cx.count_or(2).max(2) - 1, true);
+    }
+);
+
+command!(
+    toggle_case_char,
+    "Toggle the case of the char under the cursor and move right (~)",
+    |cx| {
+        let (view, doc) = cx.editor.current_mut();
+        let pos = view.cursors.primary().pos.min(doc.text.len_chars());
+        let end =
+            (pos + cx.count.unwrap_or(1)).min(line_end_char(&doc.text, doc.text.char_to_line(pos)));
+        if pos < end {
+            let new =
+                crate::core::case::change_case(&doc.text.slice(pos..end).to_string(), false, false);
+            doc.apply(
+                ChangeSet::replace(doc.text.len_chars(), pos..end, &new),
+                &mut view.cursors,
+            );
+            *view.cursors.primary_mut() = Cursor::at(clamp_normal(&doc.text, end));
+        }
+    }
+);
+
+command!(
+    increment,
+    "Add the count to the number at or after the cursor (<C-a>)",
+    |cx| {
+        add_to_number(cx.editor, i128::try_from(cx.count_or(1)).unwrap_or(1));
+    }
+);
+
+command!(
+    decrement,
+    "Subtract the count from the number at or after the cursor (<C-x>)",
+    |cx| {
+        add_to_number(cx.editor, -i128::try_from(cx.count_or(1)).unwrap_or(1));
+    }
+);
+
+command!(
+    insert_at_last_insert,
+    "Insert where the last insert ended (gi)",
+    |cx| {
+        if let Some(pos) = cx.editor.last_insert_pos {
+            let (view, doc) = cx.editor.current_mut();
+            *view.cursors.primary_mut() = Cursor::at(pos.min(doc.text.len_chars()));
+        }
+        super::insert::begin_insert(cx.editor, cx.count_or(1), String::new());
+    }
+);
+
+command!(
+    show_char_code,
+    "Show the code of the char under the cursor (ga)",
+    |cx| {
+        let (view, doc) = cx.editor.current();
+        let Some(c) = doc
+            .text
+            .get_char(view.cursors.primary().pos)
+            .filter(|&c| c != '\n')
+        else {
+            cx.editor.set_info("NUL");
+            return;
+        };
+        let code = u32::from(c);
+        cx.editor
+            .set_info(format!("<{c}> {code}, Hex {code:02x}, Oct {code:o}"));
+    }
+);
