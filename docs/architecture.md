@@ -53,6 +53,14 @@ Arrows point down only. A review rejects an import that points up, for example `
 `editor`, or `ui` that changes the `Editor`. With this rule, you can test each layer alone, and you
 can read the code bottom-up.
 
+### The one exception: `config`
+
+`config::Config` holds values whose types come from other layers: the `Theme` (from `ui`) and the
+`Keymaps` (from `input`). `Editor` owns a `Config`. Thus `editor` reaches types of higher layers
+through `config`. This is permitted because `config` holds data only: it has no logic and it
+calls no code in those layers. Do not add functions to `config` that call into `ui`, `input` or
+`commands`.
+
 ## Threads
 
 There is one main thread. It owns the `Editor`. Other threads only produce events:
