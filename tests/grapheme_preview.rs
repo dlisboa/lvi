@@ -72,10 +72,6 @@ fn s_preview_snapshot() {
 fn start_screen_snapshot() {
     let mut h = Harness::with_size("|", 64, 18);
     h.app.editor.show_start_screen = true;
-    h.app.editor.recent_files = vec![
-        PathBuf::from("src/main.rs"),
-        PathBuf::from("src/editor/mod.rs"),
-    ];
     h.app.render().expect("render");
     h.assert_screen("p3_start_screen");
 

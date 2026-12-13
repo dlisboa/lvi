@@ -60,7 +60,7 @@ fn main() -> ExitCode {
 }
 
 /// An editor with `file` open, if given. An open error goes to the
-/// message line. Without a file, show the start screen with recent files.
+/// message line. Without a file, show the start screen.
 fn editor_with(file: Option<&Path>) -> Editor {
     let mut editor = Editor::new(Config::load());
     if let Some(path) = file {

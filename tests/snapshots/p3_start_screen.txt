@@ -1,17 +1,17 @@
 cursor: None Block
 
 
+
+
+
                            lvi 0.3.0
-                   vi motions, Helix comfort
 
-               <Space>f  Find files
-               <Space>g  Search across files
-               :help     Open documentation
-               :q        Quit lvi
+                 <Space>f  Find files
+                 <Space>g  Search across files
+                 :help     Open documentation
+                 :q        Quit lvi
 
-               Recent files
-               src/main.rs
-               src/editor/mod.rs
+
 
 
 

@@ -1,6 +1,6 @@
 //! The start screen shown when lvi starts with no file.
 //!
-//! Draws a centered header, a few key hints, and recent files using the
+//! Draws a centered title and a few key hints using the
 //! terminal's own background (`Theme::text`). Disappears on the first edit.
 
 use super::style::Style;
@@ -20,25 +20,10 @@ const HINTS: [(&str, &str); 4] = [
 pub fn render(editor: &Editor, area: Rect, surface: &mut Surface) {
     let theme = &editor.config.theme;
     let title = format!("lvi {}", crate::VERSION);
-    let subtitle = "vi motions, Helix comfort";
-    let recent: Vec<String> = editor
-        .recent_files
-        .iter()
-        .take(8)
-        .map(|p| p.display().to_string())
-        .collect();
-    let total_rows = 3
-        + HINTS.len()
-        + if recent.is_empty() {
-            0
-        } else {
-            2 + recent.len()
-        };
-    let total_h = u16::try_from(total_rows).unwrap_or(area.h);
+    let total_h = u16::try_from(2 + HINTS.len()).unwrap_or(area.h);
     let mut y = area.y + area.h.saturating_sub(total_h) / 2;
 
     let heading = theme.get("markup.heading").bold();
-    let dim = theme.gutter;
     let key_style = Style {
         fg: theme.which_key_key.fg,
         ..Style::new()
@@ -46,11 +31,15 @@ pub fn render(editor: &Editor, area: Rect, surface: &mut Surface) {
     .bold();
 
     draw_centered(surface, area, y, &title, heading);
-    y = y.saturating_add(1);
-    draw_centered(surface, area, y, subtitle, dim);
     y = y.saturating_add(2);
 
-    let block_w = 34u16.min(area.w);
+    // Center the hint block on its real width, so it sits under the title.
+    let block_w = HINTS
+        .iter()
+        .map(|(k, d)| k.chars().count() + 2 + d.chars().count())
+        .max()
+        .unwrap_or(0);
+    let block_w = u16::try_from(block_w).unwrap_or(area.w).min(area.w);
     let left = area.x + area.w.saturating_sub(block_w) / 2;
     for (keys, desc) in HINTS {
         if y >= area.bottom() {
@@ -59,18 +48,6 @@ pub fn render(editor: &Editor, area: Rect, surface: &mut Surface) {
         let x = surface.set_str(left, y, keys, key_style, area.right());
         surface.set_str(x + 2, y, desc, theme.text, area.right());
         y = y.saturating_add(1);
-    }
-    if !recent.is_empty() && y + 2 < area.bottom() {
-        y = y.saturating_add(1);
-        surface.set_str(left, y, "Recent files", heading, area.right());
-        y = y.saturating_add(1);
-        for path in &recent {
-            if y >= area.bottom() {
-                break;
-            }
-            surface.set_str(left, y, path, dim, area.right());
-            y = y.saturating_add(1);
-        }
     }
 }
 
