@@ -9,7 +9,7 @@ Each task: write the failing test, make it pass, run `cargo xtask check`, commit
       `PromptVia`), defaults for `claude` and `codex`, field `Config.agents`.
 - [x] 1.2 `agent::format` (stream-JSON and plain lines) and `agent::prompt`.
 - [x] 1.3 `editor::tasks` (`TaskList`, `Task`, status, log cap) and `Event::Agent`.
-- [ ] 1.4 `agent::runner` (spawn, process group, reader threads, `Spawner`, cancel) and the fake
+- [x] 1.4 `agent::runner` (spawn, process group, reader threads, `Spawner`, cancel) and the fake
       spawner in `testing`.
 - [ ] 1.5 `app::agent` (start, queue by `max_parallel`, events, cancel, quit) and the ex commands
       `:ai`, `:tasks`, `:task-open`, `:task-cancel`.
