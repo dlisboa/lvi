@@ -5,9 +5,9 @@ Each task: write the failing test, make it pass, run `cargo xtask check`, commit
 
 ## Phase 1: tasks that run in the background
 
-- [ ] 1.1 Config: `config::agents` (`AgentConfig`, `AgentSpec`, `Isolation`, `OutputFormat`,
+- [x] 1.1 Config: `config::agents` (`AgentConfig`, `AgentSpec`, `Isolation`, `OutputFormat`,
       `PromptVia`), defaults for `claude` and `codex`, field `Config.agents`.
-- [ ] 1.2 `agent::format` (stream-JSON and plain lines) and `agent::prompt`.
+- [x] 1.2 `agent::format` (stream-JSON and plain lines) and `agent::prompt`.
 - [ ] 1.3 `editor::tasks` (`TaskList`, `Task`, status, log cap) and `Event::Agent`.
 - [ ] 1.4 `agent::runner` (spawn, process group, reader threads, `Spawner`, cancel) and the fake
       spawner in `testing`.
