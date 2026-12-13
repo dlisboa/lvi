@@ -10,7 +10,7 @@ use crate::editor::layout::{Dir, Side};
 
 command!(
     split_horizontal,
-    "Split the window: the same buffer above (<C-w>s, :sp)",
+    "Split the window: the same buffer below (<C-w>s, :sp)",
     |cx| {
         cx.editor.split(Dir::Horizontal, None);
     }
@@ -18,7 +18,7 @@ command!(
 
 command!(
     split_vertical,
-    "Split the window: the same buffer on the left (<C-w>v, :vsp)",
+    "Split the window: the same buffer on the right (<C-w>v, :vsp)",
     |cx| {
         cx.editor.split(Dir::Vertical, None);
     }
@@ -30,6 +30,22 @@ command!(
     |cx| {
         let doc = cx.editor.new_scratch_doc();
         cx.editor.split(Dir::Horizontal, Some(doc));
+    }
+);
+
+command!(
+    exchange_window,
+    "Exchange this window with the one that had the focus before (<C-w>x)",
+    |cx| {
+        let editor = &mut *cx.editor;
+        let Some(prev) = editor.prev_focus.filter(|p| editor.views.contains_key(p)) else {
+            return;
+        };
+        let current = editor.focus;
+        editor.layout.swap(current, prev);
+        // The cursor stays at the same place on the screen: the window
+        // that is now there gets the focus.
+        editor.set_focus(prev);
     }
 );
 

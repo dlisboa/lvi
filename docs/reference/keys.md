@@ -41,9 +41,10 @@
 | `<Space>wo` | Close all other windows (<C-w>o, :only) |
 | `<Space>wp` | Go to the window that had the focus before (<C-w>p) |
 | `<Space>wq` | Close the window; the last window quits (<C-w>q, <C-w>c) |
-| `<Space>ws` | Split the window: the same buffer above (<C-w>s, :sp) |
-| `<Space>wv` | Split the window: the same buffer on the left (<C-w>v, :vsp) |
+| `<Space>ws` | Split the window: the same buffer below (<C-w>s, :sp) |
+| `<Space>wv` | Split the window: the same buffer on the right (<C-w>v, :vsp) |
 | `<Space>ww` | Go to the next window (<C-w>w) |
+| `<Space>wx` | Exchange this window with the one that had the focus before (<C-w>x) |
 | `<Space>w\|` | Make the window as wide as possible (<C-w>|) |
 | `<Space>y` | Yank the lines, or the selection, to the clipboard (<Space>y) |
 | `!` | Filter lines through a shell command (operator) |
@@ -188,12 +189,14 @@
 | `<C-w><C-p>` | Go to the window that had the focus before (<C-w>p) |
 | `<C-w>q` | Close the window; the last window quits (<C-w>q, <C-w>c) |
 | `<C-w><C-q>` | Close the window; the last window quits (<C-w>q, <C-w>c) |
-| `<C-w>s` | Split the window: the same buffer above (<C-w>s, :sp) |
-| `<C-w><C-s>` | Split the window: the same buffer above (<C-w>s, :sp) |
-| `<C-w>v` | Split the window: the same buffer on the left (<C-w>v, :vsp) |
-| `<C-w><C-v>` | Split the window: the same buffer on the left (<C-w>v, :vsp) |
+| `<C-w>s` | Split the window: the same buffer below (<C-w>s, :sp) |
+| `<C-w><C-s>` | Split the window: the same buffer below (<C-w>s, :sp) |
+| `<C-w>v` | Split the window: the same buffer on the right (<C-w>v, :vsp) |
+| `<C-w><C-v>` | Split the window: the same buffer on the right (<C-w>v, :vsp) |
 | `<C-w>w` | Go to the next window (<C-w>w) |
 | `<C-w><C-w>` | Go to the next window (<C-w>w) |
+| `<C-w>x` | Exchange this window with the one that had the focus before (<C-w>x) |
+| `<C-w><C-x>` | Exchange this window with the one that had the focus before (<C-w>x) |
 | `<C-w>\|` | Make the window as wide as possible (<C-w>|) |
 | `x` | Delete the char under the cursor (dl) |
 | `<C-x>` | Subtract the count from the number at or after the cursor (<C-x>) |

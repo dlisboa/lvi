@@ -203,6 +203,7 @@ pub static ALL: &[&Command] = &[
     &windows::next_window,
     &windows::prev_window,
     &windows::last_window,
+    &windows::exchange_window,
     &windows::window_left,
     &windows::window_down,
     &windows::window_up,

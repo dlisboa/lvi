@@ -21,26 +21,27 @@ document. `Editor::layout` places the views on the screen.
 - Each child has a weight. `Layout::areas` shares the space by weight: each child gets its share
   rounded down, and the last child gets the rest. A window keeps at least `MIN_H` rows (one text row
   and its status line) and `MIN_W` columns, as long as the screen has room.
-- `split` puts the new window **before** the target (above or on the left), as Vim does. If the
+- `split` puts the new window **after** the target (below or on the right). This is the opposite of the Vim default. If the
   target's parent already splits in the same direction, the new window joins that parent and takes
   half of the target's weight. Else the target becomes a new split of the two windows.
 - `remove` takes a window out. A split that has one child left becomes that child.
 
 `Editor::prepare_frame` computes the areas before each frame. Each view's area includes its status
 line, so each window has its own status line. Only the focused window shows the mode and uses the
-active colors.
+active status line colors. The text of a window without the focus is not dimmed.
 
 ## Commands
 
 | Keys | Ex | Action |
 |---|---|---|
-| `<C-w>s` | `:sp [file]`, `:split`, `:horizontal-split` | split, the new window above |
-| `<C-w>v` | `:vs [file]`, `:vsplit`, `:vertical-split` | split, the new window on the left |
+| `<C-w>s` | `:sp [file]`, `:split`, `:horizontal-split` | split, the new window below |
+| `<C-w>v` | `:vs [file]`, `:vsplit`, `:vertical-split` | split, the new window on the right |
 | `<C-w>n` | `:new`, `:vnew` | a new window with an empty buffer |
 | `<C-w>q` `<C-w>c` | `:q`, `:close`, `:window-close` | close the window; `:q` on the last window quits |
 | `<C-w>o` | `:only`, `:window-only` | close all other windows |
 | `<C-w>w` `<C-w>W` | | the next or previous window, in layout order |
 | `<C-w>p` | | the window that had the focus before |
+| `<C-w>x` | | exchange this window with the one that had the focus before; the cursor stays at the same place on the screen |
 | `<C-w>h j k l` | | the window on that side |
 | `<C-w>H J K L` | | move the window to that edge of the screen |
 | `<C-w>=` | | all weights to 1 |

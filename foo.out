@@ -1,18 +1,22 @@
 # lvi startup log
 # times are in milliseconds
-# loaded: 119.281 ms (first frame drawn with the file and its syntax colors, ready for keys)
+# loaded: 128.511 ms (first frame drawn with the file and its syntax colors, ready for keys)
 #    time    +delta  event
     0.000     0.000  lvi starts
-    3.596     3.596  config: user_config applied
-    3.617     0.021  editor: creating
-    4.208     0.591  file: read src/main.rs
-    4.688     0.480  file: git branch read
-  102.650    97.962  syntax: rust grammar and queries loaded
-  104.626     1.976  syntax: rust text parsed
-  105.149     0.523  terminal: raw mode on
-  105.157     0.008  terminal: alternate screen entered
-  105.444     0.287  terminal: background color probed
-  105.450     0.006  theme: resolved
-  105.490     0.040  terminal: input thread started
-  105.516     0.026  app: created
-  119.281    13.765  ready: first frame drawn with syntax colors, taking keys
+    3.330     3.330  config: user_config applied
+    3.374     0.044  editor: creating
+    3.908     0.534  file: read src/main.rs
+    4.427     0.519  file: git branch read
+  111.322   106.895  syntax: rust grammar and queries loaded
+  113.226     1.904  syntax: rust text parsed
+  114.443     1.217  terminal: raw mode on
+  114.454     0.011  terminal: alternate screen entered
+  114.609     0.155  terminal: background color probed
+  114.615     0.006  theme: resolved
+  114.639     0.024  terminal: input thread started
+  114.668     0.029  app: created
+  128.511    13.843  ready: first frame drawn with syntax colors, taking keys
+  129.336     0.825  lsp: spawned rust-analyzer
+  129.427     0.091  lsp: enabled after the first frame
+  168.021    38.594  lsp: server initialized
+ 2851.103  2683.082  exit

@@ -2,7 +2,7 @@
 
 `<C-w>n`
 
-Open a new window above, with a new empty buffer.
+Open a new window below, with a new empty buffer.
 
 All window keys also work after `<Space>w` (|leader|), and with Ctrl on the
 second key where Vim allows it (`<C-w><C-j>`).

@@ -71,9 +71,9 @@ impl Layout {
         }
     }
 
-    /// Split the window `target` in `dir`, and put `new` before it (above
-    /// or to the left), as Vim does. If the parent already splits in
-    /// `dir`, `new` joins it and takes half of `target`'s weight.
+    /// Split the window `target` in `dir`, and put `new` after it (below
+    /// or to the right). If the parent already splits in `dir`, `new`
+    /// joins it and takes half of `target`'s weight.
     pub fn split(&mut self, target: ViewId, dir: Dir, new: ViewId) {
         if let Layout::Split { dir: d, children } = self
             && *d == dir
@@ -83,20 +83,35 @@ impl Layout {
         {
             let half = children[i].1 / 2.0;
             children[i].1 = half;
-            children.insert(i, (Layout::Leaf(new), half));
+            children.insert(i + 1, (Layout::Leaf(new), half));
             return;
         }
         match self {
             Layout::Leaf(id) if *id == target => {
                 *self = Layout::Split {
                     dir,
-                    children: vec![(Layout::Leaf(new), 1.0), (Layout::Leaf(target), 1.0)],
+                    children: vec![(Layout::Leaf(target), 1.0), (Layout::Leaf(new), 1.0)],
                 };
             }
             Layout::Leaf(_) => {}
             Layout::Split { children, .. } => {
                 for (child, _) in children {
                     child.split(target, dir, new);
+                }
+            }
+        }
+    }
+
+    /// Exchange the places of the windows `a` and `b`. Each place keeps
+    /// its size.
+    pub fn swap(&mut self, a: ViewId, b: ViewId) {
+        match self {
+            Layout::Leaf(id) if *id == a => *id = b,
+            Layout::Leaf(id) if *id == b => *id = a,
+            Layout::Leaf(_) => {}
+            Layout::Split { children, .. } => {
+                for (child, _) in children {
+                    child.swap(a, b);
                 }
             }
         }
@@ -369,14 +384,14 @@ mod tests {
         assert_eq!(
             areas,
             vec![
-                (ViewId(3), Rect::new(0, 0, 39, 11)),
-                (ViewId(2), Rect::new(40, 0, 40, 11)),
-                (ViewId(1), Rect::new(0, 11, 80, 12)),
+                (ViewId(1), Rect::new(0, 0, 80, 11)),
+                (ViewId(2), Rect::new(0, 11, 39, 12)),
+                (ViewId(3), Rect::new(40, 11, 40, 12)),
             ]
         );
         assert_eq!(
             l.separators(Rect::new(0, 0, 80, 23)),
-            vec![Rect::new(39, 0, 1, 11)]
+            vec![Rect::new(39, 11, 1, 12)]
         );
     }
 

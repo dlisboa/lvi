@@ -405,6 +405,7 @@ fn bind_windows(map: &mut Keymap) {
         ("w", &windows::next_window),
         ("W", &windows::prev_window),
         ("p", &windows::last_window),
+        ("x", &windows::exchange_window),
         ("h", &windows::window_left),
         ("j", &windows::window_down),
         ("k", &windows::window_up),

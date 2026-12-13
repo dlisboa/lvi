@@ -24,18 +24,18 @@ fn sp_then_vsp_areas() {
     assert_eq!(
         areas(&h),
         vec![
-            Rect::new(0, 0, 39, 11),
-            Rect::new(40, 0, 40, 11),
-            Rect::new(0, 11, 80, 12)
+            Rect::new(0, 0, 80, 11),
+            Rect::new(0, 11, 39, 12),
+            Rect::new(40, 11, 40, 12)
         ]
     );
     assert_eq!(
         focus_area(&h),
-        Rect::new(0, 0, 39, 11),
+        Rect::new(40, 11, 40, 12),
         "the new window has the focus"
     );
     assert!(
-        h.screen().lines().next().is_some_and(|l| l.contains('│')),
+        h.screen().lines().nth(11).is_some_and(|l| l.contains('│')),
         "a separator between the side-by-side windows"
     );
 }
@@ -60,29 +60,36 @@ fn q_in_split_closes_window_only() {
 fn ctrl_w_hjkl_geometric() {
     let mut h = Harness::new("|a\n");
     h.keys(":sp<CR>:vsp<CR>");
-    let top_left = h.app.editor.focus;
-    h.keys("<C-w>l");
-    assert_eq!(focus_area(&h).x, 40);
-    h.keys("<C-w>j");
+    let bottom_right = h.app.editor.focus;
+    h.keys("<C-w>h");
+    assert_eq!(focus_area(&h).x, 0);
     assert_eq!(focus_area(&h).y, 11);
+    h.keys("<C-w>l");
+    assert_eq!(h.app.editor.focus, bottom_right);
     h.keys("<C-w>k");
+    assert_eq!(focus_area(&h).y, 0);
+    h.keys("<C-w>j");
     assert_eq!(
-        h.app.editor.focus, top_left,
-        "up from the bottom goes to the window over the cursor column"
+        (focus_area(&h).x, focus_area(&h).y),
+        (0, 11),
+        "down from the top goes to the window under the cursor column"
     );
     h.keys("<C-w><C-l><C-w>h");
-    assert_eq!(h.app.editor.focus, top_left);
-    h.keys("<C-w>w<C-w>w<C-w>w");
-    assert_eq!(h.app.editor.focus, top_left, "w cycles through all windows");
+    assert_eq!(focus_area(&h).x, 0);
+    h.keys("<C-w>l<C-w>w<C-w>w<C-w>w");
+    assert_eq!(
+        h.app.editor.focus, bottom_right,
+        "w cycles through all windows"
+    );
 }
 
 #[test]
 fn equalize_and_resize() {
     let mut h = Harness::new("|a\n");
     h.keys(":sp<CR>5<C-w>+");
-    assert_eq!(focus_area(&h).h, 16);
+    assert_eq!(focus_area(&h).h, 17);
     h.keys("<C-w>=");
-    assert_eq!(focus_area(&h).h, 11);
+    assert_eq!(focus_area(&h).h, 12);
     h.keys("99<C-w>-");
     assert_eq!(
         focus_area(&h).h,
@@ -92,7 +99,7 @@ fn equalize_and_resize() {
     h.keys("<C-w>_");
     assert_eq!(focus_area(&h).h, 21);
     h.keys(":vsp<CR>10<C-w><lt>");
-    assert_eq!(focus_area(&h).w, 29);
+    assert_eq!(focus_area(&h).w, 30);
     h.keys("<C-w><bar>");
     assert_eq!(focus_area(&h).w, 78);
 }
@@ -116,18 +123,18 @@ fn move_window_to_edge() {
 #[test]
 fn same_doc_two_views_independent_cursors() {
     let mut h = Harness::new("|a\nb\nc\n");
-    h.keys(":sp<CR>G<C-w>j");
+    h.keys(":sp<CR>G<C-w>k");
     assert_eq!(h.markup(), "|a\nb\nc\n");
-    h.keys("<C-w>k");
+    h.keys("<C-w>j");
     assert_eq!(h.markup(), "a\nb\n|c\n");
 }
 
 #[test]
 fn edit_in_one_view_maps_other_views_cursor() {
     let mut h = Harness::new("a\nb\n|c\n");
-    h.keys(":sp<CR>ggOnew<Esc><C-w>j");
+    h.keys(":sp<CR>ggOnew<Esc><C-w>k");
     assert_eq!(h.markup(), "new\na\nb\n|c\n");
-    h.keys("<C-w>kuu<C-w>j");
+    h.keys("<C-w>juu<C-w>k");
     assert_eq!(h.markup(), "a\nb\n|c\n", "undo in one view maps the other");
 }
 
@@ -150,7 +157,7 @@ fn split_with_file() {
     let mut h = Harness::new("|a\n");
     h.keys(&format!(":vsplit {}<CR>", path.display()));
     assert_eq!(h.text(), "other\n");
-    h.keys("<C-w>l");
+    h.keys("<C-w>h");
     assert_eq!(h.text(), "a\n");
 }
 
@@ -176,4 +183,56 @@ fn headless_lays_out_before_the_keys() {
     let editor = lvi::editor::Editor::new(lvi::config::Config::default());
     let app = lvi::app::run_headless(editor, (80, 24), ":sp<CR><C-w>_").expect("valid keys");
     assert_eq!(app.editor.current().0.area.h, 21);
+}
+
+#[test]
+fn splits_go_below_and_right() {
+    let mut h = Harness::new("|a\n");
+    h.keys(":sp<CR>");
+    assert_eq!(focus_area(&h).y, 11, "the new window is below");
+    h.keys(":vsp<CR>");
+    assert_eq!(focus_area(&h).x, 40, "the new window is on the right");
+    h.keys(":new<CR>");
+    assert!(focus_area(&h).y > 11, "`:new` is below too");
+}
+
+#[test]
+fn ctrl_w_x_exchanges_with_the_last_window() {
+    let mut h = Harness::new("|a\n");
+    h.keys(":vsp<CR>ib<Esc>");
+    let right = h.app.editor.focus;
+    h.keys("<C-w>h");
+    let left = h.app.editor.focus;
+    assert_eq!(focus_area(&h).x, 0);
+    // The last window is `right`. Exchange: it goes to the left.
+    h.keys("<C-w>x");
+    let views = h.app.editor.layout.views();
+    assert_eq!(views, vec![right, left], "the two windows swapped places");
+    assert_eq!(h.app.editor.focus, right, "the cursor stays at the left");
+    assert_eq!(focus_area(&h).x, 0);
+    h.keys("<C-w>x");
+    assert_eq!(h.app.editor.layout.views(), vec![left, right], "and back");
+}
+
+#[test]
+fn ctrl_w_x_without_a_last_window_does_nothing() {
+    let mut h = Harness::new("|a\n");
+    h.keys("<C-w>x");
+    assert_eq!(h.app.editor.views.len(), 1);
+}
+
+#[test]
+fn windows_without_the_focus_keep_their_syntax_colors() {
+    let mut h = Harness::new("|fn main() {}\n");
+    h.app.editor.current_mut().1.set_language(Some("rust"));
+    h.keys(":sp<CR><C-w>k");
+    h.app.render().expect("render");
+    let dim = h.app.editor.config.theme.text_inactive;
+    let screen = &h.app.backend().screen;
+    for y in 0..24 {
+        for x in 0..80 {
+            let style = screen.get(x, y).map(|c| c.style);
+            assert_ne!(style, Some(dim), "no cell is dimmed ({x},{y})");
+        }
+    }
 }

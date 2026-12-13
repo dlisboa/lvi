@@ -2,6 +2,6 @@
 
 `:new`
 
-Open a new window above, with a new empty buffer.
+Open a new window below, with a new empty buffer.
 
 See also: |:vnew| |<C-w>n|

@@ -2,6 +2,6 @@
 
 `:vne`
 
-Open a new window on the left, with a new empty buffer.
+Open a new window on the right, with a new empty buffer.
 
 See also: |:new|

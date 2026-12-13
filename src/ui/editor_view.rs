@@ -158,12 +158,9 @@ fn draw_screen_row(
         );
     }
     let has_sub = draw_line(ctx, surface, line, body_row, start_col);
-    if ctx.focused {
-        if !has_sub {
-            draw_syntax(ctx, surface, body_row, line, start_col);
-        }
-    } else {
-        surface.set_style(body_row, theme.text_inactive);
+    // Windows without the focus are not dimmed: the status line shows the focus.
+    if !has_sub {
+        draw_syntax(ctx, surface, body_row, line, start_col);
     }
     draw_decorations(ctx, surface, body_row, y, line, start_col);
 }
