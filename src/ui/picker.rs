@@ -24,6 +24,7 @@ use super::theme::Theme;
 use crate::core::rect::Rect;
 use crate::editor::Editor;
 use crate::editor::language::language_for;
+use crate::editor::lsp_state::Severity;
 use crate::fuzzy::score;
 use crate::input::key::{KeyCode, KeyEvent, Mods};
 use crate::syntax::Syntax;
@@ -60,6 +61,11 @@ pub trait PickerItem: std::fmt::Debug {
 
     /// Optional preview for the right pane when selected.
     fn preview(&self) -> Option<PreviewTarget> {
+        None
+    }
+
+    /// The severity of a diagnostic item. The row gets the color of it.
+    fn severity(&self) -> Option<Severity> {
         None
     }
 
@@ -226,11 +232,17 @@ impl<T: PickerItem> Picker<T> {
                 break;
             };
             let y = area.y + u16::try_from(row).unwrap_or(0);
-            let base = if scroll + row == self.selected {
+            let item = &self.items[idx];
+            let selected = scroll + row == self.selected;
+            let mut base = if selected {
                 theme.popup_selected
             } else {
                 theme.popup
             };
+            // A diagnostic row has the color of its severity: red, yellow or cyan.
+            if let Some(color) = item.severity().map(|s| severity_color(theme, s)) {
+                base = base.patch(color);
+            }
             surface.fill(Rect::new(area.x, y, list_w, 1), base);
             draw_matched_text(
                 surface,
@@ -493,6 +505,19 @@ fn draw_matched_text(
         }
         let style = if is_hit { hit_style } else { base };
         x = surface.set_str(x, y, &ch.to_string(), style, max_x);
+    }
+}
+
+/// The text color of a diagnostic row.
+fn severity_color(theme: &Theme, severity: Severity) -> Style {
+    let from = match severity {
+        Severity::Error => theme.diagnostic_error,
+        Severity::Warning => theme.diagnostic_warning,
+        Severity::Info | Severity::Hint => theme.message_info,
+    };
+    Style {
+        fg: from.fg,
+        ..Style::new()
     }
 }
 

@@ -36,6 +36,8 @@ enum EntryAction {
 #[derive(Debug, Clone)]
 struct Entry {
     label: String,
+    /// The severity of a diagnostic, for the color of the row.
+    severity: Option<Severity>,
     preview: Option<PreviewTarget>,
     action: EntryAction,
 }
@@ -47,6 +49,10 @@ impl PickerItem for Entry {
 
     fn preview(&self) -> Option<PreviewTarget> {
         self.preview.clone()
+    }
+
+    fn severity(&self) -> Option<Severity> {
+        self.severity
     }
 
     fn on_accept(&self, ed: &mut Editor, how: Open) {
@@ -128,6 +134,7 @@ fn file_entries(cwd: &Path) -> Vec<Entry> {
         .map(|rel| {
             let full = cwd.join(&rel);
             Entry {
+                severity: None,
                 label: rel.display().to_string(),
                 preview: Some(PreviewTarget::File {
                     path: full.clone(),
@@ -201,6 +208,7 @@ fn buffer_entries(editor: &Editor) -> Vec<Entry> {
                 },
             );
             Entry {
+                severity: None,
                 label: format!("{name}{flag}"),
                 preview,
                 action: EntryAction::SwitchBuffer(doc.id),
@@ -223,6 +231,7 @@ fn diagnostic_entries(editor: &Editor) -> Vec<Entry> {
                 Severity::Info => "I",
                 Severity::Hint => "H",
             };
+            let severity = Some(d.severity);
             let msg = d.message.lines().next().unwrap_or("");
             let preview = doc.path.as_ref().map_or_else(
                 || Some(PreviewTarget::Text(d.message.clone())),
@@ -242,6 +251,7 @@ fn diagnostic_entries(editor: &Editor) -> Vec<Entry> {
                         col,
                     });
             out.push(Entry {
+                severity,
                 label: format!("{name}:{}:{} [{sev}] {msg}", line + 1, col + 1),
                 preview,
                 action,
@@ -255,6 +265,7 @@ fn command_entries() -> Vec<Entry> {
     EX_COMMANDS
         .iter()
         .map(|c| Entry {
+            severity: None,
             label: format!(":{}", c.name),
             preview: Some(PreviewTarget::Text(c.doc.to_string())),
             action: EntryAction::ExCommand(c.name.to_string()),
@@ -278,6 +289,7 @@ fn jumplist_entries(editor: &Editor) -> Vec<Entry> {
                 line,
             });
             Entry {
+                severity: None,
                 label: format!("{}: {}", line + 1, text.trim()),
                 preview,
                 action: EntryAction::JumpPos(p),
@@ -305,6 +317,7 @@ fn doc_symbol_entries(editor: &Editor) -> Vec<Entry> {
                 line,
             });
             out.push(Entry {
+                severity: None,
                 label: format!("{}: {}", line + 1, snippet.trim()),
                 preview,
                 action: EntryAction::JumpPos(pos),
@@ -369,6 +382,7 @@ fn parse_vimgrep(cwd: &Path, line: &str) -> Option<Entry> {
     let col_idx = col.saturating_sub(1);
     let full = cwd.join(file);
     Some(Entry {
+        severity: None,
         label: format!("{file}:{lnum}:{col} {text}"),
         preview: Some(PreviewTarget::File {
             path: full.clone(),
@@ -401,6 +415,7 @@ fn regex_grep(cwd: &Path, pattern: &str) -> Vec<Entry> {
             if let Some(m) = re.find(line) {
                 let col = line[..m.start()].chars().count();
                 out.push(Entry {
+                    severity: None,
                     label: format!("{}:{}:{} {}", rel.display(), i + 1, col + 1, line.trim()),
                     preview: Some(PreviewTarget::File {
                         path: full.clone(),

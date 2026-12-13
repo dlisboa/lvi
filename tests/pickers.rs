@@ -221,3 +221,43 @@ fn preview_shows_line_numbers() {
         "{screen}"
     );
 }
+
+#[test]
+fn diagnostics_picker_colors_each_row_by_severity() {
+    let mut h = Harness::with_size("|fn alpha() {}\nfn beta() {}\n", 100, 18);
+    for (severity, message) in [
+        (Severity::Error, "err_msg"),
+        (Severity::Warning, "warn_msg"),
+        (Severity::Hint, "hint_msg"),
+    ] {
+        h.app.editor.current_mut().1.diagnostics.push(Diagnostic {
+            range: (0, 2),
+            severity,
+            message: message.into(),
+            source: None,
+            code: None,
+        });
+    }
+    h.keys("<Space>d");
+    h.app.render().expect("render");
+    let theme = h.app.editor.config.theme.clone();
+    let screen = h.screen();
+    let screen_cell = |needle: &str| {
+        let (y, line) = screen
+            .lines()
+            .enumerate()
+            .find(|(_, l)| l.contains(needle))
+            .unwrap_or_else(|| panic!("{needle} on screen:\n{screen}"));
+        let x = line.find(needle).expect("column");
+        let cell = h
+            .app
+            .backend()
+            .screen
+            .get(u16::try_from(x).expect("x"), u16::try_from(y).expect("y"))
+            .expect("cell");
+        cell.style.fg
+    };
+    assert_eq!(screen_cell("err_msg"), theme.diagnostic_error.fg);
+    assert_eq!(screen_cell("warn_msg"), theme.diagnostic_warning.fg);
+    assert_eq!(screen_cell("hint_msg"), theme.message_info.fg);
+}
