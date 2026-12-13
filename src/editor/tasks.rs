@@ -25,6 +25,8 @@ impl std::fmt::Display for TaskId {
 pub enum TaskStatus {
     /// Waits for a free place (`AgentConfig::max_parallel`).
     Queued,
+    /// The worktree of the task is made (`Isolation::Worktree`).
+    Preparing,
     /// The process runs.
     Running,
     /// The process exited with status 0.
@@ -38,13 +40,17 @@ pub enum TaskStatus {
 impl TaskStatus {
     /// True for `Queued` and `Running`.
     pub fn is_active(&self) -> bool {
-        matches!(self, TaskStatus::Queued | TaskStatus::Running)
+        matches!(
+            self,
+            TaskStatus::Queued | TaskStatus::Preparing | TaskStatus::Running
+        )
     }
 
     /// One word for the picker and the task window.
     pub fn word(&self) -> &'static str {
         match self {
             TaskStatus::Queued => "queued",
+            TaskStatus::Preparing => "preparing",
             TaskStatus::Running => "running",
             TaskStatus::Done => "done",
             TaskStatus::Failed(_) => "failed",
@@ -141,6 +147,32 @@ impl Task {
             .as_secs()
     }
 
+    /// The lines about the worktree and its changes, or nothing.
+    fn worktree_text(&self) -> String {
+        let Some(wt) = &self.worktree else {
+            return String::new();
+        };
+        let mut out = format!("Worktree: {} (branch {})\n", wt.path.display(), wt.branch);
+        let changes = match (&self.review, &self.changes) {
+            (Review::Applied, _) => "applied to the working tree".to_string(),
+            (Review::Discarded, _) => "discarded".to_string(),
+            (_, None) => "the task has not ended".to_string(),
+            (_, Some(Changes::Computing)) => "computing…".to_string(),
+            (_, Some(Changes::Failed(why))) => format!("not available: {why}"),
+            (_, Some(Changes::Ready { files, .. })) if files.is_empty() => "none".to_string(),
+            (_, Some(Changes::Ready { files, .. })) => {
+                let list: Vec<String> = files.iter().map(|(s, p)| format!("{s} {p}")).collect();
+                format!(
+                    "{} files: {} (:task-diff :task-apply :task-discard)",
+                    files.len(),
+                    list.join(", ")
+                )
+            }
+        };
+        let _ = write!(out, "Changes: {changes}\n\n");
+        out
+    }
+
     /// The text of the task window: a heading, the facts, the log.
     pub fn text(&self, now: Instant) -> String {
         let mut out = format!(
@@ -154,6 +186,7 @@ impl Task {
         if let TaskStatus::Failed(why) = &self.status {
             let _ = write!(out, "Failed: {why}\n\n");
         }
+        out.push_str(&self.worktree_text());
         if self.dropped > 0 {
             let _ = writeln!(out, "[{} lines dropped]", self.dropped);
         }
@@ -246,7 +279,7 @@ impl TaskList {
         let mut out = (0, 0, 0);
         for t in &self.tasks {
             match t.status {
-                TaskStatus::Queued | TaskStatus::Running => out.0 += 1,
+                TaskStatus::Queued | TaskStatus::Preparing | TaskStatus::Running => out.0 += 1,
                 TaskStatus::Done => out.1 += 1,
                 TaskStatus::Failed(_) => out.2 += 1,
                 TaskStatus::Cancelled => {}

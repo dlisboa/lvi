@@ -10,6 +10,8 @@
 //! tasks send. It imports `config` and `lsp::json` (the JSON parser).
 //! See `docs/agents.md`.
 
+use crate::editor::tasks::WorktreeInfo;
+
 pub mod format;
 pub mod prompt;
 pub mod runner;
@@ -22,4 +24,9 @@ pub enum AgentEvent {
     Lines(Vec<String>),
     /// The process ended. `None` means status 0; the text says what failed.
     Done(Option<String>),
+    /// The worktree of the task is ready, or why it is not.
+    Worktree(Result<WorktreeInfo, String>),
+    /// The files and the diff of the worktree, or why they are not
+    /// available.
+    Changes(Result<(Vec<(char, String)>, String), String>),
 }

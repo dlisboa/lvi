@@ -289,6 +289,19 @@ fn command_entries() -> Vec<Entry> {
         .collect()
 }
 
+/// ` [2 files]` for a worktree task that waits for the user to apply it.
+fn review_note(task: &crate::editor::tasks::Task) -> String {
+    use crate::editor::tasks::{Changes, Review};
+    match (&task.review, &task.changes) {
+        (Review::Pending, Some(Changes::Ready { files, .. })) if !files.is_empty() => {
+            format!(" [{} files]", files.len())
+        }
+        (Review::Applied, _) => " [applied]".into(),
+        (Review::Discarded, _) => " [discarded]".into(),
+        _ => String::new(),
+    }
+}
+
 /// The agent tasks, newest first.
 fn task_entries(editor: &Editor, now: std::time::Instant) -> Vec<Entry> {
     editor
@@ -298,12 +311,13 @@ fn task_entries(editor: &Editor, now: std::time::Instant) -> Vec<Entry> {
         .rev()
         .map(|t| Entry {
             label: format!(
-                "#{} {:<9} {} · {} {}s",
+                "#{} {:<9} {} · {} {}s{}",
                 t.id,
                 t.status.word(),
                 t.prompt.lines().next().unwrap_or(""),
                 t.agent,
                 t.elapsed_secs(now),
+                review_note(t),
             ),
             preview: Some(PreviewTarget::Text(t.text(now))),
             action: EntryAction::OpenTask(t.id),

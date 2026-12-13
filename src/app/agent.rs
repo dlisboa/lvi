@@ -18,24 +18,36 @@ use super::App;
 use crate::agent::AgentEvent;
 use crate::agent::prompt::{self, Context};
 use crate::agent::runner::{self, Handle, Launch, Spawner};
+use crate::config::agents::{AgentSpec, Isolation};
 use crate::editor::AgentRequest;
 use crate::editor::message::{Level, Message};
 use crate::editor::tasks::{TaskId, TaskStatus};
 use crate::event::Event;
 use crate::term::backend::Backend;
 
+/// A task that waits for a place, or for its worktree.
+#[derive(Debug, Clone)]
+pub(super) struct Pending {
+    pub(super) spec: AgentSpec,
+    pub(super) prompt: String,
+    pub(super) context: Context,
+}
+
 /// The processes of the tasks.
 pub struct AgentRuntime {
     spawner: Spawner,
-    events: Sender<Event>,
+    pub(super) events: Sender<Event>,
     running: HashMap<TaskId, Handle>,
-    queue: VecDeque<(TaskId, Launch)>,
+    /// Tasks whose worktree a thread makes now.
+    pub(super) preparing: HashMap<TaskId, Pending>,
+    queue: VecDeque<(TaskId, Pending)>,
 }
 
 impl std::fmt::Debug for AgentRuntime {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("AgentRuntime")
             .field("running", &self.running.len())
+            .field("preparing", &self.preparing.len())
             .field("queued", &self.queue.len())
             .finish_non_exhaustive()
     }
@@ -63,11 +75,12 @@ impl<B: Backend> App<B> {
             spawner,
             events,
             running: HashMap::new(),
+            preparing: HashMap::new(),
             queue: VecDeque::new(),
         });
     }
 
-    /// Run what `:ai` or `:task-cancel` asked for.
+    /// Run what an agent command asked for.
     pub(super) fn run_agent_request(&mut self, request: AgentRequest) {
         let result = match request {
             AgentRequest::Start { agent, prompt } => self.start_task(agent.as_deref(), &prompt),
@@ -88,10 +101,14 @@ impl<B: Backend> App<B> {
             .find(name)
             .ok_or_else(|| format!("E901: no agent named {name}"))?
             .clone();
-        let launch = self.launch_for(spec.clone(), prompt);
+        let pending = Pending {
+            context: self.context_here(),
+            prompt: prompt.to_string(),
+            spec: spec.clone(),
+        };
         let id = self.editor.tasks.add(prompt, &spec.name, spec.isolation);
         if let Some(rt) = &mut self.agents {
-            rt.queue.push_back((id, launch));
+            rt.queue.push_back((id, pending));
         }
         self.pump_tasks();
         let word = self.editor.tasks.get(id).map_or("", |t| t.status.word());
@@ -100,51 +117,76 @@ impl<B: Backend> App<B> {
         Ok(())
     }
 
-    /// The launch of `spec` for the focused buffer.
-    fn launch_for(&self, spec: crate::config::agents::AgentSpec, prompt: &str) -> Launch {
+    /// What lvi knows about the place of the user: the file, the cursor and
+    /// the project root.
+    fn context_here(&self) -> Context {
         let (view, doc) = self.editor.current();
         let pos = view.cursors.primary().pos.min(doc.text.len_chars());
         let line = doc.text.char_to_line(pos);
         let col = pos - doc.text.line_to_char(line);
         let root = project_root(doc.path.as_deref());
-        let context = Context::new(doc.path.as_deref(), Some(&root), (line + 1, col + 1));
-        Launch {
-            spec,
-            prompt: prompt::build(prompt, &context),
-            cwd: root,
-        }
+        Context::new(doc.path.as_deref(), Some(&root), (line + 1, col + 1))
     }
 
     /// Start queued tasks while there is a free place.
-    fn pump_tasks(&mut self) {
+    pub(super) fn pump_tasks(&mut self) {
         let max = self.editor.config.agents.max_parallel.max(1);
-        let now = self.clock.now();
         loop {
             let Some(rt) = &mut self.agents else { return };
-            if rt.running.len() >= max {
+            if rt.running.len() + rt.preparing.len() >= max {
                 return;
             }
-            let Some((id, launch)) = rt.queue.pop_front() else {
+            let Some((id, pending)) = rt.queue.pop_front() else {
                 return;
             };
-            let started = runner::start(&rt.spawner, id, &launch, &rt.events);
-            let Some(task) = self.editor.tasks.get_mut(id) else {
-                continue;
-            };
-            match started {
-                Ok(handle) => {
-                    rt.running.insert(id, handle);
-                    task.status = TaskStatus::Running;
-                    task.started = Some(now);
-                }
-                Err(e) => {
-                    let why = format!("cannot start {}: {e}", launch.spec.program());
-                    task.status = TaskStatus::Failed(why.clone());
-                    task.ended = Some(now);
-                    self.editor.set_error(format!("task {id} failed: {why}"));
-                }
+            if pending.spec.isolation == Isolation::Worktree {
+                self.prepare_worktree(id, pending);
+            } else {
+                self.launch(id, &pending);
             }
         }
+    }
+
+    /// Start the process of task `id`. It runs in the project root, or in
+    /// the worktree that the context names.
+    pub(super) fn launch(&mut self, id: TaskId, pending: &Pending) {
+        let now = self.clock.now();
+        let cwd = pending
+            .context
+            .root
+            .as_ref()
+            .map_or_else(|| PathBuf::from("."), PathBuf::from);
+        let launch = Launch {
+            spec: pending.spec.clone(),
+            prompt: prompt::build(&pending.prompt, &pending.context),
+            cwd,
+        };
+        let Some(rt) = &mut self.agents else { return };
+        let started = runner::start(&rt.spawner, id, &launch, &rt.events);
+        let Some(task) = self.editor.tasks.get_mut(id) else {
+            return;
+        };
+        match started {
+            Ok(handle) => {
+                rt.running.insert(id, handle);
+                task.status = TaskStatus::Running;
+                task.started = Some(now);
+            }
+            Err(e) => {
+                let why = format!("cannot start {}: {e}", launch.spec.program());
+                self.fail_task(id, &why);
+            }
+        }
+    }
+
+    /// Mark task `id` failed before its process ran, and show why.
+    pub(super) fn fail_task(&mut self, id: TaskId, why: &str) {
+        let now = self.clock.now();
+        if let Some(task) = self.editor.tasks.get_mut(id) {
+            task.status = TaskStatus::Failed(why.to_string());
+            task.ended = Some(now);
+        }
+        self.editor.set_error(format!("task {id} failed: {why}"));
     }
 
     fn cancel_task(&mut self, id: Option<TaskId>) -> Result<(), String> {
@@ -164,6 +206,7 @@ impl<B: Backend> App<B> {
         task.ended = Some(now);
         if let Some(rt) = &mut self.agents {
             rt.queue.retain(|(queued, _)| *queued != id);
+            rt.preparing.remove(&id);
             if let Some(handle) = rt.running.get(&id) {
                 handle.cancel();
             }
@@ -186,6 +229,8 @@ impl<B: Backend> App<B> {
         match event {
             AgentEvent::Lines(lines) => self.editor.tasks.push_lines(id, lines),
             AgentEvent::Done(failure) => self.finish_task(id, failure),
+            AgentEvent::Worktree(result) => self.on_worktree_ready(id, result),
+            AgentEvent::Changes(result) => self.on_changes(id, result),
         }
     }
 
@@ -207,6 +252,7 @@ impl<B: Backend> App<B> {
         }
         let first = task.prompt.lines().next().unwrap_or("").to_string();
         let status = task.status.clone();
+        self.start_changes(id);
         let reload = self.editor.reload_changed_files(&format!("task {id}"));
         let ending = match status {
             _ if cancelled => None,
@@ -241,15 +287,22 @@ fn join_messages(first: Option<Message>, second: Option<Message>) -> Option<Mess
 }
 
 /// The project root of `path`: the nearest directory above it that has a
-/// `.git`. Without one, the current directory.
+/// `.git`. A file outside any repository has its own directory as root.
+/// A buffer without a path has the current directory.
 fn project_root(path: Option<&Path>) -> PathBuf {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    let start = path
+    let Some(dir) = path
         .and_then(|p| std::path::absolute(p).ok())
         .and_then(|p| p.parent().map(Path::to_path_buf))
-        .unwrap_or_else(|| cwd.clone());
-    start
-        .ancestors()
-        .find(|dir| dir.join(".git").exists())
-        .map_or(cwd, Path::to_path_buf)
+    else {
+        return nearest_git_root(&cwd).unwrap_or(cwd);
+    };
+    nearest_git_root(&dir).unwrap_or(dir)
+}
+
+/// The nearest directory at or above `dir` that has a `.git`.
+fn nearest_git_root(dir: &Path) -> Option<PathBuf> {
+    dir.ancestors()
+        .find(|d| d.join(".git").exists())
+        .map(Path::to_path_buf)
 }

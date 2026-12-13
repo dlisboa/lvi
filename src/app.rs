@@ -12,6 +12,7 @@
 //! key through all of it.
 
 pub mod agent;
+mod agent_worktree;
 mod ex_requests;
 pub mod lsp;
 mod lsp_edits;
