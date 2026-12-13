@@ -177,3 +177,47 @@ fn preview_underlines_the_target_line() {
     }
     assert_eq!(rows.len(), 1, "one underlined row: {rows:?}");
 }
+
+#[test]
+fn left_and_right_scroll_the_list_sideways() {
+    let mut h = Harness::with_size("|a\n", 100, 24);
+    let long = format!("start {} END_OF_LABEL", "x".repeat(60));
+    let items = vec![TestItem {
+        label: long,
+        path: None,
+    }];
+    h.app.layers.push(Box::new(Picker::new("files", items)));
+    h.app.render().expect("render");
+    assert!(!h.screen().contains("END_OF_LABEL"), "cut at the pane edge");
+    h.keys("<Right><Right><Right><Right><Right><Right>");
+    assert!(h.screen().contains("END_OF_LABEL"), "scrolled to the end");
+    assert!(!h.screen().contains("start"), "the start is scrolled away");
+    h.keys("<Right><Right><Right>");
+    assert!(
+        h.screen().contains("END_OF_LABEL"),
+        "no scroll past the end"
+    );
+    h.keys("<Left><Left><Left><Left><Left><Left><Left><Left><Left><Left><Left>");
+    assert!(h.screen().contains("start"), "back at the start");
+    h.keys("<Right>x");
+    assert!(h.screen().contains("start"), "typing resets the scroll");
+}
+
+#[test]
+fn preview_shows_line_numbers() {
+    let mut h = Harness::with_size("|a\n", 100, 24);
+    let sample = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sample.rs");
+    let items = vec![TestItem {
+        label: "tests/fixtures/sample.rs".into(),
+        path: Some(sample),
+    }];
+    h.app.layers.push(Box::new(Picker::new("files", items)));
+    h.app.render().expect("render");
+    let screen = h.screen();
+    assert!(
+        screen
+            .lines()
+            .any(|l| l.contains("│  1 ") || l.contains("│  2 ")),
+        "{screen}"
+    );
+}

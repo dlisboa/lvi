@@ -2,3 +2,4 @@
 /.remember
 .DS_Store
 *.lvi-tmp
+*.out

@@ -10,7 +10,7 @@
 //! - `<Esc>`: close
 
 use std::borrow::Cow;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -67,6 +67,9 @@ pub trait PickerItem: std::fmt::Debug {
     fn on_accept(&self, ed: &mut Editor, how: Open);
 }
 
+/// How many columns `<Left>` and `<Right>` scroll the list.
+const HSTEP: isize = 8;
+
 /// Cached syntax-highlighted file loaded for the preview pane.
 #[derive(Debug)]
 struct CachedFile {
@@ -84,6 +87,10 @@ pub struct Picker<T: PickerItem> {
     matches: Vec<(usize, i32, Vec<usize>)>,
     selected: usize,
     scroll: usize,
+    /// Columns that the list is scrolled to the right (`<Right>`).
+    hscroll: usize,
+    /// The width of the list the last time it was drawn, to limit `hscroll`.
+    list_width: Cell<u16>,
     preview: bool,
     cache: RefCell<Option<CachedFile>>,
 }
@@ -99,6 +106,8 @@ impl<T: PickerItem> Picker<T> {
             matches,
             selected: 0,
             scroll: 0,
+            hscroll: 0,
+            list_width: Cell::new(0),
             preview: true,
             cache: RefCell::new(None),
         }
@@ -130,6 +139,25 @@ impl<T: PickerItem> Picker<T> {
         }
         self.selected = 0;
         self.scroll = 0;
+        self.hscroll = 0;
+    }
+
+    /// Scroll the list `delta` columns to the right (left if negative).
+    /// The last char of the longest label stays in view at the end.
+    fn scroll_x(&mut self, delta: isize) {
+        let longest = self
+            .matches
+            .iter()
+            .map(|&(i, _, _)| self.items[i].text().chars().count())
+            .max()
+            .unwrap_or(0);
+        let width = usize::from(self.list_width.get().saturating_sub(2));
+        let max = if width == 0 {
+            longest
+        } else {
+            longest.saturating_sub(width)
+        };
+        self.hscroll = self.hscroll.saturating_add_signed(delta).min(max);
     }
 
     fn step(&mut self, forward: bool) {
@@ -186,6 +214,7 @@ impl<T: PickerItem> Picker<T> {
         let scroll = keep_visible(self.scroll, self.selected, self.matches.len(), vis);
         let has_bar = self.matches.len() > vis && area.w > 2;
         let list_w = area.w - u16::from(has_bar);
+        self.list_width.set(list_w);
         let padded = pad_x(Rect::new(area.x, area.y, list_w, area.h), 1);
         let match_style = Style {
             fg: theme.which_key_key.fg,
@@ -208,6 +237,7 @@ impl<T: PickerItem> Picker<T> {
                 padded.x,
                 y,
                 &self.items[idx].text(),
+                self.hscroll,
                 matched,
                 base,
                 base.patch(match_style),
@@ -273,6 +303,12 @@ impl<T: PickerItem> Picker<T> {
                 .map(|h| (h.start, h.end, theme.get(s.scope(h.capture))))
                 .collect()
         });
+        // Line numbers on the left, if the pane is wide enough.
+        let digits = total.to_string().len();
+        let gutter_w = u16::try_from(digits + 1).unwrap_or(0);
+        let gutter_w = if area.w > gutter_w + 10 { gutter_w } else { 0 };
+        let digits = usize::from(gutter_w.saturating_sub(1));
+        let text_area = Rect::new(area.x + gutter_w, area.y, area.w - gutter_w, area.h);
         for row in 0..vis {
             let line = top + row;
             if line >= total {
@@ -285,9 +321,24 @@ impl<T: PickerItem> Picker<T> {
                 theme.popup
             };
             surface.fill(Rect::new(area.x, y, area.w, 1), row_base);
-            draw_preview_line(surface, &cached.text, line, &highlights, area, y, row_base);
+            let number_style = if line == target_line {
+                row_base.patch(theme.gutter_current)
+            } else {
+                row_base.patch(theme.gutter)
+            };
+            let number = format!("{:>digits$}", line + 1);
+            surface.set_str(area.x, y, &number, number_style, text_area.x);
+            draw_preview_line(
+                surface,
+                &cached.text,
+                line,
+                &highlights,
+                text_area,
+                y,
+                row_base,
+            );
             if line == target_line {
-                underline_text(surface, area, y);
+                underline_text(surface, text_area, y);
             }
         }
     }
@@ -348,6 +399,14 @@ impl<T: PickerItem> Component for Picker<T> {
             }
             (KeyCode::Up, _) | (KeyCode::Char('p'), Mods::CTRL) => {
                 self.step(false);
+                EventResult::Consumed
+            }
+            (KeyCode::Right, _) => {
+                self.scroll_x(HSTEP);
+                EventResult::Consumed
+            }
+            (KeyCode::Left, _) => {
+                self.scroll_x(-HSTEP);
                 EventResult::Consumed
             }
             (KeyCode::Backspace, _) => {
@@ -414,15 +473,19 @@ fn draw_matched_text(
     mut x: u16,
     y: u16,
     text: &str,
+    skip: usize,
     matched: &[usize],
     base: Style,
     hit_style: Style,
     max_x: u16,
 ) {
     let mut mi = 0;
-    for (ci, ch) in text.chars().enumerate() {
+    for (ci, ch) in text.chars().enumerate().skip(skip) {
         if x >= max_x {
             break;
+        }
+        while matched.get(mi).is_some_and(|&m| m < ci) {
+            mi += 1;
         }
         let is_hit = matched.get(mi) == Some(&ci);
         if is_hit {
