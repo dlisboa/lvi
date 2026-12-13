@@ -48,6 +48,9 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:ai` | `:ai` | `:agent` |  | Start a background agent task: :ai [@agent] {prompt} |
 | `:tasks` | `:tasks` | `:task-list` |  | Open the picker of the agent tasks |
 | `:task-open` | `:task-open` |  |  | Show the log of an agent task (the newest one, or the id) |
+| `:task-diff` | `:task-diff` |  |  | Show the diff of a worktree task (the newest one to review, or the id) |
+| `:task-apply` | `:task-apply` |  | yes | Apply the changes of a worktree task; with !, merge with --3way |
+| `:task-discard` | `:task-discard` |  |  | Delete the worktree of a task and its changes |
 | `:task-cancel` | `:task-cancel` |  |  | Stop an agent task (the newest running one, or the id) |
 | `:lsp-log` | `:lsp-log` |  |  | Open the log (stderr) of the language server of this buffer |
 | `:lsp-start` | `:lsp-start` |  |  | Start the language server of this buffer, if none is running |

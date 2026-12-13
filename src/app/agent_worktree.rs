@@ -80,6 +80,64 @@ impl<B: Backend> App<B> {
         });
     }
 
+    /// The worktree task that `id` names, or the newest one to review. It
+    /// must have ended and not been decided.
+    fn reviewable(&self, id: Option<TaskId>) -> Result<(TaskId, WorktreeInfo), String> {
+        let tasks = &self.editor.tasks;
+        let id = id
+            .or_else(|| tasks.newest_pending_review())
+            .ok_or("E911: no worktree task waits for review")?;
+        let task = tasks.get(id).ok_or_else(|| format!("E905: no task {id}"))?;
+        let Some(info) = &task.worktree else {
+            return Err(format!("E912: task {id} has no worktree"));
+        };
+        match task.review {
+            Review::Applied => Err(format!("E913: task {id} is already applied")),
+            Review::Discarded => Err(format!("E913: task {id} is already discarded")),
+            _ if task.status.is_active() => Err(format!(
+                "E910: task {id} is still running (:task-cancel stops it)"
+            )),
+            _ => Ok((id, info.clone())),
+        }
+    }
+
+    /// `:task-apply`: apply the changes to the working tree, delete the
+    /// worktree, and reload the buffers.
+    pub(super) fn apply_task(&mut self, id: Option<TaskId>, three_way: bool) -> Result<(), String> {
+        let (id, info) = self.reviewable(id)?;
+        worktree::apply(&info, three_way).map_err(|why| {
+            if why.starts_with("E908") && !three_way {
+                format!("{why} (:task-apply! merges)")
+            } else {
+                why
+            }
+        })?;
+        let files = match self.editor.tasks.get(id).and_then(|t| t.changes.clone()) {
+            Some(Changes::Ready { files, .. }) => files.len(),
+            _ => 0,
+        };
+        if let Some(task) = self.editor.tasks.get_mut(id) {
+            task.review = Review::Applied;
+        }
+        thread::spawn(move || worktree::remove(&info));
+        let text = format!("task {id} applied: {files} files");
+        let reload = self.editor.reload_changed_files(&format!("task {id}"));
+        let note = reload.map_or(String::new(), |m| format!("; {}", m.text));
+        self.editor.set_info(format!("{text}{note}"));
+        Ok(())
+    }
+
+    /// `:task-discard`: delete the worktree and its branch.
+    pub(super) fn discard_task(&mut self, id: Option<TaskId>) -> Result<(), String> {
+        let (id, info) = self.reviewable(id)?;
+        if let Some(task) = self.editor.tasks.get_mut(id) {
+            task.review = Review::Discarded;
+        }
+        thread::spawn(move || worktree::remove(&info));
+        self.editor.set_info(format!("task {id} discarded"));
+        Ok(())
+    }
+
     /// The thread found the changes of task `id`, or failed.
     pub(super) fn on_changes(
         &mut self,

@@ -85,6 +85,8 @@ impl<B: Backend> App<B> {
         let result = match request {
             AgentRequest::Start { agent, prompt } => self.start_task(agent.as_deref(), &prompt),
             AgentRequest::Cancel(id) => self.cancel_task(id),
+            AgentRequest::Apply { id, three_way } => self.apply_task(id, three_way),
+            AgentRequest::Discard(id) => self.discard_task(id),
         };
         if let Err(message) = result {
             self.editor.set_error(message);

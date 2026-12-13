@@ -72,6 +72,8 @@ pub struct Document {
     /// The time on disk that the user already got a warning for, so that
     /// the same change gives one warning (`Editor::reload_changed_files`).
     pub disk_notice: Option<SystemTime>,
+    /// True if a task window shows the diff of the task, not its log.
+    pub task_diff: bool,
     /// The `Task::rev` that the text shows.
     pub task_rev: u64,
     /// For a help document (`:help`): its title. A help document is never
@@ -113,6 +115,7 @@ impl Document {
             help: None,
             task: None,
             task_rev: 0,
+            task_diff: false,
             disk_notice: None,
             read_only: false,
             git_branch: None,
@@ -365,7 +368,7 @@ impl Document {
             return format!("[help] {title}");
         }
         if let Some(id) = self.task {
-            return format!("[task {id}]");
+            return format!("[task {id}{}]", if self.task_diff { " diff" } else { "" });
         }
         self.path.as_ref().and_then(|p| p.file_name()).map_or_else(
             || "[No Name]".to_string(),

@@ -1,4 +1,5 @@
-//! The task window: a read-only Markdown view of the log of one task.
+//! The task window: a read-only view of the log of one task, or of its
+//! diff (`open_task_diff`).
 //!
 //! `open_task_window` shows it. `sync_task_docs` writes the text again
 //! after a task changed (`Task::rev`), once for each frame. A window whose
@@ -21,16 +22,34 @@ impl Editor {
     ///
     /// Returns `E905` for an id that no task has.
     pub fn open_task_window(&mut self, id: TaskId, now: Instant) -> Result<(), String> {
+        self.open_task_view(id, now, false)
+    }
+
+    /// Show the diff of task `id` in a window, as `open_task_window` shows
+    /// the log. The cursor starts at the top.
+    ///
+    /// # Errors
+    ///
+    /// Returns `E905` for an id that no task has.
+    pub fn open_task_diff(&mut self, id: TaskId, now: Instant) -> Result<(), String> {
+        self.open_task_view(id, now, true)
+    }
+
+    fn open_task_view(&mut self, id: TaskId, now: Instant, diff: bool) -> Result<(), String> {
         let task = self
             .tasks
             .get(id)
             .ok_or_else(|| format!("E905: no task {id}"))?;
-        if let Some(view) = self.view_of_task(id) {
+        if let Some(view) = self.view_of_task(id, diff) {
             self.set_focus(view);
             return Ok(());
         }
-        let (text, rev) = (task.text(now), task.rev);
-        let doc = self.new_task_doc(id, &text, rev);
+        let text = if diff {
+            task.diff_text()
+        } else {
+            task.text(now)
+        };
+        let doc = self.new_task_doc(id, &text, task.rev, diff);
         let old = self
             .views
             .iter()
@@ -46,20 +65,25 @@ impl Editor {
                 self.split(Dir::Horizontal, Some(doc));
             }
         }
-        self.follow_end(doc);
+        if !diff {
+            self.follow_end(doc);
+        }
         Ok(())
     }
 
     /// The view that shows task `id`.
-    fn view_of_task(&self, id: TaskId) -> Option<super::view::ViewId> {
+    fn view_of_task(&self, id: TaskId, diff: bool) -> Option<super::view::ViewId> {
         self.views
             .iter()
-            .find(|(_, v)| self.docs.get(&v.doc).is_some_and(|d| d.task == Some(id)))
+            .find(|(_, v)| {
+                let doc = self.docs.get(&v.doc);
+                doc.is_some_and(|d| d.task == Some(id) && d.task_diff == diff)
+            })
             .map(|(view, _)| *view)
     }
 
     /// A new task document. Task documents that no window shows go first.
-    fn new_task_doc(&mut self, id: TaskId, text: &str, rev: u64) -> DocId {
+    fn new_task_doc(&mut self, id: TaskId, text: &str, rev: u64, diff: bool) -> DocId {
         let shown: Vec<DocId> = self.views.values().map(|v| v.doc).collect();
         self.docs
             .retain(|doc, d| d.task.is_none() || shown.contains(doc));
@@ -67,8 +91,9 @@ impl Editor {
         let mut doc = Document::from_str(doc_id, text);
         doc.task = Some(id);
         doc.task_rev = rev;
+        doc.task_diff = diff;
         doc.read_only = true;
-        doc.set_language(Some("markdown"));
+        doc.set_language((!diff).then_some("markdown"));
         self.docs.insert(doc_id, doc);
         doc_id
     }
@@ -81,7 +106,15 @@ impl Editor {
             .values()
             .filter_map(|d| {
                 let task = self.tasks.get(d.task?)?;
-                (task.rev != d.task_rev).then(|| (d.id, task.text(now), task.rev))
+                if task.rev == d.task_rev {
+                    return None;
+                }
+                let text = if d.task_diff {
+                    task.diff_text()
+                } else {
+                    task.text(now)
+                };
+                Some((d.id, text, task.rev))
             })
             .collect();
         for (doc_id, text, rev) in stale {

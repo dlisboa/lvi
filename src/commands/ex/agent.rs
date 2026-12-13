@@ -6,7 +6,7 @@ use crate::editor::tasks::TaskId;
 use crate::editor::{AgentRequest, Editor, ExRequest, PickerRequest};
 
 /// The commands of this module, in match order.
-pub static COMMANDS: [ExCommand; 4] = [
+pub static COMMANDS: [ExCommand; 7] = [
     ExCommand {
         name: "ai",
         abbrev: "ai",
@@ -33,6 +33,33 @@ pub static COMMANDS: [ExCommand; 4] = [
         bang: false,
         takes_args: true,
         run: task_open,
+    },
+    ExCommand {
+        name: "task-diff",
+        abbrev: "task-diff",
+        aliases: &[],
+        doc: "Show the diff of a worktree task (the newest one to review, or the id)",
+        bang: false,
+        takes_args: true,
+        run: task_diff,
+    },
+    ExCommand {
+        name: "task-apply",
+        abbrev: "task-apply",
+        aliases: &[],
+        doc: "Apply the changes of a worktree task; with !, merge with --3way",
+        bang: true,
+        takes_args: true,
+        run: task_apply,
+    },
+    ExCommand {
+        name: "task-discard",
+        abbrev: "task-discard",
+        aliases: &[],
+        doc: "Delete the worktree of a task and its changes",
+        bang: false,
+        takes_args: true,
+        run: task_discard,
     },
     ExCommand {
         name: "task-cancel",
@@ -91,6 +118,41 @@ fn task_open(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
             .ok_or("E904: no tasks yet")?,
     };
     editor.open_task_window(id, std::time::Instant::now())
+}
+
+fn task_diff(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
+    let id = match parse_id(&args.args)? {
+        Some(id) => id,
+        None => review_target(editor)?,
+    };
+    editor.open_task_diff(id, std::time::Instant::now())
+}
+
+/// The newest task that waits for review, or an error.
+fn review_target(editor: &Editor) -> Result<TaskId, String> {
+    editor
+        .tasks
+        .newest_pending_review()
+        .ok_or_else(|| "E911: no worktree task waits for review".to_string())
+}
+
+fn task_apply(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
+    let id = parse_id(&args.args)?;
+    editor
+        .ex_requests
+        .push(ExRequest::Agent(AgentRequest::Apply {
+            id,
+            three_way: args.bang,
+        }));
+    Ok(())
+}
+
+fn task_discard(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
+    let id = parse_id(&args.args)?;
+    editor
+        .ex_requests
+        .push(ExRequest::Agent(AgentRequest::Discard(id)));
+    Ok(())
 }
 
 fn task_cancel(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {

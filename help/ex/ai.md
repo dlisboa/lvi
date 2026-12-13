@@ -21,4 +21,4 @@ does the same check while a task exists.
 At most `max_parallel` tasks run at the same time. The others wait.
 When a task ends, the message line says so.
 
-See also: |:tasks| |:task-open| |:task-cancel| |agents|
+See also: |:tasks| |:task-open| |:task-cancel| |:task-diff| |agents|

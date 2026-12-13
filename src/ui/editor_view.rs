@@ -488,11 +488,42 @@ fn syntax_styles(
     if doc.help.is_some() {
         out.extend(help_links(
             &doc.text,
-            lines,
+            lines.clone(),
             theme.get("markup.link").add(Modifiers::UNDERLINE),
         ));
     }
+    if doc.task_diff {
+        out.extend(diff_lines(&doc.text, lines, theme));
+    }
     out
+}
+
+/// The styles of the lines of a diff: added, removed, hunk header and
+/// file header.
+fn diff_lines(
+    text: &Rope,
+    lines: std::ops::Range<usize>,
+    theme: &crate::ui::theme::Theme,
+) -> Vec<(usize, usize, Style)> {
+    let end = lines.end.min(text.len_lines());
+    (lines.start..end)
+        .filter_map(|line| {
+            let row = text.line(line).to_string();
+            let style = match row.as_bytes().first()? {
+                b'+' if !row.starts_with("+++") => theme.diff_add,
+                b'-' if !row.starts_with("---") => theme.diff_delete,
+                b'@' => theme.diff_change,
+                b'd' | b'i' | b'+' | b'-' => theme.get("comment"),
+                _ => return None,
+            };
+            let start = text.line_to_char(line);
+            Some((
+                start,
+                start + row.trim_end_matches('\n').chars().count(),
+                style,
+            ))
+        })
+        .collect()
 }
 
 /// The `|tag|` links on `lines` of a help document, with `style`.

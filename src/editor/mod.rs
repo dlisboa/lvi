@@ -182,6 +182,15 @@ pub enum AgentRequest {
     },
     /// Stop a task: the one with this id, or the newest that is not over.
     Cancel(Option<tasks::TaskId>),
+    /// Apply the changes of a worktree task to the working tree.
+    Apply {
+        /// The task, or the newest that waits for review.
+        id: Option<tasks::TaskId>,
+        /// Merge with `git apply --3way` (`:task-apply!`).
+        three_way: bool,
+    },
+    /// Delete the worktree of a task.
+    Discard(Option<tasks::TaskId>),
 }
 
 /// What `:lsp-log`, `:lsp-start`, `:lsp-restart` and `:lsp-stop` ask for.

@@ -147,6 +147,17 @@ impl Task {
             .as_secs()
     }
 
+    /// The text of the diff window (`:task-diff`).
+    pub fn diff_text(&self) -> String {
+        match (&self.worktree, &self.changes) {
+            (None, _) => "This task has no worktree.\n".into(),
+            (_, Some(Changes::Ready { diff, .. })) if !diff.is_empty() => diff.clone(),
+            (_, Some(Changes::Ready { .. })) => "The task changed no file.\n".into(),
+            (_, Some(Changes::Failed(why))) => format!("No diff: {why}\n"),
+            _ => "The diff is not ready yet. The task has not ended.\n".into(),
+        }
+    }
+
     /// The lines about the worktree and its changes, or nothing.
     fn worktree_text(&self) -> String {
         let Some(wt) = &self.worktree else {
@@ -263,6 +274,15 @@ impl TaskList {
         let task = self.tasks.iter_mut().find(|t| t.id == id)?;
         task.rev += 1;
         Some(task)
+    }
+
+    /// The newest task whose worktree waits for the user.
+    pub fn newest_pending_review(&self) -> Option<TaskId> {
+        self.tasks
+            .iter()
+            .rev()
+            .find(|t| t.review == Review::Pending)
+            .map(|t| t.id)
     }
 
     /// The newest task that is not over.

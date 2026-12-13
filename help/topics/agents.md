@@ -8,6 +8,9 @@ in the background. You go on editing. The editor never waits for it.
     :tasks   <Space>t     pick a task (|:tasks|)
     :task-open [id]       show the log of a task (|:task-open|)
     :task-cancel [id]     stop a task (|:task-cancel|)
+    :task-diff [id]       show the diff of a worktree task (|:task-diff|)
+    :task-apply[!] [id]   apply a worktree task (|:task-apply|)
+    :task-discard [id]    delete a worktree task (|:task-discard|)
 
 The status line shows `⟳2 ✓1 ✗1`: tasks that run, are done, failed.
 
@@ -24,6 +27,11 @@ agent the permission flags in its command.
 
 `InPlace`   the agent changes your files (the default)
 `ReadOnly`  the agent should only answer; its flags must enforce it
+`Worktree`  the agent works in its own `git worktree`, on a new branch
+            from `HEAD`. Your files do not change. When it ends, read
+            the diff (|:task-diff|), then |:task-apply| or
+            |:task-discard| it. It needs a git repository with a commit.
+            The worktree does not have your uncommitted changes.
 
 ## Changes on disk
 
