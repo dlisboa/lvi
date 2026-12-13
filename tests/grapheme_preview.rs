@@ -78,3 +78,20 @@ fn start_screen_snapshot() {
     assert!(!h.app.editor.show_start_screen);
     assert!(h.screen().contains("hello"));
 }
+
+#[test]
+fn start_screen_shows_over_the_empty_buffer_and_survives_a_colon() {
+    let mut h = Harness::with_size("|", 64, 18);
+    h.app.editor.show_start_screen = true;
+    h.app.render().expect("render");
+    let screen = h.screen();
+    assert!(screen.contains("lvi 0.3.0"), "{screen}");
+    assert_eq!(screen.lines().next().map(str::trim), Some("1"), "{screen}");
+    assert!(screen.contains("    ~"), "tilde rows behind it: {screen}");
+    h.keys(":");
+    assert!(h.screen().contains("lvi 0.3.0"), "`:` keeps the screen");
+    h.keys("<Esc>");
+    assert!(h.screen().contains("lvi 0.3.0"));
+    h.keys("ia<Esc>");
+    assert!(!h.screen().contains("lvi 0.3.0"), "an edit removes it");
+}

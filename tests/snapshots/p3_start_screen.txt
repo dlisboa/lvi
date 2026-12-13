@@ -1,19 +1,19 @@
-cursor: None Block
-
-
-
-
-
-                           lvi 0.3.0
-
-                 <Space>f  Find files
-                 <Space>g  Search across files
-                 :help     Open documentation
-                 :q        Quit lvi
-
-
-
-
-
+cursor: Some((4, 0)) Block
+  1
+    ~
+    ~
+    ~
+    ~
+    ~                      lvi 0.3.0
+    ~
+    ~            <Space>f  Find files
+    ~            <Space>g  Search across files
+    ~            :help     Open documentation
+    ~            :q        Quit lvi
+    ~
+    ~
+    ~
+    ~
+    ~
  NOR  [No Name]                                        1:1 100%
 

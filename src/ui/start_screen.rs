@@ -1,7 +1,8 @@
 //! The start screen shown when lvi starts with no file.
 //!
 //! Draws a centered title and a few key hints using the
-//! terminal's own background (`Theme::text`). Disappears on the first edit.
+//! terminal's own background (`Theme::text`). It is drawn over the empty buffer, which keeps its
+//! line number and `~` rows. It stays while the user types a `:` command, and goes on the first edit.
 
 use super::style::Style;
 use super::surface::Surface;
