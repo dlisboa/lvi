@@ -84,6 +84,7 @@
 | `O` | Open a new line above, with the same indent, and insert (O) |
 | `P` | Paste before the cursor, or above the line for lines |
 | `R` | Start replace mode: typed chars overwrite the text (R) |
+| `S` | Surround: ys{motion}{c}, yss{c}, ds{c}, cs{old}{new} |
 | `T` | Till char backward (T) |
 | `V` | Start or end linewise visual mode (V) |
 | `W` | Next WORD start |
@@ -151,7 +152,7 @@
 | `q` | Record keys into a register; q again stops (q{a-z}) |
 | `r` | Replace the char under the cursor with the next typed char |
 | `<C-r>` | Redo the last undone change |
-| `s` | Delete the char under the cursor and insert (cl) |
+| `s` | Surround (operator) |
 | `t` | Till char forward (t) |
 | `u` | Undo the last change |
 | `<C-u>` | Scroll up half a screen; the cursor moves too (<C-u>) |

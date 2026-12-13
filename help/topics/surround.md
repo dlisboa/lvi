@@ -3,8 +3,10 @@ tags: ys yss o_s
 ---
 # Surround
 
-    ys{motion}{char}   add delimiters around a motion or text object
-    yss{char}          add them around the line (without the indent)
+    s{motion}{char}    add delimiters around a motion or text object
+    ss{char}, S{char}  add them around the line (without the indent)
+    ys{motion}{char}   the same as s (vim-surround habit)
+    yss{char}          the same as ss
     ds{char}           delete the delimiters around the cursor (|ds|)
     cs{old}{new}       change them (|cs|)
     S{char}            in visual mode, around the selection (|v_S|)
@@ -19,7 +21,7 @@ tags: ys yss o_s
 | `t` | a tag: lvi asks for it, `div class="x"` |
 | other | the char on each side: `"text"` |
 
-Examples: `ysiw)` on `foo` gives `(foo)`; `cs"'` on `"hi"` gives `'hi'`;
+Examples: `saw)` on `foo` gives `(foo)`; `cs"'` on `"hi"` gives `'hi'`;
 `ds(` on `( a )` gives `a`.
 
 Each command is one undo step, works at each cursor, and |.| repeats it

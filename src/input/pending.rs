@@ -271,9 +271,11 @@ impl Pending {
                 Step::Wait
             }
             (Action::Surround, Some(op)) => self.surround(op),
-            (Action::Command(_) | Action::Operator(_), Some(_)) | (Action::Surround, None) => {
-                Step::Cancel
+            (Action::Surround, None) => {
+                self.operator = Some(Operator::Surround);
+                self.run(Resolution::OperatorLine(Operator::Surround), None)
             }
+            (Action::Command(_) | Action::Operator(_), Some(_)) => Step::Cancel,
         }
     }
 

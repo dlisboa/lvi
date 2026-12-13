@@ -270,7 +270,6 @@ pub static ALL: &[&Command] = &[
     &edit::delete_to_eol,
     &edit::change_to_eol,
     &edit::yank_line,
-    &edit::substitute_char,
     &edit::replace_char,
     &edit::paste_after,
     &edit::paste_before,

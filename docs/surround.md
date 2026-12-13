@@ -5,8 +5,9 @@ Code: `src/core/surround.rs` (delimiters), `src/commands/surround.rs` (commands)
 
 | Keys | Action |
 |---|---|
-| `ys{motion}{c}`, `ys{object}{c}` | Add the delimiters of `c` around the range. |
-| `yss{c}` | Add them around the line, without the indent. A count takes more lines. |
+| `s{motion}{c}`, `s{object}{c}` | Add the delimiters of `c` around the range: `saw)`. |
+| `ss{c}`, `S{c}` | Add them around the line, without the indent. A count takes more lines. |
+| `ys{motion}{c}`, `yss{c}` | The same as `s` and `ss`. |
 | `ds{c}` | Delete the innermost delimiters of `c` around the cursor. |
 | `cs{old}{new}` | Change the delimiters of `old` to the delimiters of `new`. |
 | `S{c}` (visual) | Add the delimiters around the selection. |
@@ -28,7 +29,9 @@ A charwise range drops its trailing white space first, so `ysw*` on `foo bar` gi
 
 ## How the keys resolve
 
-`y`, `d` and `c` are operators. In the operator-pending map, `s` is `Action::Surround`, and
+`s` is the operator `Operator::Surround` in normal mode (it replaces the vi substitute key), and
+`S` is `Action::Surround` with no operator, which runs the line form. `y`, `d` and `c` are also
+operators. In the operator-pending map, `s` is `Action::Surround`, and
 `Pending::surround` decides by the pending operator:
 
 ```

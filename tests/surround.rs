@@ -1,4 +1,4 @@
-//! Native surround: `ys`, `yss`, `ds`, `cs` and visual `S`.
+//! Native surround: `s`, `ss`, `S`, `ys`, `ds`, `cs` and visual `S`.
 
 use lvi::testing::harness::Harness;
 
@@ -110,4 +110,30 @@ fn surround_is_one_undo_step() {
 fn surround_dot_repeat() {
     assert_eq!(text_after("|foo bar", "ysiw\"W."), "\"foo\" \"bar\"");
     assert_eq!(text_after("'|a' 'b'", "ds'W."), "a b");
+}
+
+#[test]
+fn s_surrounds_a_text_object() {
+    assert_eq!(text_after("fo|o bar", "saw)"), "(foo) bar");
+    assert_eq!(text_after("fo|o bar", "saw("), "( foo ) bar");
+    assert_eq!(text_after("fo|o bar", "siw\""), "\"foo\" bar");
+    assert_eq!(text_after("(a |b)", "sib]"), "([a b])");
+}
+
+#[test]
+fn s_surrounds_a_motion_and_repeats() {
+    assert_eq!(text_after("|foo bar", "s$'"), "'foo bar'");
+    assert_eq!(text_after("|foo\nbar", "saw)j."), "(foo)\n(bar)");
+}
+
+#[test]
+fn ss_and_capital_s_surround_the_line() {
+    assert_eq!(text_after("  fo|o\nbar", "ss)"), "  (foo)\nbar");
+    assert_eq!(text_after("  fo|o\nbar", "S)"), "  (foo)\nbar");
+    assert_eq!(text_after("|a\nb\nc", "2S\""), "\"a\nb\"\nc");
+}
+
+#[test]
+fn s_no_longer_substitutes() {
+    assert_eq!(text_after("|foo", "s<Esc>"), "foo");
 }

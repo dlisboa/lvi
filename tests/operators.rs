@@ -105,10 +105,10 @@ fn cc_keeps_indent() {
 }
 
 #[test]
-fn change_to_eol_and_substitute() {
+fn change_to_eol_and_cl() {
     case("ab|cd", "C<Esc>", "a|b");
-    case("ab|cd", "s<Esc>", "a|bd");
-    case("ab|cd", "2s<Esc>", "a|b");
+    case("ab|cd", "cl<Esc>", "a|bd");
+    case("ab|cd", "c2l<Esc>", "a|b");
 }
 
 #[test]

@@ -40,6 +40,9 @@ pub fn default_keymaps() -> Keymaps {
     bind_windows(&mut maps.normal);
     bind_multicursor(&mut maps.normal, &mut maps.visual);
     maps.operator_pending.bind("s", Action::Surround);
+    // `s` is the surround operator (`saw)`), `S` surrounds the line.
+    maps.normal.bind("s", Action::Operator(Operator::Surround));
+    maps.normal.bind("S", Action::Surround);
     maps.visual.bind(
         "S",
         Action::AwaitChar(CharTarget::Command(&surround::visual_surround)),
@@ -129,7 +132,6 @@ fn bind_edits(map: &mut Keymap) {
         ("D", &edit::delete_to_eol),
         ("C", &edit::change_to_eol),
         ("Y", &edit::yank_line),
-        ("s", &edit::substitute_char),
         ("p", &edit::paste_after),
         ("P", &edit::paste_before),
         ("J", &edit::join_lines),

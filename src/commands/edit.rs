@@ -41,16 +41,6 @@ command!(yank_line, "Yank whole lines (yy)", |cx| {
 });
 
 command!(
-    substitute_char,
-    "Delete the char under the cursor and insert (cl)",
-    |cx| {
-        if !operate(cx.editor, Operator::Change, Motion::Right, cx.count) {
-            start_insert(cx.editor);
-        }
-    }
-);
-
-command!(
     replace_char,
     "Replace the char under the cursor with the next typed char",
     |cx| {

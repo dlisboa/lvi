@@ -270,7 +270,9 @@ The examples use `abc def` with the cursor on `b`:
 |---|---|---|---|
 | `x` | `dl` | `X` | `dh` |
 | `D` | `d$` | `C` | `c$` |
-| `s` | `cl` | `Y` | `yy` |
+| `Y` | `yy` | | |
+
+`s` is not the vi substitute key. It is the surround operator (`saw)`, see [surround.md](surround.md)); use `cl` to substitute.
 
 Other edit commands: `r{c}` (replace count chars, fails if the line is too short), `p` and `P`
 (paste after or before; whole lines go below or above the line), `J` (join with one space; no
