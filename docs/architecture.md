@@ -8,6 +8,7 @@ flowchart TB
   main["main.rs<br/>command-line arguments"] --> app
   input["term: input thread<br/>stdin bytes → KeyEvent"] -->|Event::Key| app
   lsp["lsp: reader threads"] -->|Event::Lsp| app
+  agent["agent: task threads"] -->|Event::Agent| app
   app["app.rs<br/>event loop"] --> keys["input<br/>Pending + Keymap<br/>keys → Action"]
   keys --> cmds["commands<br/>normal, insert, ex"]
   cmds --> editor["editor<br/>documents, views, mode, registers"]
@@ -74,5 +75,7 @@ There is one main thread. It owns the `Editor`. Other threads only produce event
 - Each language server has a reader thread and a writer thread (`lsp::client`). The reader sends
   `Event::Lsp`. The main thread sends messages through a channel to the writer, so it never waits
   for a server.
+- Each agent task has a stdout thread, a stderr thread and a wait thread (`agent::runner`). They
+  send `Event::Agent`. See [agents.md](agents.md).
 
 The main thread never blocks on I/O, except to save a file.
