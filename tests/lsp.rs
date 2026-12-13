@@ -191,8 +191,16 @@ fn lsp_stop_and_restart() {
     h.keys(":lsp-restart<CR>");
     assert!(
         h.message()
-            .is_some_and(|m| m.contains("No language server"))
+            .is_some_and(|m| m.contains("No language server is running")),
+        "{:?}",
+        h.message()
     );
+    assert_eq!(fake.count("initialize"), 1, "restart starts nothing");
+    h.keys(":lsp-start<CR>");
+    h.wait_until(|_| fake.count("initialize") == 2);
+    assert!(h.app.editor.current().1.lsp.is_some());
+    h.keys(":lsp-start<CR>");
+    assert!(h.message().is_some_and(|m| m.contains("running already")));
     let fake2 = FakeLsp::new();
     let (mut h, _) = start("lsp_restart2", &fake2);
     h.keys(":lsp-restart<CR>");

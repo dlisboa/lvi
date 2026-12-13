@@ -5,7 +5,7 @@ use super::{ExArgs, ExCommand};
 use crate::editor::{Editor, ExRequest, LspAction};
 
 /// The commands of this module, in match order.
-pub static COMMANDS: [ExCommand; 3] = [
+pub static COMMANDS: [ExCommand; 4] = [
     ExCommand {
         name: "lsp-log",
         abbrev: "lsp-log",
@@ -16,10 +16,19 @@ pub static COMMANDS: [ExCommand; 3] = [
         run: |editor, args| request(editor, args, LspAction::Log),
     },
     ExCommand {
+        name: "lsp-start",
+        abbrev: "lsp-start",
+        aliases: &[],
+        doc: "Start the language server of this buffer, if none is running",
+        bang: false,
+        takes_args: false,
+        run: |editor, args| request(editor, args, LspAction::Start),
+    },
+    ExCommand {
         name: "lsp-restart",
         abbrev: "lsp-restart",
         aliases: &[],
-        doc: "Restart the language server of this buffer",
+        doc: "Restart the running language server of this buffer",
         bang: false,
         takes_args: false,
         run: |editor, args| request(editor, args, LspAction::Restart),

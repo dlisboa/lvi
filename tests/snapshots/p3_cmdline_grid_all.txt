@@ -2,7 +2,7 @@ cursor: Some((5, 15)) Bar
   1 a
 ~
 ~
-╭─ commands 1/83 · page 1/3 ───────────────────────────────────────────╮
+╭─ commands 1/84 · page 1/3 ───────────────────────────────────────────╮
 │ balt              buffer-next               copy                     │
 │ bdelete           buffer-picker             copy-lines               │
 │ bnext             buffer-previous           dedent                   │

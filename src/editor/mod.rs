@@ -163,14 +163,16 @@ pub enum ExRequest {
     Lsp(LspAction),
 }
 
-/// What `:lsp-log`, `:lsp-restart` and `:lsp-stop` ask for.
+/// What `:lsp-log`, `:lsp-start`, `:lsp-restart` and `:lsp-stop` ask for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LspAction {
     /// Open the server's log file.
     Log,
-    /// Stop the server and start it again.
+    /// Start the server of the buffer, if none is running.
+    Start,
+    /// Stop the running server and start it again.
     Restart,
-    /// Stop the server. It does not start again until `:lsp-restart`.
+    /// Stop the server. It does not start again until `:lsp-start`.
     Stop,
 }
 

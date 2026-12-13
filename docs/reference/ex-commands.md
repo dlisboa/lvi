@@ -45,7 +45,8 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:balt` | `:balt` | `:buffer-alternate` |  | Show the alternate buffer (as :e# and <C-^>) |
 | `:set` | `:se` | `:option` |  | Set or show options: :set nu nonu nu! ts=2 ts? |
 | `:lsp-log` | `:lsp-log` |  |  | Open the log (stderr) of the language server of this buffer |
-| `:lsp-restart` | `:lsp-restart` |  |  | Restart the language server of this buffer |
+| `:lsp-start` | `:lsp-start` |  |  | Start the language server of this buffer, if none is running |
+| `:lsp-restart` | `:lsp-restart` |  |  | Restart the running language server of this buffer |
 | `:lsp-stop` | `:lsp-stop` |  |  | Stop the language server of this buffer |
 | `:format` | `:form` | `:fmt` |  | Format the buffer with the language server |
 | `:help` | `:h` |  |  | Show the help for a tag, or the help index |

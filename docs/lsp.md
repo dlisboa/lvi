@@ -168,7 +168,8 @@ because the document maps them in the same place as its marks.
 | `lvi --health` | Each server: found on `PATH` or not, its languages, and its root for the current directory. |
 | `:lsp-log` | Open the log of the server of this buffer (its stderr). |
 | `:lsp-stop` | Stop the server (`shutdown`, `exit`). It stays stopped for its buffers. |
-| `:lsp-restart` | Stop the server, then start it again at the next sync. |
+| `:lsp-start` | Start the server of this buffer, if none runs. Clears the earlier failures first. |
+| `:lsp-restart` | Stop the running server, then start it again at the next sync. With no server running it fails and starts nothing. |
 
 ## 8. Features
 

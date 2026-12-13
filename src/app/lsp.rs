@@ -181,7 +181,8 @@ impl<B: Backend> App<B> {
         }
     }
 
-    /// `:lsp-log`, `:lsp-restart`, `:lsp-stop` for the current buffer.
+    /// `:lsp-log`, `:lsp-start`, `:lsp-restart`, `:lsp-stop` for the
+    /// current buffer.
     pub(super) fn run_lsp_action(&mut self, action: LspAction) {
         let doc = self.editor.current().1;
         let language = doc
@@ -191,11 +192,48 @@ impl<B: Backend> App<B> {
         let server = doc.lsp.as_ref().map(|l| ServerId(l.server));
         match (action, server) {
             (LspAction::Log, _) => self.open_log(language),
-            (LspAction::Stop | LspAction::Restart, None) => {
-                self.editor.set_error("No language server for this buffer");
+            (LspAction::Stop, None) => {
+                self.editor
+                    .set_error("No language server is running for this buffer");
+            }
+            (LspAction::Restart, None) => self
+                .editor
+                .set_error("No language server is running for this buffer (:lsp-start starts one)"),
+            (LspAction::Start, None) => self.start_server(),
+            (LspAction::Start, Some(id)) => {
+                let language = self
+                    .lsp
+                    .as_ref()
+                    .and_then(|l| l.registry.server(id))
+                    .map_or("", |s| s.language);
+                self.editor
+                    .set_info(format!("The {language} language server is running already"));
             }
             (LspAction::Stop, Some(id)) => self.stop_server(id, false),
             (LspAction::Restart, Some(id)) => self.stop_server(id, true),
+        }
+    }
+
+    /// `:lsp-start`: try to attach a server to the current buffer again.
+    /// A server that was stopped or failed before gets a new try.
+    fn start_server(&mut self) {
+        let Some(lsp) = self.lsp.as_mut() else { return };
+        lsp.registry.forget_failures();
+        lsp.no_server.remove(&self.editor.current().1.id);
+        self.sync_lsp();
+        let doc = self.editor.current().1;
+        let started = doc
+            .lsp
+            .as_ref()
+            .and_then(|l| self.lsp.as_ref()?.registry.server(ServerId(l.server)))
+            .map(|s| s.language);
+        match started {
+            Some(language) => self
+                .editor
+                .set_info(format!("Started the {language} language server")),
+            None => self
+                .editor
+                .set_error("No language server for this buffer, or it did not start"),
         }
     }
 

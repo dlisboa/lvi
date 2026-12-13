@@ -57,14 +57,14 @@ fn l_tab_shows_all_commands_that_start_with_l_in_a_grid() {
     h.keys(":l<Tab>");
     let rows = grid_rows(&h);
     let all = rows.join("\n");
-    for name in ["ls", "lsp-log", "lsp-restart", "lsp-stop"] {
+    for name in ["ls", "lsp-log", "lsp-restart", "lsp-start", "lsp-stop"] {
         assert!(all.contains(name), "{name} is in the grid:\n{all}");
     }
     assert!(
         !all.contains("write") && !all.contains("quit"),
         "only the l commands:\n{all}"
     );
-    assert!(rows[0].contains("commands 1/4"), "{}", rows[0]);
+    assert!(rows[0].contains("commands 1/5"), "{}", rows[0]);
     assert!(
         rows[1].contains("ls") && rows[1].contains("lsp-stop"),
         "one row of cells: {}",
@@ -133,7 +133,7 @@ fn the_cells_fill_the_columns_from_the_top() {
     );
     assert!(rows[7].contains("buffer-close"), "{}", rows[7]);
     assert!(rows[8].contains("buffer-list"), "{}", rows[8]);
-    assert!(rows[0].contains("commands 1/83 · page 1/3"), "{}", rows[0]);
+    assert!(rows[0].contains("commands 1/84 · page 1/3"), "{}", rows[0]);
 }
 
 #[test]
