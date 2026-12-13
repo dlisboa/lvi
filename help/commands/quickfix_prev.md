@@ -2,6 +2,6 @@
 
 `[count][q`
 
-Go to the previous item of the quickfix list. The same as |:cprevious|.
+Go to the previous item of the quickfix list.
 
 See also: |quickfix|

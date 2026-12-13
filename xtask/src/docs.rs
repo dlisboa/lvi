@@ -8,8 +8,8 @@
 
 use std::fs;
 
-use lvi::commands::ex::EX_COMMANDS;
 use lvi::commands::ex::set::{OPTION_SPECS, OptionKind};
+use lvi::commands::ex::{EX_COMMANDS, hidden_commands};
 use lvi::input::default_keys::default_keymaps;
 use lvi::input::keymap::Keymap;
 
@@ -62,7 +62,26 @@ fn ex_commands() -> String {
             c.doc
         ));
     }
+    out.push_str(&hidden_table());
     out.push_str(&options_table());
+    out
+}
+
+/// The hidden commands: their code stays, but they do not run.
+fn hidden_table() -> String {
+    let mut out = String::from("\n## Hidden commands\n\n");
+    out.push_str("These commands are in the code, but they are hidden: they do not run, and they are not in the list above, in the completion or in `:help`. See `commands::ex::HIDDEN`.\n\n");
+    out.push_str("| Name | Shortest form | Aliases | Description |\n|---|---|---|---|\n");
+    for c in hidden_commands() {
+        let aliases: Vec<String> = c.aliases.iter().map(|a| format!("`:{a}`")).collect();
+        out.push_str(&format!(
+            "| `:{}` | `:{}` | {} | {} |\n",
+            c.name,
+            c.abbrev,
+            aliases.join(", "),
+            c.doc
+        ));
+    }
     out
 }
 

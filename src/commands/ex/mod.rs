@@ -85,9 +85,17 @@ pub struct ExCommand {
     pub run: ExFn,
 }
 
-/// All ex commands, in match order. `docs/reference/ex-commands.md` is
-/// generated from it.
-pub static EX_COMMANDS: LazyLock<Vec<ExCommand>> = LazyLock::new(|| {
+/// The commands that are hidden. The code of each one stays where it is,
+/// but nothing can run it, and it is not in `EX_COMMANDS`: `find`, the
+/// completion, the command picker, `:help` and the generated reference
+/// do not see it. To bring a command back, delete its name here (and
+/// move its help page back from `help/hidden/`). To remove it for good,
+/// delete its code too.
+pub const HIDDEN: [&str; 4] = ["xit", "copen", "cnext", "cprevious"];
+
+/// All ex commands, hidden or not, in match order. Only the code that
+/// lists the hidden commands should use this: use `EX_COMMANDS`.
+pub static ALL_COMMANDS: LazyLock<Vec<ExCommand>> = LazyLock::new(|| {
     let misc = [ExCommand {
         name: "nohlsearch",
         abbrev: "noh",
@@ -112,6 +120,24 @@ pub static EX_COMMANDS: LazyLock<Vec<ExCommand>> = LazyLock::new(|| {
     ]
     .concat()
 });
+
+/// The ex commands that work, in match order. `docs/reference/ex-commands.md`
+/// is generated from it.
+pub static EX_COMMANDS: LazyLock<Vec<ExCommand>> = LazyLock::new(|| {
+    ALL_COMMANDS
+        .iter()
+        .filter(|c| !HIDDEN.contains(&c.name))
+        .copied()
+        .collect()
+});
+
+/// The hidden commands, in the order of `HIDDEN`.
+pub fn hidden_commands() -> Vec<&'static ExCommand> {
+    HIDDEN
+        .iter()
+        .filter_map(|name| ALL_COMMANDS.iter().find(|c| c.name == *name))
+        .collect()
+}
 
 /// The command that `name` selects, if any.
 pub fn find(name: &str) -> Option<&'static ExCommand> {

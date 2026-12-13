@@ -183,3 +183,17 @@ Code: `src/commands/cmdline.rs`.
 | after `:e`, `:w`, `:sp`, `:vs`, `:r`, `:cd` | files and directories (`~` is the home directory; directories end with `/`) |
 | after `:b`, `:bd` | the paths of open buffers |
 | after `:set` | option names |
+
+## Hidden commands
+
+A command can be hidden without deleting its code. `commands::ex::HIDDEN` lists the names. A hidden
+command is not in `EX_COMMANDS`, so `find` does not match it (the user gets `E492`), the completion
+and the `<Space>:` picker do not offer it, and `:help` and the generated reference do not list it.
+`ALL_COMMANDS` still has it, and `docs/reference/ex-commands.md` lists the hidden commands in their
+own table. Their help pages are in `help/hidden/`, where no tag reaches them.
+
+To bring a command back: delete its name from `HIDDEN` and move its page back to `help/ex/`. To
+remove it for good: delete its code, its page and its name.
+
+Hidden now: `:xit`, `:copen`, `:cnext`, `:cprevious`. The keys `]q` and `[q` still go through the
+quickfix list, because they run the command directly, not through the ex line.

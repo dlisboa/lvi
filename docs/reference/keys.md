@@ -92,11 +92,11 @@
 | `[c` | Go to the start of the previous class or type ([c) |
 | `[d` | Go to the previous diagnostic ([d) |
 | `[f` | Go to the start of the previous function ([f) |
-| `[q` | Go to the previous quickfix item ([q, :cprev) |
+| `[q` | Go to the previous quickfix item ([q) |
 | `]c` | Go to the start of the next class or type (]c) |
 | `]d` | Go to the next diagnostic (]d) |
 | `]f` | Go to the start of the next function (]f) |
-| `]q` | Go to the next quickfix item (]q, :cnext) |
+| `]q` | Go to the next quickfix item (]q) |
 | `<C-]>` | In a help window: show the help of the |tag| under the cursor (<C-]>) |
 | `^` | First non-blank char of line |
 | `<C-^>` | Show the alternate buffer (<C-^>) |

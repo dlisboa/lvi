@@ -14,7 +14,7 @@ Press |:| to type an ex command, then `<CR>`. `<Esc>` cancels.
 
 ## Files and quitting
 
-|:write| |:wq| |:xit| |:quit| |:qall| |:wall| |:wqall| |:edit| |:read|
+|:write| |:wq| |:quit| |:qall| |:wall| |:wqall| |:edit| |:read|
 
 ## Lines
 
@@ -32,5 +32,5 @@ Press |:| to type an ex command, then `<CR>`. `<Esc>` cancels.
 ## Other
 
 |:!| |:shell| |:cd| |:pwd| |:set| |:help|
-|:format| |:copen| |:cnext| |:cprevious|
+|:format|
 |:lsp-log| |:lsp-restart| |:lsp-stop|

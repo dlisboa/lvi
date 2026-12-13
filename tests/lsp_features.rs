@@ -116,7 +116,11 @@ fn gr_fills_quickfix() {
     h.keys("[q");
     assert_eq!(cursor(&h), 20);
     h.keys(":copen<CR>");
-    assert!(h.screen().contains("lib.rs:1:8"));
+    assert_eq!(
+        h.message().as_deref(),
+        Some("E492: Not an editor command: copen"),
+        ":copen is hidden"
+    );
 }
 
 #[test]

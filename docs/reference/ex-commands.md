@@ -8,7 +8,6 @@ A command matches its full name, any prefix of the name that starts with the abb
 |---|---|---|---|---|
 | `:write` | `:w` |  | yes | Write the buffer to its file, or to the given file |
 | `:wq` | `:wq` | `:write-quit` | yes | Write the buffer, then quit |
-| `:xit` | `:x` | `:exit`, `:write-quit-if-modified` | yes | Write the buffer if it is modified, then quit |
 | `:quit` | `:q` |  | yes | Quit; refuse if the buffer has unsaved changes, unless ! |
 | `:qall` | `:qa` | `:quit-all` | yes | Quit; refuse if any buffer has unsaved changes, unless ! |
 | `:edit` | `:e` | `:open` | yes | Open a file; without a file, reload the current file |
@@ -48,15 +47,23 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:lsp-restart` | `:lsp-restart` |  |  | Restart the language server of this buffer |
 | `:lsp-stop` | `:lsp-stop` |  |  | Stop the language server of this buffer |
 | `:format` | `:form` | `:fmt` |  | Format the buffer with the language server |
-| `:copen` | `:cope` | `:quickfix-list` |  | List the quickfix items |
-| `:cnext` | `:cn` | `:quickfix-next` |  | Go to the next quickfix item |
-| `:cprevious` | `:cp` | `:cprev`, `:quickfix-prev` |  | Go to the previous quickfix item |
 | `:help` | `:h` |  |  | Show the help for a tag, or the help index |
 | `:find-file` | `:find-file` | `:Files`, `:file-picker` |  | Open the file fuzzy picker |
 | `:buffer-picker` | `:buffer-picker` | `:Buffers` |  | Open the buffer fuzzy picker |
 | `:symbols` | `:symbols` | `:symbol-picker` |  | Open the document symbol picker |
 | `:grep` | `:gr` | `:Grep`, `:global-search` |  | Search across workspace files: :grep {pattern} |
 | `:nohlsearch` | `:noh` | `:clear-search-highlight` |  | Hide the search highlight until the next search |
+
+## Hidden commands
+
+These commands are in the code, but they are hidden: they do not run, and they are not in the list above, in the completion or in `:help`. See `commands::ex::HIDDEN`.
+
+| Name | Shortest form | Aliases | Description |
+|---|---|---|---|
+| `:xit` | `:x` | `:exit`, `:write-quit-if-modified` | Write the buffer if it is modified, then quit |
+| `:copen` | `:cope` | `:quickfix-list` | List the quickfix items |
+| `:cnext` | `:cn` | `:quickfix-next` | Go to the next quickfix item |
+| `:cprevious` | `:cp` | `:cprev`, `:quickfix-prev` | Go to the previous quickfix item |
 
 ## Options for `:set`
 

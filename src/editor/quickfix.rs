@@ -1,6 +1,6 @@
 //! The quickfix list: locations from `gr` (and later from `:grep` and
-//! `:make`). `:copen` lists them; `:cnext`/`]q` and `:cprev`/`[q` go
-//! through them.
+//! `:make`). `]q` and `[q` go through them. (`:copen`, `:cnext` and
+//! `:cprevious` are hidden: `commands::ex::HIDDEN`.)
 
 use std::path::PathBuf;
 

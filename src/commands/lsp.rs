@@ -92,17 +92,13 @@ command!(
     }
 );
 
-command!(
-    quickfix_next,
-    "Go to the next quickfix item (]q, :cnext)",
-    |cx| {
-        quickfix_step(cx.editor, cx.count_or(1), true);
-    }
-);
+command!(quickfix_next, "Go to the next quickfix item (]q)", |cx| {
+    quickfix_step(cx.editor, cx.count_or(1), true);
+});
 
 command!(
     quickfix_prev,
-    "Go to the previous quickfix item ([q, :cprev)",
+    "Go to the previous quickfix item ([q)",
     |cx| {
         quickfix_step(cx.editor, cx.count_or(1), false);
     }

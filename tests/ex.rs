@@ -33,7 +33,7 @@ fn abbrev_matching() {
     assert_eq!(name("writex"), None);
     assert_eq!(name("write-quit"), Some("wq"));
     assert_eq!(name("wq"), Some("wq"));
-    assert_eq!(name("x"), Some("xit"));
+    assert_eq!(name("x"), None, ":x is hidden");
     assert_eq!(name("q"), Some("quit"));
     assert_eq!(name("qa"), Some("qall"));
     assert_eq!(name("quit-all"), Some("qall"));
@@ -162,8 +162,10 @@ fn wq_writes_and_quits() {
     assert!(h.app.editor.should_quit);
 }
 
+/// The hidden `:xit` still works as code: run its function directly.
+/// Delete this test when the code of `:xit` goes.
 #[test]
-fn x_writes_only_when_modified() {
+fn hidden_xit_writes_only_when_modified() {
     let dir = tmp("xit");
     let path = dir.join("a.txt");
     fs::write(&path, "abc\n").expect("write");
@@ -172,7 +174,16 @@ fn x_writes_only_when_modified() {
         .expect("mtime");
     std::thread::sleep(Duration::from_millis(20));
     let mut h = open(&path);
-    h.keys(":x<CR>");
+    let xit = lvi::commands::ex::hidden_commands()
+        .into_iter()
+        .find(|c| c.name == "xit")
+        .expect("xit stays in the code");
+    let args = lvi::commands::ex::ExArgs {
+        bang: false,
+        args: String::new(),
+        range: None,
+    };
+    (xit.run)(&mut h.app.editor, &args).expect("xit runs");
     assert!(h.app.editor.should_quit);
     let after = fs::metadata(&path)
         .and_then(|m| m.modified())
@@ -301,4 +312,82 @@ fn unknown_command_and_bad_bang() {
     );
     h.keys(":qa!x<CR>");
     assert!(h.message().is_some());
+}
+
+/// The ex commands that are hidden: the code stays, but nothing can run
+/// them (`commands::ex::HIDDEN`).
+const HIDDEN: [&str; 4] = ["xit", "copen", "cnext", "cprevious"];
+
+#[test]
+fn hidden_commands_are_not_found_by_any_name() {
+    use lvi::commands::ex::{ALL_COMMANDS, EX_COMMANDS, HIDDEN as LIST, hidden_commands};
+    assert_eq!(LIST, HIDDEN);
+    for name in [
+        "xit",
+        "x",
+        "exit",
+        "write-quit-if-modified",
+        "copen",
+        "cope",
+        "quickfix-list",
+        "cnext",
+        "cn",
+        "quickfix-next",
+        "cprevious",
+        "cp",
+        "cprev",
+        "quickfix-prev",
+    ] {
+        assert!(find(name).is_none(), ":{name} is hidden");
+    }
+    for name in HIDDEN {
+        assert!(
+            EX_COMMANDS.iter().all(|c| c.name != name),
+            "{name} is not listed"
+        );
+        assert!(
+            ALL_COMMANDS.iter().any(|c| c.name == name),
+            "{name} stays in the code"
+        );
+    }
+    let hidden: Vec<&str> = hidden_commands().iter().map(|c| c.name).collect();
+    assert_eq!(hidden, HIDDEN);
+    // The neighbors work as before.
+    assert_eq!(find("wq").map(|c| c.name), Some("wq"));
+    assert_eq!(find("wqa").map(|c| c.name), Some("wqall"));
+    assert_eq!(find("xa").map(|c| c.name), Some("wqall"));
+}
+
+#[test]
+fn a_hidden_command_is_an_unknown_command() {
+    let mut h = Harness::new("hello\n");
+    for (typed, name) in [
+        (":xit", "xit"),
+        (":x", "x"),
+        (":copen", "copen"),
+        (":cn", "cn"),
+        (":cprev", "cprev"),
+    ] {
+        h.keys(&format!("{typed}<CR>"));
+        assert_eq!(
+            h.message(),
+            Some(format!("E492: Not an editor command: {name}")),
+            "{typed}"
+        );
+    }
+    assert!(!h.app.editor.should_quit, ":x did not quit");
+}
+
+#[test]
+fn hidden_commands_are_not_offered_or_documented() {
+    let mut h = Harness::new("hello\n");
+    h.keys(":cop<Tab>");
+    assert!(!h.screen().contains("copen"), "{}", h.screen());
+    h.keys("<Esc>:help :xit<CR>");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("E149: Sorry, no help for :xit")
+    );
+    h.keys(":help :copen<CR>");
+    assert!(h.message().is_some_and(|m| m.starts_with("E149")));
 }
