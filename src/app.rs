@@ -81,6 +81,8 @@ pub struct App<B: Backend> {
     pub clock: Clock,
     /// When the pending keys started to wait, for the which-key delay.
     pending_since: Option<std::time::Instant>,
+    /// When the spinner of the language servers showed its current frame.
+    spinner_since: std::time::Instant,
     /// The LSP client, if enabled (`enable_lsp`).
     pub lsp: Option<lsp::LspState>,
     /// The cursor cell of the last frame, where popups open.
@@ -110,6 +112,7 @@ impl<B: Backend> App<B> {
             layers: Compositor::default(),
             clock: Clock::System,
             pending_since: None,
+            spinner_since: std::time::Instant::now(),
             lsp: None,
             last_cursor: None,
             insert_ctrl_x: false,

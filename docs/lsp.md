@@ -89,6 +89,24 @@ The registry answers requests from the server itself: `workspace/configuration` 
 each item, and other requests (`client/registerCapability`, `window/workDoneProgress/create`) get
 `null`.
 
+### The spinner
+
+The status line shows that a server is busy, and not what it does. A server sends `$/progress`
+messages with titles and counts (`12/90 crates`), and they change many times each second, so no
+one can read them. `Editor::lsp_activity` (`LspActivity`) holds what the spinner needs:
+
+- `tokens`: the work that has begun and not ended. `on_progress` adds `<server>:<token>` at `begin`
+  and removes it at `end`. `report` changes nothing. When a server exits, its tokens go, because
+  it will never send `end`.
+- `starting`: true while a server has not answered `initialize` (`Registry::any_starting`).
+  `sync_lsp` sets it after each event.
+- `frame`: the frame of the spinner. `App::tick` moves it on every `SPINNER_MS` (80 ms) while
+  `is_busy()`. The event loop wakes at that time (`App::next_deadline`), so the spinner turns even
+  when nothing else happens.
+
+The segment `LspStatus` shows the frame while the servers are busy. When they are not, it shows
+`LSP` for a buffer that has a server, and nothing for the other buffers.
+
 ## 5. Document sync
 
 Code: `src/app/lsp.rs`, `src/editor/lsp_state.rs`, `src/lsp/protocol.rs`.

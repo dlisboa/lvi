@@ -94,16 +94,25 @@ pub enum SurroundRequest {
     Replace(Vec<crate::core::surround::Delimiters>),
 }
 
-/// Active LSP work-done progress (`$/progress`) shown as a spinner in the
-/// status line.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LspProgress {
-    /// Short task title from the language server.
-    pub title: String,
-    /// Optional completion percentage (0..=100).
-    pub percentage: Option<u8>,
-    /// Spinner animation frame index.
+/// What the language servers are busy with, for the spinner in the status
+/// line. The spinner shows that there is work, not what it is: the
+/// messages of a server change too fast to read.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LspActivity {
+    /// The work-done progress that has begun and not ended, as
+    /// `<server>:<token>`.
+    pub tokens: Vec<String>,
+    /// True while a server has started and has not answered `initialize`.
+    pub starting: bool,
+    /// The spinner frame. `App::tick` advances it while the servers are busy.
     pub frame: usize,
+}
+
+impl LspActivity {
+    /// True if the spinner shows.
+    pub fn is_busy(&self) -> bool {
+        self.starting || !self.tokens.is_empty()
+    }
 }
 
 /// A picker that a command asks `App` to open.
@@ -237,7 +246,7 @@ pub struct Editor {
     /// Requests for the language server, sent by the app after the event.
     pub lsp_requests: Vec<lsp_state::LspRequest>,
     /// Active LSP progress notification for the status line spinner.
-    pub lsp_progress: Option<LspProgress>,
+    pub lsp_activity: LspActivity,
     /// Planned `:s` edits previewed in place while typing in command-line mode.
     pub sub_preview: Vec<crate::core::changeset::Edit>,
     /// True when lvi started with no file and the start screen is visible.
@@ -303,7 +312,7 @@ impl Editor {
             ex_requests: Vec::new(),
             picker_request: None,
             lsp_requests: Vec::new(),
-            lsp_progress: None,
+            lsp_activity: LspActivity::default(),
             sub_preview: Vec::new(),
             show_start_screen: false,
             recent_files: Vec::new(),

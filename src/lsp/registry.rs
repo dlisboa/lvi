@@ -100,6 +100,11 @@ impl Registry {
         }
     }
 
+    /// True if a server has started and has not answered `initialize` yet.
+    pub fn any_starting(&self) -> bool {
+        self.servers.iter().any(|s| s.alive && !s.ready)
+    }
+
     /// The server for a file of `language` at `path` (absolute), started
     /// if needed. `None` if no server for the language starts.
     pub fn ensure_for(&mut self, language: &str, path: &Path) -> Option<ServerId> {

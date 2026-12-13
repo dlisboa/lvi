@@ -133,16 +133,19 @@ fn render_segment(
     }
 }
 
-const SPINNER: &[char] = &['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+/// The frames of the spinner. `App::tick` shows the next one every
+/// `SPINNER_MS`.
+pub const SPINNER: &[char] = &['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+
+/// How long a frame of the spinner shows, in milliseconds.
+pub const SPINNER_MS: u64 = 80;
 
 fn lsp_status_parts(editor: &Editor, doc: &Document, base: Style) -> Vec<Part> {
-    if let Some(prog) = &editor.lsp_progress {
-        let spin = SPINNER[prog.frame % SPINNER.len()];
-        let label = match prog.percentage {
-            Some(p) => format!("{spin} {} {p}%", prog.title),
-            None => format!("{spin} {}", prog.title),
-        };
-        return vec![(label, base)];
+    let activity = &editor.lsp_activity;
+    if activity.is_busy() {
+        let spin = SPINNER[activity.frame % SPINNER.len()];
+        let style = base.patch(editor.config.theme.diagnostic_info);
+        return vec![(spin.to_string(), style)];
     }
     if doc.lsp.is_some() {
         return vec![("LSP".to_string(), base)];

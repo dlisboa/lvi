@@ -85,6 +85,11 @@ impl<B: Backend> App<B> {
         let incoming = match event {
             LspEvent::Message(msg) => lsp.registry.on_message(id, &msg),
             LspEvent::Exited(reason) => {
+                let prefix = format!("{}:", id.0);
+                self.editor
+                    .lsp_activity
+                    .tokens
+                    .retain(|t| !t.starts_with(&prefix));
                 if let Some(language) = lsp.registry.on_exit(id) {
                     let detail = last_log_line(language).unwrap_or(reason);
                     let text = format!("The {language} language server exited: {detail}");
@@ -112,7 +117,7 @@ impl<B: Backend> App<B> {
     fn on_notification(&mut self, id: ServerId, method: &str, params: &Json) {
         match method {
             "textDocument/publishDiagnostics" => self.on_diagnostics(id, params),
-            "$/progress" => self.on_progress(params),
+            "$/progress" => self.on_progress(id, params),
             "window/showMessage" => {
                 if let Some(text) = params.get("message").and_then(Json::as_str) {
                     self.editor.set_info(text.to_string());
@@ -122,41 +127,20 @@ impl<B: Backend> App<B> {
         }
     }
 
-    fn on_progress(&mut self, params: &Json) {
-        let Some(value) = params.get("value") else {
-            return;
+    /// `$/progress`: remember which work has begun and not ended. The
+    /// title, the message and the percentage are not shown (see
+    /// `LspActivity`), so `report` changes nothing.
+    fn on_progress(&mut self, server: ServerId, params: &Json) {
+        let token = match params.get("token") {
+            Some(Json::Str(s)) => s.clone(),
+            Some(Json::Int(n)) => n.to_string(),
+            _ => return,
         };
-        let pct = value
-            .get("percentage")
-            .and_then(Json::as_u64)
-            .and_then(|p| u8::try_from(p.min(100)).ok());
-        match value.get("kind").and_then(Json::as_str) {
-            Some("begin") => {
-                let title = value
-                    .get("title")
-                    .and_then(Json::as_str)
-                    .unwrap_or("LSP")
-                    .to_string();
-                self.editor.lsp_progress = Some(crate::editor::LspProgress {
-                    title,
-                    percentage: pct,
-                    frame: 0,
-                });
-            }
-            Some("report") => {
-                if let Some(prog) = &mut self.editor.lsp_progress {
-                    if let Some(msg) = value.get("message").and_then(Json::as_str)
-                        && !msg.is_empty()
-                    {
-                        prog.title = msg.to_string();
-                    }
-                    if pct.is_some() {
-                        prog.percentage = pct;
-                    }
-                    prog.frame = prog.frame.wrapping_add(1);
-                }
-            }
-            Some("end") => self.editor.lsp_progress = None,
+        let key = format!("{}:{token}", server.0);
+        let tokens = &mut self.editor.lsp_activity.tokens;
+        match params.path(&["value", "kind"]).and_then(Json::as_str) {
+            Some("begin") if !tokens.contains(&key) => tokens.push(key),
+            Some("end") => tokens.retain(|t| *t != key),
             _ => {}
         }
     }
@@ -238,6 +222,7 @@ impl<B: Backend> App<B> {
             self.editor.lsp_requests.clear();
             return;
         };
+        self.editor.lsp_activity.starting = lsp.registry.any_starting();
         let ids: Vec<DocId> = self.editor.docs.keys().copied().collect();
         for id in &ids {
             sync_doc(lsp, &mut self.editor, *id);

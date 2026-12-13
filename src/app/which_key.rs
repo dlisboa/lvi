@@ -19,9 +19,24 @@ const PREVIEW: usize = 40;
 
 impl<B: Backend> App<B> {
     /// When the which-key popup must open, if the keys stay pending.
-    pub fn next_deadline(&self) -> Option<Instant> {
+    fn which_key_deadline(&self) -> Option<Instant> {
         let since = self.pending_since?;
         (!self.layers.has("which-key")).then(|| since + self.which_key_delay())
+    }
+
+    /// When the spinner of the language servers moves on, if they are busy.
+    fn spinner_deadline(&self) -> Option<Instant> {
+        let busy = self.editor.lsp_activity.is_busy();
+        busy.then(|| self.spinner_since + Duration::from_millis(crate::ui::statusline::SPINNER_MS))
+    }
+
+    /// The next time that `tick` has work: the which-key popup or the
+    /// spinner.
+    pub fn next_deadline(&self) -> Option<Instant> {
+        match (self.which_key_deadline(), self.spinner_deadline()) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        }
     }
 
     fn which_key_delay(&self) -> Duration {
@@ -32,9 +47,15 @@ impl<B: Backend> App<B> {
     /// this when it wakes up without an event; tests call it through
     /// `Harness::tick`.
     pub fn tick(&mut self) {
-        let due = self
-            .next_deadline()
-            .is_some_and(|deadline| self.clock.now() >= deadline);
+        let now = self.clock.now();
+        if self.spinner_deadline().is_some_and(|d| now >= d) {
+            self.editor.lsp_activity.frame = self.editor.lsp_activity.frame.wrapping_add(1);
+            self.spinner_since = now;
+        } else if !self.editor.lsp_activity.is_busy() {
+            self.editor.lsp_activity.frame = 0;
+            self.spinner_since = now;
+        }
+        let due = self.which_key_deadline().is_some_and(|d| now >= d);
         if due && let Some(popup) = self.which_key_content() {
             self.layers.push(Box::new(popup));
         }

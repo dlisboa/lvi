@@ -4,7 +4,6 @@
 
 use lvi::config::options::InlineDiagnostics;
 use lvi::config::themes;
-use lvi::editor::LspProgress;
 use lvi::editor::lsp_state::{Diagnostic, Severity};
 use lvi::term::backend::{Backend, TerminalBackend};
 use lvi::testing::harness::Harness;
@@ -151,17 +150,4 @@ fn inline_diagnostic_cursorline_only() {
     h.app.render().expect("render");
     let off = h.screen();
     assert!(!off.contains("■ unused"), "{off}");
-
-    // Verify LSP progress spinner in statusline.
-    h.app.editor.lsp_progress = Some(LspProgress {
-        title: "Indexing".into(),
-        percentage: Some(50),
-        frame: 0,
-    });
-    h.app.render().expect("render");
-    let prog = h.screen();
-    assert!(
-        prog.contains("Indexing 50%"),
-        "progress spinner shown:\n{prog}"
-    );
 }
