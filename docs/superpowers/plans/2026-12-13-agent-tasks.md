@@ -11,7 +11,7 @@ Each task: write the failing test, make it pass, run `cargo xtask check`, commit
 - [x] 1.3 `editor::tasks` (`TaskList`, `Task`, status, log cap) and `Event::Agent`.
 - [x] 1.4 `agent::runner` (spawn, process group, reader threads, `Spawner`, cancel) and the fake
       spawner in `testing`.
-- [ ] 1.5 `app::agent` (start, queue by `max_parallel`, events, cancel, quit) and the ex commands
+- [x] 1.5 `app::agent` (start, queue by `max_parallel`, events, cancel, quit) and the ex commands
       `:ai`, `:tasks`, `:task-open`, `:task-cancel`.
 - [ ] 1.6 UI: statusline segment `Agents`, `PickerRequest::Tasks`, the task window, `<Space>a`.
 - [ ] 1.7 Changes on disk: reload clean buffers, warn for dirty ones.

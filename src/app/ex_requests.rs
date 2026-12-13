@@ -34,6 +34,7 @@ impl<B: Backend> App<B> {
                 ExRequest::Global { command } => self.run_global(&command),
                 ExRequest::Shell { command } => self.run_shell(command.as_deref()),
                 ExRequest::Lsp(action) => self.run_lsp_action(action),
+                ExRequest::Agent(request) => self.run_agent_request(request),
             }
         }
     }

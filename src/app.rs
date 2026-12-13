@@ -11,7 +11,7 @@
 //! the same code as the terminal. `docs/keypress-lifecycle.md` follows one
 //! key through all of it.
 
-mod agent;
+pub mod agent;
 mod ex_requests;
 pub mod lsp;
 mod lsp_edits;
@@ -88,6 +88,8 @@ pub struct App<B: Backend> {
     pub lsp: Option<lsp::LspState>,
     /// The language server set-up that `run` does after the first frame.
     deferred_lsp: Option<lsp::DeferredLsp>,
+    /// The agent tasks that run, if enabled (`enable_agents`).
+    pub agents: Option<agent::AgentRuntime>,
     /// The cursor cell of the last frame, where popups open.
     last_cursor: Option<(u16, u16)>,
     /// `<C-x>` in insert mode: the next key picks a completion.
@@ -118,6 +120,7 @@ impl<B: Backend> App<B> {
             spinner_since: std::time::Instant::now(),
             lsp: None,
             deferred_lsp: None,
+            agents: None,
             last_cursor: None,
             insert_ctrl_x: false,
         }
@@ -500,8 +503,10 @@ pub fn run_in_terminal(mut editor: Editor) -> io::Result<()> {
         TerminalBackend::new(io::stdout(), size).with_truecolor(crate::term::probe::truecolor());
     let mut app = App::new(editor, backend);
     crate::startup::mark("app: created");
+    app.enable_agents(crate::agent::runner::process_spawner(), tx.clone());
     app.defer_lsp(lsp_config, crate::lsp::client::process_spawner(), tx);
     let result = app.run(&rx, TerminalBackend::refresh_size);
+    app.stop_all_tasks();
     crate::startup::mark("exit");
     crate::startup::write();
     raw::restore_terminal();

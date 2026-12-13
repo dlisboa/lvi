@@ -162,6 +162,22 @@ pub enum ExRequest {
     },
     /// Act on the language server of the current buffer.
     Lsp(LspAction),
+    /// Start or stop an agent task (`:ai`, `:task-cancel`).
+    Agent(AgentRequest),
+}
+
+/// What `:ai` and `:task-cancel` ask for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AgentRequest {
+    /// Start a task.
+    Start {
+        /// The agent, or `None` for the default agent.
+        agent: Option<String>,
+        /// The prompt of the user.
+        prompt: String,
+    },
+    /// Stop a task: the one with this id, or the newest that is not over.
+    Cancel(Option<tasks::TaskId>),
 }
 
 /// What `:lsp-log`, `:lsp-start`, `:lsp-restart` and `:lsp-stop` ask for.
