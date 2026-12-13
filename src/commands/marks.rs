@@ -12,7 +12,7 @@
 use crate::command;
 use crate::core::cursor::Cursor;
 use crate::core::position::clamp_normal;
-use crate::editor::Editor;
+use crate::editor::{Editor, Jump};
 
 command!(
     set_mark,
@@ -47,8 +47,8 @@ command!(
                 break;
             }
             editor.jump_index += 1;
-            let pos = editor.jumps[editor.jump_index];
-            go_to(editor, pos);
+            let jump = editor.jumps[editor.jump_index];
+            go_to(editor, jump);
         }
     }
 );
@@ -56,19 +56,31 @@ command!(
 /// One `<C-o>`. Return false at the start of the list.
 fn step_back(editor: &mut Editor) -> bool {
     if editor.jump_index == editor.jumps.len() {
-        let pos = editor.current().0.cursors.primary().pos;
-        editor.jumps.push(pos);
+        let (view, doc) = editor.current();
+        let jump = Jump {
+            doc: doc.id,
+            pos: view.cursors.primary().pos,
+        };
+        editor.jumps.push(jump);
     }
     if editor.jump_index == 0 {
         return false;
     }
     editor.jump_index -= 1;
-    let pos = editor.jumps[editor.jump_index];
-    go_to(editor, pos);
+    let jump = editor.jumps[editor.jump_index];
+    go_to(editor, jump);
     true
 }
 
-fn go_to(editor: &mut Editor, pos: usize) {
+/// Go to `jump`. Show its document first, if it is not the one in the
+/// window. A document that is gone leaves the cursor where it is.
+fn go_to(editor: &mut Editor, jump: Jump) {
+    if editor.current().1.id != jump.doc {
+        if !editor.docs.contains_key(&jump.doc) {
+            return;
+        }
+        editor.show_doc(jump.doc);
+    }
     let (view, doc) = editor.current_mut();
-    *view.cursors.primary_mut() = Cursor::at(clamp_normal(&doc.text, pos));
+    *view.cursors.primary_mut() = Cursor::at(clamp_normal(&doc.text, jump.pos));
 }

@@ -170,3 +170,28 @@ fn enew_refuses_an_existing_file() {
     assert!(h.screen().contains("E13"));
     assert_eq!(h.text(), "keep");
 }
+
+/// `gd` into another file: `<C-o>` must return to the old file and place,
+/// not to the same char index in the new file.
+#[test]
+fn ctrl_o_after_a_jump_to_another_file_returns_to_the_old_file() {
+    use lvi::commands::lsp::jump_to_item;
+    use lvi::editor::quickfix::QuickfixItem;
+    let (a, b) = two_files("jump_back");
+    fs::write(&a, "one\ntwo\nthree\nfour\n").expect("write");
+    let mut h = Harness::new("");
+    h.keys(&format!(":e {}<CR>3G", a.display()));
+    let item = QuickfixItem {
+        path: b.clone(),
+        line: 0,
+        col: 1,
+        text: String::new(),
+    };
+    jump_to_item(&mut h.app.editor, &item);
+    assert_eq!(h.app.editor.current().1.path.as_deref(), Some(b.as_path()));
+    h.keys("<C-o>");
+    assert_eq!(h.app.editor.current().1.path.as_deref(), Some(a.as_path()));
+    assert_eq!(h.markup(), "one\ntwo\n|three\nfour\n");
+    h.keys("<C-i>");
+    assert_eq!(h.app.editor.current().1.path.as_deref(), Some(b.as_path()));
+}

@@ -219,8 +219,8 @@ pub struct Editor {
     /// The pattern of a search that is still being typed (incremental
     /// search). The UI highlights it instead of the last search.
     pub search_preview: Option<Pattern>,
-    /// The jumplist: positions before jumps, oldest first.
-    pub jumps: Vec<usize>,
+    /// The jumplist: places before jumps, oldest first.
+    pub jumps: Vec<Jump>,
     /// The place in `jumps` for `<C-o>` and `<C-i>`. Equal to the length
     /// when no `<C-o>` is in progress.
     pub jump_index: usize,
@@ -636,9 +636,10 @@ impl Editor {
     pub fn push_jump(&mut self) {
         let (view, doc) = self.current_mut();
         let pos = view.cursors.primary().pos;
+        let jump = Jump { doc: doc.id, pos };
         doc.marks.insert('\'', pos);
         self.jumps.truncate(self.jump_index);
-        self.jumps.push(pos);
+        self.jumps.push(jump);
         self.jump_index = self.jumps.len();
     }
 
@@ -702,6 +703,16 @@ impl Editor {
             opts.soft_wrap,
         );
     }
+}
+
+/// A place in the jumplist: a char position in a document. A jump can
+/// go to another file, so the entry must name its document.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Jump {
+    /// The document of the place.
+    pub doc: DocId,
+    /// The char index in that document.
+    pub pos: usize,
 }
 
 /// The display name of document `id`.

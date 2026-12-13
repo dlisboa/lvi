@@ -268,8 +268,9 @@ fn jumplist_entries(editor: &Editor) -> Vec<Entry> {
         .jumps
         .iter()
         .rev()
-        .map(|&pos| {
-            let p = pos.min(doc.text.len_chars());
+        .filter(|j| j.doc == doc.id)
+        .map(|j| {
+            let p = j.pos.min(doc.text.len_chars());
             let line = doc.text.char_to_line(p);
             let text = doc.text.line(line).to_string();
             let preview = doc.path.as_ref().map(|path| PreviewTarget::File {
