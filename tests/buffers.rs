@@ -142,3 +142,31 @@ fn cd_and_pwd() {
     let cwd = std::env::current_dir().expect("cwd");
     assert_eq!(h.message(), Some(cwd.display().to_string()));
 }
+
+#[test]
+fn enew_without_a_name_shows_an_empty_unnamed_buffer() {
+    let (a, _) = two_files("enew_plain");
+    let mut h = Harness::new("");
+    h.keys(&format!(":e {}<CR>:enew<CR>", a.display()));
+    assert_eq!(h.text(), "");
+    h.keys(":ls<CR>");
+    assert!(h.screen().contains("a.txt"), "old buffer stays loaded");
+}
+
+#[test]
+fn enew_with_a_name_creates_the_file_on_write() {
+    let (a, _) = two_files("enew_named");
+    let new = a.with_file_name("fresh.txt");
+    let mut h = Harness::new("");
+    h.keys(&format!(":enew {}<CR>ihello<Esc>:w<CR>", new.display()));
+    assert_eq!(fs::read_to_string(&new).expect("file"), "hello\n");
+}
+
+#[test]
+fn enew_refuses_an_existing_file() {
+    let (a, _) = two_files("enew_exists");
+    let mut h = Harness::new("keep");
+    h.keys(&format!(":enew {}<CR>", a.display()));
+    assert!(h.screen().contains("E13"));
+    assert_eq!(h.text(), "keep");
+}

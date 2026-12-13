@@ -9,7 +9,7 @@ use crate::editor::Editor;
 const E37: &str = "E37: No write since last change (add ! to override)";
 
 /// The commands of this module, in match order.
-pub static COMMANDS: [ExCommand; 6] = [
+pub static COMMANDS: [ExCommand; 7] = [
     ExCommand {
         name: "write",
         abbrev: "w",
@@ -63,6 +63,15 @@ pub static COMMANDS: [ExCommand; 6] = [
         bang: true,
         takes_args: true,
         run: edit,
+    },
+    ExCommand {
+        name: "enew",
+        abbrev: "ene",
+        aliases: &[],
+        doc: "Edit a new empty buffer, with a file name if given",
+        bang: false,
+        takes_args: true,
+        run: enew,
     },
 ];
 
@@ -127,6 +136,31 @@ fn edit(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
         return super::buffers::alternate(editor, args);
     }
     let message = editor.open_path(&expand_path(&args.args))?;
+    editor.set_info(message);
+    Ok(())
+}
+
+/// `:enew [name]` shows a new empty buffer in the window. With a name the
+/// buffer has that path, and `:w` creates the file. It refuses a name
+/// that is open already or exists on disk: use `:e` for those.
+fn enew(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
+    let name = args.args.trim();
+    if name.is_empty() {
+        let doc = editor.new_scratch_doc();
+        editor.show_doc(doc);
+        editor.show_start_screen = false;
+        return Ok(());
+    }
+    let path = expand_path(name);
+    if path.exists()
+        || editor
+            .docs
+            .values()
+            .any(|d| d.path.as_deref() == Some(&path))
+    {
+        return Err(format!("E13: File exists: \"{name}\" (use :edit)"));
+    }
+    let message = editor.open_path(&path)?;
     editor.set_info(message);
     Ok(())
 }

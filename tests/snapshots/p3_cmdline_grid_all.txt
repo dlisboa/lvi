@@ -2,15 +2,15 @@ cursor: Some((5, 15)) Bar
   1 a
     ~
     ~
-╭─ commands 1/82 · page 1/4 ───────────────────────────────────────────╮
+╭─ commands 1/83 · page 1/3 ───────────────────────────────────────────╮
 │ balt              buffer-next               copy                     │
 │ bdelete           buffer-picker             copy-lines               │
 │ bnext             buffer-previous           dedent                   │
 │ bprevious         buffers                   delete                   │
 │ buffer            cd                        delete-lines             │
 │ buffer-alternate  change-current-directory  edit                     │
-│ buffer-close      clear-search-highlight    file-picker              │
-│ buffer-list       close                     files                    │
+│ buffer-close      clear-search-highlight    enew                     │
+│ buffer-list       close                     file-picker              │
 │ Show the alternate buffer (as :e# and <C-^>)                         │
 ╰──────────────────────────────────────────────────────────────────────╯
  CMD  [No Name]                                                1:1 100%
