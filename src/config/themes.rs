@@ -197,6 +197,27 @@ fn syntax_scopes(p: &Palette) -> Vec<(&'static str, Style)> {
             },
         ),
         ("markup.link", fg(p.cyan)),
+        (
+            "markup.link.url",
+            Style {
+                mods: Modifiers::UNDERLINE,
+                ..fg(p.comment)
+            },
+        ),
         ("markup.raw", fg(p.green)),
+        (
+            "markup.bold",
+            Style {
+                mods: Modifiers::BOLD,
+                ..fg(p.orange)
+            },
+        ),
+        (
+            "markup.italic",
+            Style {
+                mods: Modifiers::ITALIC,
+                ..fg(p.yellow)
+            },
+        ),
     ]
 }

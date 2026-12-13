@@ -191,3 +191,34 @@ fn every_line_fits_the_help_window() {
         }
     }
 }
+
+/// The style of the first cell of `needle` on the help screen.
+fn style_of(h: &Harness, needle: &str) -> lvi::ui::style::Style {
+    let screen = h.screen();
+    let (y, line) = screen
+        .lines()
+        .enumerate()
+        .find(|(_, l)| l.contains(needle))
+        .unwrap_or_else(|| panic!("{needle} is on the screen:\n{screen}"));
+    let before = &line[..line.find(needle).expect("found above")];
+    let (x, y) = (before.chars().count(), y);
+    let frame = &h.app.backend().screen;
+    let cell = frame.get(u16::try_from(x).expect("x"), u16::try_from(y).expect("y"));
+    cell.expect("a cell").style
+}
+
+#[test]
+fn help_text_is_highlighted() {
+    let mut h = Harness::with_size("|", 80, 40);
+    h.keys(":help<CR>");
+    let theme = h.app.editor.config.theme.clone();
+    let heading = theme.get("markup.heading");
+    let title = style_of(&h, "lvi help");
+    assert_eq!((title.fg, title.mods), (heading.fg, heading.mods));
+    assert_eq!(style_of(&h, "terminal editor").fg, None, "plain prose");
+    assert_eq!(style_of(&h, "help bd").fg, theme.get("markup.raw").fg);
+    let link = style_of(&h, "|:help|");
+    assert_eq!(link.fg, theme.get("markup.link").fg);
+    assert!(link.fg.is_some(), "a link has a color");
+    assert!(link.mods.contains(lvi::ui::style::Modifiers::UNDERLINE));
+}

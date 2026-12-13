@@ -469,20 +469,49 @@ fn style_span(
 }
 
 /// The syntax highlights of `lines`, with the theme style of each scope.
+/// A help document gets the `|tag|` links on top.
 fn syntax_styles(
     editor: &Editor,
     doc: &Document,
     lines: std::ops::Range<usize>,
 ) -> Vec<(usize, usize, Style)> {
-    let Some(syntax) = &doc.syntax else {
-        return Vec::new();
-    };
     let theme = &editor.config.theme;
-    let style = |h: crate::syntax::Highlight| (h.start, h.end, theme.get(syntax.scope(h.capture)));
-    syntax
-        .highlights(&doc.text, lines)
-        .into_iter()
-        .map(style)
+    let mut out = Vec::new();
+    if let Some(syntax) = &doc.syntax {
+        let style =
+            |h: crate::syntax::Highlight| (h.start, h.end, theme.get(syntax.scope(h.capture)));
+        out.extend(
+            syntax
+                .highlights(&doc.text, lines.clone())
+                .into_iter()
+                .map(style),
+        );
+    }
+    if doc.help.is_some() {
+        out.extend(help_links(
+            &doc.text,
+            lines,
+            theme.get("markup.link").add(Modifiers::UNDERLINE),
+        ));
+    }
+    out
+}
+
+/// The `|tag|` links on `lines` of a help document, with `style`.
+fn help_links(
+    text: &Rope,
+    lines: std::ops::Range<usize>,
+    style: Style,
+) -> Vec<(usize, usize, Style)> {
+    let end = lines.end.min(text.len_lines());
+    (lines.start..end)
+        .flat_map(|line| {
+            let first = text.line_to_char(line);
+            let row = text.line(line).to_string();
+            crate::help::link_spans(&row)
+                .into_iter()
+                .map(move |(s, e)| (first + s, first + e, style))
+        })
         .collect()
 }
 

@@ -65,6 +65,11 @@ compile error. Syntax colors are dotted scope names, as the tree-sitter queries 
 then `function`, then the empty style. The plan had UI parts as scopes too; fields are safer and
 need no lookup on each cell.
 
+The Markdown queries of the grammar crate use the names of Neovim. `Syntax::scope` turns them into
+these scopes: `text.title` → `markup.heading`, `text.literal` → `markup.raw`, `text.emphasis` →
+`markup.italic`, `text.strong` → `markup.bold`, `text.reference` → `markup.link`, `text.uri` →
+`markup.link.url`.
+
 ## 24-bit color
 
 `probe::truecolor` is true if `COLORTERM` is `truecolor` or `24bit`. Else the backend sends each

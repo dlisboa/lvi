@@ -94,6 +94,37 @@ pub fn parse(path: String, text: &str) -> HelpFile {
     }
 }
 
+/// The `|tag|` links of one line, as char ranges that include the two
+/// bars. A link has a tag inside: no space, not empty. A line that is a
+/// table row (it starts and ends with a bar) has no links. `:help` paints
+/// these, and `<C-]>` follows them.
+pub fn link_spans(line: &str) -> Vec<(usize, usize)> {
+    let chars: Vec<char> = line.trim_end().chars().collect();
+    let trimmed = line.trim();
+    if trimmed.len() > 1 && trimmed.starts_with('|') && trimmed.ends_with('|') {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let mut at = 0;
+    while let Some(open) = chars[at..].iter().position(|&c| c == '|').map(|i| at + i) {
+        let close = chars[open + 1..]
+            .iter()
+            .position(|&c| c == '|')
+            .map(|i| open + 1 + i);
+        match close {
+            Some(close)
+                if close > open + 1
+                    && !chars[open + 1..close].iter().any(|c| c.is_whitespace()) =>
+            {
+                out.push((open, close + 1));
+                at = close + 1;
+            }
+            _ => at = open + 1,
+        }
+    }
+    out
+}
+
 /// The tags of a leading `---` block, and the text after it.
 fn split_front_matter(text: &str) -> (Vec<String>, &str) {
     let Some(rest) = text.strip_prefix("---\n") else {
@@ -126,6 +157,19 @@ mod tests {
         assert_eq!(f.body, "# d: delete\n\nText.\n");
         let plain = parse("x.md".into(), "# Title\n");
         assert_eq!(plain.tags.len(), 0);
+    }
+
+    #[test]
+    fn links_are_the_bar_pairs_with_a_tag_inside() {
+        // Char ranges, bars included.
+        assert_eq!(
+            link_spans("See: |D| |x|, |:help|."),
+            [(5, 8), (9, 12), (14, 21)]
+        );
+        assert_eq!(link_spans("a | b | c"), [], "spaces: not a tag");
+        assert_eq!(link_spans("| a | b |"), [], "a table row");
+        assert_eq!(link_spans("||"), [], "empty");
+        assert_eq!(link_spans("x |<C-w>s| é |é| y"), [(2, 10), (13, 16)]);
     }
 
     #[test]

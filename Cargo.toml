@@ -28,11 +28,14 @@ tree-sitter-lua = { version = "0.5", optional = true }
 tree-sitter-html = { version = "0.23", optional = true }
 tree-sitter-css = { version = "0.25", optional = true }
 tree-sitter-yaml = { version = "0.7", optional = true }
+tree-sitter-ruby = { version = "0.23", optional = true }
+tree-sitter-fish = { version = "3.6", optional = true }
+tree-sitter-containerfile = { version = "0.9", optional = true }
 
 [features]
 # The tree-sitter grammars (ADR 0009). Build with --no-default-features
 # and a few `lang-*` features for a smaller binary.
-default = ["lang-rust", "lang-toml", "lang-markdown", "lang-json", "lang-python", "lang-javascript", "lang-typescript", "lang-go", "lang-bash", "lang-c", "lang-lua", "lang-html", "lang-css", "lang-yaml"]
+default = ["lang-rust", "lang-toml", "lang-markdown", "lang-json", "lang-python", "lang-javascript", "lang-typescript", "lang-go", "lang-bash", "lang-c", "lang-lua", "lang-html", "lang-css", "lang-yaml", "lang-ruby", "lang-fish", "lang-dockerfile"]
 lang-rust = ["dep:tree-sitter-rust"]
 lang-toml = ["dep:tree-sitter-toml-ng"]
 lang-markdown = ["dep:tree-sitter-md"]
@@ -47,6 +50,9 @@ lang-lua = ["dep:tree-sitter-lua"]
 lang-html = ["dep:tree-sitter-html"]
 lang-css = ["dep:tree-sitter-css"]
 lang-yaml = ["dep:tree-sitter-yaml"]
+lang-ruby = ["dep:tree-sitter-ruby"]
+lang-fish = ["dep:tree-sitter-fish"]
+lang-dockerfile = ["dep:tree-sitter-containerfile"]
 
 [profile.release]
 opt-level = 3

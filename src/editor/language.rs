@@ -9,7 +9,21 @@ pub fn language_for(path: &Path, first_line: &str) -> Option<&'static str> {
         .extension()
         .and_then(|e| e.to_str())
         .and_then(by_extension);
-    by_extension.or_else(|| by_shebang(first_line))
+    by_extension
+        .or_else(|| by_file_name(path))
+        .or_else(|| by_shebang(first_line))
+}
+
+/// Files that have no extension, but a known name.
+fn by_file_name(path: &Path) -> Option<&'static str> {
+    let name = path.file_name()?.to_str()?;
+    if name == "Dockerfile" || name == "Containerfile" || name.starts_with("Dockerfile.") {
+        return Some("dockerfile");
+    }
+    Some(match name {
+        "Gemfile" | "Rakefile" | "Guardfile" | "Podfile" | "Brewfile" | "Vagrantfile" => "ruby",
+        _ => return None,
+    })
 }
 
 fn by_extension(ext: &str) -> Option<&'static str> {
@@ -31,6 +45,9 @@ fn by_extension(ext: &str) -> Option<&'static str> {
         "html" | "htm" => "html",
         "sh" | "bash" | "zsh" => "shellscript",
         "yaml" | "yml" => "yaml",
+        "fish" => "fish",
+        "dockerfile" => "dockerfile",
+        "rb" | "rake" | "gemspec" | "ru" => "ruby",
         _ => return None,
     })
 }
@@ -50,6 +67,8 @@ fn by_shebang(first_line: &str) -> Option<&'static str> {
         "sh" | "bash" | "zsh" | "dash" => "shellscript",
         "node" | "deno" => "javascript",
         "lua" => "lua",
+        "ruby" => "ruby",
+        "fish" => "fish",
         _ => return None,
     })
 }
@@ -74,5 +93,31 @@ mod tests {
             Some("shellscript")
         );
         assert_eq!(language_for(Path::new("notes.txt"), "hello"), None);
+        assert_eq!(language_for(Path::new("a/app.rb"), ""), Some("ruby"));
+        assert_eq!(language_for(Path::new("c.fish"), ""), Some("fish"));
+        assert_eq!(
+            language_for(Path::new("x"), "#!/usr/bin/fish"),
+            Some("fish")
+        );
+        for name in [
+            "Dockerfile",
+            "Containerfile",
+            "Dockerfile.dev",
+            "a.dockerfile",
+        ] {
+            assert_eq!(
+                language_for(Path::new(name), ""),
+                Some("dockerfile"),
+                "{name}"
+            );
+        }
+        assert_eq!(language_for(Path::new("Dockerfiles"), ""), None);
+        assert_eq!(language_for(Path::new("x.gemspec"), ""), Some("ruby"));
+        assert_eq!(language_for(Path::new("Gemfile"), ""), Some("ruby"));
+        assert_eq!(language_for(Path::new("sub/Rakefile"), ""), Some("ruby"));
+        assert_eq!(
+            language_for(Path::new("run"), "#!/usr/bin/env ruby"),
+            Some("ruby")
+        );
     }
 }

@@ -154,3 +154,20 @@ fn syntax_scopes_exist_in_both_themes() {
         }
     }
 }
+
+#[test]
+fn markdown_scopes_have_styles() {
+    for theme in [dark(), light()] {
+        for scope in [
+            "markup.heading",
+            "markup.raw",
+            "markup.bold",
+            "markup.italic",
+            "markup.link",
+            "markup.link.url",
+        ] {
+            assert_ne!(theme.get(scope), Style::new(), "{scope} has a style");
+        }
+        assert_ne!(theme.get("markup.bold"), theme.get("markup.italic"));
+    }
+}

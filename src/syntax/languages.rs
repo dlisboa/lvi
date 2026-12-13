@@ -18,6 +18,7 @@ pub struct LanguageConfig {
     parts: Vec<&'static str>,
     query: OnceLock<Option<Query>>,
     objects: OnceLock<Option<Query>>,
+    inline: OnceLock<Option<Query>>,
 }
 
 impl std::fmt::Debug for LanguageConfig {
@@ -44,6 +45,30 @@ impl LanguageConfig {
         let init = || Query::new(&self.language, objects_source(self.ids[0])?).ok();
         self.objects.get_or_init(init).as_ref()
     }
+
+    /// The inline grammar of a language that has two layers. Only Markdown
+    /// has one: its block grammar leaves the text of each paragraph to the
+    /// inline grammar.
+    #[cfg(feature = "lang-markdown")]
+    pub fn inline_language(&self) -> Option<Language> {
+        (self.ids[0] == "markdown").then(|| tree_sitter_md::INLINE_LANGUAGE.into())
+    }
+
+    /// The inline grammar of a language that has two layers.
+    #[cfg(not(feature = "lang-markdown"))]
+    pub fn inline_language(&self) -> Option<Language> {
+        None
+    }
+
+    /// The highlight query of the inline grammar, compiled on first use.
+    /// `None` for a language with one layer.
+    pub fn inline_query(&self) -> Option<&Query> {
+        let init = || {
+            let language = self.inline_language()?;
+            Query::new(&language, inline_source(self.ids[0])?).ok()
+        };
+        self.inline.get_or_init(init).as_ref()
+    }
 }
 
 /// The source of one entry: ids, grammar and the query parts to join.
@@ -58,6 +83,7 @@ static LANGUAGES: LazyLock<Vec<LanguageConfig>> = LazyLock::new(|| {
         parts,
         query: OnceLock::new(),
         objects: OnceLock::new(),
+        inline: OnceLock::new(),
     };
     sources().into_iter().map(config).collect()
 });
@@ -150,6 +176,24 @@ fn sources() -> Vec<Source> {
         tree_sitter_yaml::LANGUAGE.into(),
         vec![tree_sitter_yaml::HIGHLIGHTS_QUERY],
     ));
+    #[cfg(feature = "lang-fish")]
+    out.push((
+        &["fish"],
+        tree_sitter_fish::language(),
+        vec![tree_sitter_fish::HIGHLIGHTS_QUERY],
+    ));
+    #[cfg(feature = "lang-dockerfile")]
+    out.push((
+        &["dockerfile"],
+        tree_sitter_containerfile::LANGUAGE.into(),
+        vec![tree_sitter_containerfile::HIGHLIGHTS_QUERY],
+    ));
+    #[cfg(feature = "lang-ruby")]
+    out.push((
+        &["ruby"],
+        tree_sitter_ruby::LANGUAGE.into(),
+        vec![ruby_query()],
+    ));
     out
 }
 
@@ -190,6 +234,28 @@ fn typescript() -> [Source; 2] {
             vec![ts, js, jsx],
         ),
     ]
+}
+
+/// The highlight query of the inline grammar of the language `id`.
+fn inline_source(id: &str) -> Option<&'static str> {
+    match id {
+        #[cfg(feature = "lang-markdown")]
+        "markdown" => Some(tree_sitter_md::HIGHLIGHT_QUERY_INLINE),
+        _ => None,
+    }
+}
+
+/// The Ruby query without its two catch-all patterns. The first marks
+/// every identifier as a `variable`, which hides the method names, because
+/// the first pattern wins. The second marks every identifier as a method
+/// unless `#is-not? local` holds. That predicate needs a locals query, and
+/// lvi has none, so every variable would look like a method.
+#[cfg(feature = "lang-ruby")]
+fn ruby_query() -> &'static str {
+    const CATCH_ALL: &str =
+        "(identifier) @variable\n\n((identifier) @function.method\n (#is-not? local))\n";
+    let query = tree_sitter_ruby::HIGHLIGHTS_QUERY;
+    query.strip_prefix(CATCH_ALL).unwrap_or(query)
 }
 
 /// The text object query of the grammar whose first id is `id`.

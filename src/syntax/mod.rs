@@ -14,6 +14,7 @@
 //! Parsing runs on the main thread. A file over `MAX_BYTES` gets no
 //! syntax tree.
 
+mod inline;
 pub mod languages;
 pub mod objects;
 
@@ -33,6 +34,8 @@ pub struct Syntax {
     config: &'static LanguageConfig,
     parser: Parser,
     tree: Tree,
+    /// The second layer of Markdown, `None` for the other languages.
+    inline: Option<inline::Inline>,
 }
 
 impl std::fmt::Debug for Syntax {
@@ -66,11 +69,14 @@ impl Syntax {
         let mut parser = Parser::new();
         parser.set_language(&config.language).ok()?;
         let tree = parse_rope(&mut parser, text, None)?;
-        Some(Syntax {
+        let mut syntax = Syntax {
             config,
             parser,
             tree,
-        })
+            inline: inline::Inline::new(config),
+        };
+        syntax.reparse_inline(text);
+        Some(syntax)
     }
 
     /// Apply `cs` (which changed `old` into `new`) to the tree, and parse
@@ -89,54 +95,84 @@ impl Syntax {
         if let Some(tree) = parse_rope(&mut self.parser, text, old) {
             self.tree = tree;
         }
+        self.reparse_inline(text);
+    }
+
+    /// Parse the second layer again, from the new block tree.
+    fn reparse_inline(&mut self, text: &Rope) {
+        if let Some(inline) = &mut self.inline {
+            inline.reparse(&self.tree, text);
+        }
     }
 
     /// The highlights on `lines`, in paint order: wider spans first, so that
     /// an inner span (an escape in a string) is painted over its parent;
-    /// for the same span, the earlier pattern of the query last, because it
-    /// wins.
+    /// for the same span, the inline layer of Markdown last, and then the
+    /// earlier pattern of the query last, because it wins.
+    ///
+    /// The captures of the inline layer have the indices after those of
+    /// the main query (see `scope`).
     pub fn highlights(&self, text: &Rope, lines: Range<usize>) -> Vec<Highlight> {
         let last = text.len_lines();
         let start = text.line_to_byte(lines.start.min(last));
         let end = text.line_to_byte(lines.end.min(last));
-        let mut cursor = QueryCursor::new();
-        cursor.set_byte_range(start..end);
-        let provider = |node: tree_sitter::Node| {
-            text.byte_slice(node.byte_range())
-                .chunks()
-                .map(str::as_bytes)
-        };
-        let Some(query) = self.config.query() else {
-            return Vec::new();
-        };
-        let mut matches = cursor.matches(query, self.tree.root_node(), provider);
-        let mut out = Vec::new();
-        while let Some(m) = matches.next() {
-            for c in m.captures() {
-                let range = c.node.byte_range();
-                let span = (text.byte_to_char(range.start), text.byte_to_char(range.end));
-                out.push((span, m.pattern_index, c.index));
+        let mut found = Vec::new();
+        if let Some(query) = self.config.query() {
+            let root = self.tree.root_node();
+            collect(query, root, text, start..end, 0, &mut found);
+        }
+        if let Some((query, tree)) = self.inline_layer() {
+            let offset = self.main_names().len();
+            let before = found.len();
+            collect(query, tree.root_node(), text, start..end, 1, &mut found);
+            for span in &mut found[before..] {
+                span.capture += u32::try_from(offset).unwrap_or(0);
             }
         }
-        out.sort_by_key(|&((s, e), pattern, _)| {
-            (std::cmp::Reverse(e - s), std::cmp::Reverse(pattern))
+        found.sort_by_key(|f| {
+            (
+                std::cmp::Reverse(f.end - f.start),
+                f.layer,
+                std::cmp::Reverse(f.pattern),
+            )
         });
-        out.into_iter()
-            .map(|((start, end), _, capture)| Highlight {
-                start,
-                end,
-                capture,
+        found
+            .into_iter()
+            .map(|f| Highlight {
+                start: f.start,
+                end: f.end,
+                capture: f.capture,
             })
             .collect()
     }
 
-    /// The scope name of a capture: `keyword`, `function.method`.
+    /// The query and the tree of the inline layer, if there is one.
+    fn inline_layer(&self) -> Option<(&tree_sitter::Query, &Tree)> {
+        let tree = self.inline.as_ref()?.tree()?;
+        Some((self.config.inline_query()?, tree))
+    }
+
+    /// The capture names of the main query.
+    fn main_names(&self) -> &'static [&'static str] {
+        self.config.query().map_or(&[][..], |q| q.capture_names())
+    }
+
+    /// The scope name of a capture: `keyword`, `function.method`. The
+    /// names of Neovim (`text.title`) become the names of lvi
+    /// (`markup.heading`).
     pub fn scope(&self, capture: u32) -> &'static str {
-        let names = self.config.query().map_or(&[][..], |q| q.capture_names());
-        usize::try_from(capture)
-            .ok()
-            .and_then(|i| names.get(i).copied())
-            .unwrap_or("")
+        let main = self.main_names();
+        let Ok(i) = usize::try_from(capture) else {
+            return "";
+        };
+        let name = match i.checked_sub(main.len()) {
+            None => main.get(i).copied(),
+            Some(j) => self
+                .config
+                .inline_query()
+                .and_then(|q| q.capture_names().get(j).copied()),
+        };
+        name.map_or("", canonical_scope)
     }
 
     /// The tree as an S-expression, for tests.
@@ -147,6 +183,70 @@ impl Syntax {
     /// The tree.
     pub fn tree(&self) -> &Tree {
         &self.tree
+    }
+}
+
+/// One capture found by a query, in chars. `layer` is 0 for the main tree
+/// and 1 for the inline tree.
+struct Found {
+    start: usize,
+    end: usize,
+    layer: u8,
+    pattern: usize,
+    capture: u32,
+}
+
+/// Add the captures of `query` in `bytes` to `out`.
+fn collect(
+    query: &tree_sitter::Query,
+    root: tree_sitter::Node,
+    text: &Rope,
+    bytes: Range<usize>,
+    layer: u8,
+    out: &mut Vec<Found>,
+) {
+    let mut cursor = QueryCursor::new();
+    cursor.set_byte_range(bytes);
+    let provider = |node: tree_sitter::Node| {
+        text.byte_slice(node.byte_range())
+            .chunks()
+            .map(str::as_bytes)
+    };
+    let mut matches = cursor.matches(query, root, provider);
+    while let Some(m) = matches.next() {
+        for c in m.captures() {
+            if is_hint(query.capture_names()[c.index as usize]) {
+                continue;
+            }
+            let range = c.node.byte_range();
+            out.push(Found {
+                start: text.byte_to_char(range.start),
+                end: text.byte_to_char(range.end),
+                layer,
+                pattern: m.pattern_index,
+                capture: c.index,
+            });
+        }
+    }
+}
+
+/// A capture that is a hint for other tools (spell checking), not a color.
+fn is_hint(name: &str) -> bool {
+    matches!(name, "spell" | "nospell")
+}
+
+/// The lvi scope for a capture name. The Markdown queries of the grammar
+/// crate use the names of Neovim.
+pub fn canonical_scope(name: &'static str) -> &'static str {
+    match name {
+        "text.title" => "markup.heading",
+        "text.literal" => "markup.raw",
+        "text.emphasis" => "markup.italic",
+        "text.strong" => "markup.bold",
+        "text.reference" => "markup.link",
+        "text.uri" => "markup.link.url",
+        "escape" => "string.escape",
+        other => other,
     }
 }
 

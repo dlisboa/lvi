@@ -19,6 +19,40 @@ editor_view::render ──▶ Syntax::highlights(text, visible lines) ──▶ 
   colors".
 - Each query compiles on the first use of its language (`LanguageConfig::query`).
 
+## Markdown: two layers
+
+The Markdown grammar is two grammars. The block grammar (`tree-sitter-md`) finds headings, lists and
+code blocks. In each paragraph and heading it makes an `inline` node and stops. The inline grammar
+reads the text of those nodes: code spans, emphasis, strong text and links. Code: `src/syntax/inline.rs`.
+
+1. After each parse of the block tree, `Inline::reparse` collects the byte ranges of all `inline`
+   nodes.
+2. The inline parser gets the ranges with `set_included_ranges` and parses the whole rope. It sees
+   only those ranges, so its byte offsets are those of the whole text.
+3. `Syntax::highlights` runs the inline query on the inline tree and joins the captures. Their
+   indices start after those of the block query (`Syntax::scope` knows the split). On an equal
+   span the inline layer is painted last.
+
+The inline tree parses again from nothing after each edit, because the ranges move. A text over
+512 KB (`inline::MAX_BYTES`) has no inline layer: headings and blocks still have colors.
+
+The queries of the grammar crate use the names of Neovim. `Syntax::scope` maps them to the
+`markup.*` scopes of the theme (`docs/themes.md`).
+
+## Help windows
+
+`:help` shows each help file as a Markdown document, so it has the layers above: headings, code
+spans, indented examples, emphasis. The `|tag|` links are not Markdown. `help::link_spans` finds
+them on each line (a bar pair with a tag inside; a table row has none), and `editor_view`
+paints them with `markup.link` and an underline, after the syntax spans. `<C-]>` follows them.
+
+## Languages
+
+Rust, TOML, Markdown, JSON, Python, JavaScript, TypeScript and TSX, Go, Bash, C, Lua, HTML, CSS,
+YAML, Ruby (ADR [0011](adr/0011-ruby-grammar.md)), Fish and Dockerfile
+(ADR [0012](adr/0012-fish-and-dockerfile-grammars.md)). A file gets its language from its extension,
+its name (`Gemfile`, `Dockerfile.dev`) or its `#!` line (`editor::language`).
+
 ## Incremental updates
 
 Positions in lvi are chars; tree-sitter uses bytes and (row, byte column) points. `input_edits`
