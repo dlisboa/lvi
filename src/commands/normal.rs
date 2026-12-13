@@ -40,6 +40,14 @@ command!(
 );
 
 command!(
+    write_file,
+    "Write the buffer to its file, as :w (<C-s>, in normal and insert mode)",
+    |cx| {
+        crate::commands::ex::execute(cx.editor, "w");
+    }
+);
+
+command!(
     alternate_buffer,
     "Show the alternate buffer (<C-^>)",
     |cx| {

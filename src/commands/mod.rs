@@ -151,6 +151,7 @@ pub static ALL: &[&Command] = &[
     &normal::record_macro,
     &normal::play_macro,
     &normal::repeat_substitute,
+    &normal::write_file,
     &normal::alternate_buffer,
     &help::follow_help_tag,
     &lsp::goto_definition,

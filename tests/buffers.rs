@@ -224,3 +224,15 @@ fn tildes_are_in_the_first_column() {
         "{screen}"
     );
 }
+
+#[test]
+fn ctrl_s_writes_in_normal_and_insert_mode() {
+    let (a, _) = two_files("ctrl_s");
+    let mut h = Harness::new("");
+    h.keys(&format!(":e {}<CR>", a.display()));
+    h.keys("ONEW<Esc><C-s>");
+    assert_eq!(fs::read_to_string(&a).expect("file"), "NEW\naaa\n");
+    h.keys("Gotail<C-s>");
+    assert_eq!(h.app.editor.mode, lvi::editor::mode::Mode::Insert);
+    assert_eq!(fs::read_to_string(&a).expect("file"), "NEW\naaa\ntail\n");
+}

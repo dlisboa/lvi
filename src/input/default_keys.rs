@@ -159,6 +159,7 @@ fn bind_edits(map: &mut Keymap) {
         ("#", &search::search_word_backward),
         ("R", &replace::enter_replace),
         ("&", &normal::repeat_substitute),
+        ("<C-s>", &normal::write_file),
         ("<C-^>", &normal::alternate_buffer),
     ];
     for (keys, command) in more {
@@ -233,6 +234,7 @@ fn bind_search_motions(map: &mut Keymap) {
 fn bind_insert_mode(map: &mut Keymap) {
     let commands = [
         ("<CR>", &insert::insert_newline),
+        ("<C-s>", &normal::write_file),
         ("<BS>", &insert::delete_backward),
         ("<C-h>", &insert::delete_backward),
         ("<Del>", &insert::delete_forward),

@@ -154,6 +154,7 @@
 | `r` | Replace the char under the cursor with the next typed char |
 | `<C-r>` | Redo the last undone change |
 | `s` | Surround (operator) |
+| `<C-s>` | Write the buffer to its file, as :w (<C-s>, in normal and insert mode) |
 | `t` | Till char forward (t) |
 | `u` | Undo the last change |
 | `<C-u>` | Scroll up half a screen; the cursor moves too (<C-u>) |
@@ -328,6 +329,7 @@
 |---|---|
 | `<C-h>` | Delete the char before the cursor; at column 0, join the lines |
 | `<C-k>` | Show the signature of the call on the message line (<C-k>) |
+| `<C-s>` | Write the buffer to its file, as :w (<C-s>, in normal and insert mode) |
 | `<C-u>` | Delete from the start of the line to the cursor |
 | `<C-w>` | Delete the word before the cursor |
 | `<CR>` | Insert a line break and keep the indent |
