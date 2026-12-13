@@ -470,6 +470,7 @@ fn bind_leader(normal: &mut Keymap, visual: &mut Keymap) {
     }
     visual.bind("<A-i>", Action::Command(&widen::narrow));
     normal.bind("<Space>/", Action::Command(&pickers::pick_grep));
+    normal.bind("<C-l>", Action::Command(&leader::clear_highlight));
     normal.bind("<Space>r", Action::Command(&lsp::rename));
     normal.bind("<Space>a", Action::Command(&lsp::code_actions));
     normal.bind("<Space>k", Action::Command(&lsp::hover));

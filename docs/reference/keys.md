@@ -142,6 +142,7 @@
 | `k` | Up a line |
 | `<A-k>` | Add a cursor on the line above (<A-k>) |
 | `l` | Right |
+| `<C-l>` | Clear the search highlight, as :nohlsearch (<C-l>) |
 | `m` | Set a mark at the cursor (m{a-z} or m{A-Z}) |
 | `n` | Go to the next match of the last search (n) |
 | `<C-n>` | Select the word, or add a selection at the next match (<C-n>) |

@@ -36,7 +36,7 @@ command!(
 
 command!(
     clear_highlight,
-    "Clear the search highlight, as :nohlsearch (<Space>/)",
+    "Clear the search highlight, as :nohlsearch (<C-l>)",
     |cx| {
         cx.editor.hlsearch = false;
     }

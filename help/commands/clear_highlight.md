@@ -1,8 +1,8 @@
-# clear the search highlight
+# <C-l>: clear the search highlight
 
-`:noh`
+`<C-l>`
 
 Hide the highlight of the search matches until the next search. The same
-as |:nohlsearch|.
+as |:nohlsearch|, or `:clear`.
 
-See also: |leader|
+See also: |:nohlsearch| |search|

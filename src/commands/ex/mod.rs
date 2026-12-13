@@ -99,7 +99,7 @@ pub static ALL_COMMANDS: LazyLock<Vec<ExCommand>> = LazyLock::new(|| {
     let misc = [ExCommand {
         name: "nohlsearch",
         abbrev: "noh",
-        aliases: &["clear-search-highlight"],
+        aliases: &["clear", "clear-search-highlight"],
         doc: "Hide the search highlight until the next search",
         bang: false,
         takes_args: false,

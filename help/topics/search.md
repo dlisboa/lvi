@@ -3,7 +3,7 @@
 |/| |?|       search forward or backward
 |n| |N|       the next or previous match
 |*| |#|       search for the word under the cursor
-|:nohlsearch| |<Space>/|   hide the highlight
+|:nohlsearch| |<C-l>|   hide the highlight
 
 The matches show while you type the pattern; `<Esc>` goes back to where
 you were. A search wraps at the end of the file.

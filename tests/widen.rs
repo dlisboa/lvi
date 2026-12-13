@@ -79,6 +79,15 @@ fn space_leader() {
     h.keys("<Space>f");
     assert!(h.app.layers.has("picker"));
     h.keys("<Esc>");
-    h.keys("/a<CR>:noh<CR>");
+    h.keys("/a<CR><C-l>");
+    assert!(!h.app.editor.hlsearch);
+}
+
+#[test]
+fn clear_command_is_nohlsearch() {
+    let mut h = Harness::new("|a a\n");
+    h.keys("/a<CR>");
+    assert!(h.app.editor.hlsearch);
+    h.keys(":clear<CR>");
     assert!(!h.app.editor.hlsearch);
 }
