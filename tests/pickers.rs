@@ -261,3 +261,22 @@ fn diagnostics_picker_colors_each_row_by_severity() {
     assert_eq!(screen_cell("warn_msg"), theme.diagnostic_warning.fg);
     assert_eq!(screen_cell("hint_msg"), theme.message_info.fg);
 }
+
+#[test]
+fn space_slash_opens_a_live_grep_that_is_not_filtered() {
+    let mut h = Harness::with_size("|a\n", 100, 24);
+    h.keys("<Space>/");
+    assert!(h.app.layers.has("picker"), "the grep picker opens at once");
+    assert_eq!(h.app.editor.mode, lvi::editor::mode::Mode::Normal);
+    h.keys("word_counts");
+    let screen = h.screen();
+    assert!(screen.contains("sample.rs"), "{screen}");
+    // A fuzzy filter would match these letters in order. A search does not.
+    h.keys("_zzzz_not_there");
+    assert!(h.screen().contains("0/0"), "{}", h.screen());
+    h.keys("<C-u>word_counts");
+    assert!(
+        h.screen().contains("sample.rs"),
+        "a new query searches again"
+    );
+}

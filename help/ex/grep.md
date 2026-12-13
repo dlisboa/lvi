@@ -1,8 +1,9 @@
-# :grep: search across workspace files
+# :grep: search the project
 
-`:grep {pattern}`, `:Grep`, `:global-search`
+`:grep [text]`, `:Grep`, `:global-search`
 
-Search across workspace files using `rg` (or an in-process regex scan if
-`rg` is not installed) and show matches in a fuzzy picker with preview.
+Open the live grep picker with {text} as the first query. Without {text}
+the query is empty. See |<Space>/| for the keys. Each change of the query
+searches the project again, and the list is not filtered by the picker.
 
-See also: |<Space>g| |:find-file|
+See also: |<Space>/| |:find-file|

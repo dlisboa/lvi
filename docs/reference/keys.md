@@ -8,14 +8,14 @@
 
 | Keys | Action |
 |---|---|
-| `<Space>/` | Clear the search highlight, as :nohlsearch (<Space>/) |
+| `<Space>/` | Search the project for text, live in a picker (<Space>/, <Space>g) |
 | `<Space>:` | Open the ex-command picker (<Space>:) |
 | `<Space>S` | Open the workspace symbol picker (<Space>S) |
 | `<Space>a` | Show the code actions at the cursor (<Space>a) |
 | `<Space>b` | Open the buffer fuzzy picker (<Space>b) |
 | `<Space>d` | Open the diagnostics picker (<Space>d) |
 | `<Space>f` | Open the file fuzzy picker (<Space>f) |
-| `<Space>g` | Search across files with :grep (<Space>g) |
+| `<Space>g` | Search the project for text, live in a picker (<Space>/, <Space>g) |
 | `<Space>j` | Open the jumplist picker (<Space>j) |
 | `<Space>k` | Show the documentation of the symbol under the cursor (K) |
 | `<Space>p` | Paste from the clipboard (<Space>p) |

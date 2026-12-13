@@ -79,6 +79,6 @@ fn space_leader() {
     h.keys("<Space>f");
     assert!(h.app.layers.has("picker"));
     h.keys("<Esc>");
-    h.keys("/a<CR><Space>/");
+    h.keys("/a<CR>:noh<CR>");
     assert!(!h.app.editor.hlsearch);
 }

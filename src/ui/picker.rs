@@ -84,6 +84,19 @@ struct CachedFile {
     syntax: Option<Syntax>,
 }
 
+/// Where a live picker gets its items: a search that runs again for each
+/// change of the query.
+struct LiveSource<T>(SearchFn<T>);
+
+/// A search for a live picker: the query in, the items out.
+type SearchFn<T> = Box<dyn Fn(&str) -> Vec<T>>;
+
+impl<T> std::fmt::Debug for LiveSource<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("LiveSource")
+    }
+}
+
 /// Fuzzy picker modal component.
 #[derive(Debug)]
 pub struct Picker<T: PickerItem> {
@@ -99,6 +112,9 @@ pub struct Picker<T: PickerItem> {
     list_width: Cell<u16>,
     preview: bool,
     cache: RefCell<Option<CachedFile>>,
+    /// For a live picker (live grep): the search. The items are its
+    /// results, and the query is not a fuzzy filter.
+    live: Option<LiveSource<T>>,
 }
 
 impl<T: PickerItem> Picker<T> {
@@ -116,7 +132,24 @@ impl<T: PickerItem> Picker<T> {
             list_width: Cell::new(0),
             preview: true,
             cache: RefCell::new(None),
+            live: None,
         }
+    }
+
+    /// A live picker, as for grep. `search` runs for each change of the
+    /// query, and its results are the items, in its order: the picker does
+    /// not filter them any more. The query starts as `query`, and the first
+    /// search runs now.
+    pub fn live(
+        title: impl Into<String>,
+        query: &str,
+        search: impl Fn(&str) -> Vec<T> + 'static,
+    ) -> Self {
+        let mut picker = Self::new(title, Vec::new());
+        picker.live = Some(LiveSource(Box::new(search)));
+        picker.query = query.to_string();
+        picker.refilter(false);
+        picker
     }
 
     /// Enable or disable the preview pane.
@@ -134,7 +167,14 @@ impl<T: PickerItem> Picker<T> {
     /// Recompute `matches`. When `incremental` is true, only re-score the
     /// items already present in `self.matches`.
     fn refilter(&mut self, incremental: bool) {
-        if self.query.is_empty() {
+        if let Some(live) = &self.live {
+            self.items = if self.query.is_empty() {
+                Vec::new()
+            } else {
+                (live.0)(&self.query)
+            };
+            self.matches = (0..self.items.len()).map(|i| (i, 0, Vec::new())).collect();
+        } else if self.query.is_empty() {
             self.matches = (0..self.items.len()).map(|i| (i, 0, Vec::new())).collect();
         } else if incremental {
             let prev: Vec<usize> = self.matches.iter().map(|(i, _, _)| *i).collect();

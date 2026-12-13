@@ -57,6 +57,6 @@ Code: `src/commands/leader.rs`, `bind_leader` in `src/input/default_keys.rs`.
 | `<Space>w…` | The `<C-w>` window commands: `<Space>wv` splits. |
 | `<Space>y` | Yank the line (normal) or the selection (visual) to the clipboard, register `+`. |
 | `<Space>p` | Paste from the clipboard after the cursor, or over the selection. |
-| `<Space>/` | Clear the search highlight, as `:nohlsearch`. |
+| `<Space>/`, `<Space>g` | Live grep: search the project in a picker (`:grep`). |
 | `<Space>f b s d` | Pickers: files, buffers, symbols, diagnostics. Phase 3. Now they show "not yet". |
 | `<Space>r a k` | Rename, code action, hover. Milestone 2D binds them. |

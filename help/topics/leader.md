@@ -6,7 +6,7 @@ operator, `<Space>` is still the motion `l`.
 |<Space>w|   the window keys (`<Space>wv` is `<C-w>v`)
 |<Space>y|   yank to the clipboard
 |<Space>p|   paste from the clipboard
-|<Space>/|   clear the search highlight
+|<Space>/|   live grep: search the project (|:grep|)
 |<Space>r|   rename (|lsp|)
 |<Space>a|   code actions (|lsp|)
 |<Space>k|   hover (|lsp|)
@@ -15,7 +15,7 @@ operator, `<Space>` is still the motion `l`.
 |<Space>s|   document symbols (|:symbols|)
 |<Space>S|   workspace symbols
 |<Space>d|   diagnostics picker
-|<Space>g|   workspace grep (|:grep|)
+|<Space>g|   the same as <Space>/
 |<Space>j|   jumplist picker
 |<Space>:|   ex-command picker
 

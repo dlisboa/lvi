@@ -12,7 +12,7 @@ use crate::editor::Editor;
 /// Key hints shown on the start screen.
 const HINTS: [(&str, &str); 4] = [
     ("<Space>f", "Find files"),
-    ("<Space>g", "Search across files"),
+    ("<Space>/", "Search across files"),
     (":help   ", "Open documentation"),
     (":q      ", "Quit lvi"),
 ];

@@ -105,6 +105,14 @@ impl<B: Backend> App<B> {
             return;
         };
         let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        if let PickerRequest::Grep(pattern) = request {
+            // Live grep: the picker searches again for each change of its query.
+            let search = move |query: &str| grep_entries(&cwd, query);
+            self.layers.remove("picker");
+            self.layers
+                .push(Box::new(Picker::live("grep", &pattern, search)));
+            return;
+        }
         let (title, items) = match request {
             PickerRequest::Files => ("files", file_entries(&cwd)),
             PickerRequest::Buffers => ("buffers", buffer_entries(&self.editor)),
@@ -115,7 +123,7 @@ impl<B: Backend> App<B> {
             PickerRequest::WorkspaceSymbols => {
                 ("workspace symbols", workspace_symbol_entries(&cwd))
             }
-            PickerRequest::Grep(pat) => ("grep", grep_entries(&cwd, &pat)),
+            PickerRequest::Grep(_) => return,
         };
         if items.is_empty() {
             self.editor.set_info(format!("No {title} found"));

@@ -3,7 +3,6 @@
 //! `:grep`).
 
 use crate::command;
-use crate::commands::cmdline;
 use crate::commands::ex::{ExArgs, ExCommand};
 use crate::editor::{Editor, PickerRequest};
 
@@ -57,11 +56,9 @@ command!(pick_jumplist, "Open the jumplist picker (<Space>j)", |cx| {
 
 command!(
     pick_grep,
-    "Search across files with :grep (<Space>g)",
+    "Search the project for text, live in a picker (<Space>/, <Space>g)",
     |cx| {
-        cmdline::open(cx.editor, ':');
-        cx.editor.cmdline.text = "grep ".to_string();
-        cx.editor.cmdline.cursor = 5;
+        cx.editor.picker_request = Some(PickerRequest::Grep(String::new()));
     }
 );
 
@@ -98,7 +95,7 @@ pub static EX_PICKER_COMMANDS: [ExCommand; 4] = [
         name: "grep",
         abbrev: "gr",
         aliases: &["Grep", "global-search"],
-        doc: "Search across workspace files: :grep {pattern}",
+        doc: "Search the project for text in a live picker: :grep [text]",
         bang: false,
         takes_args: true,
         run: ex_grep,
@@ -123,11 +120,9 @@ fn ex_symbols(editor: &mut Editor, _args: &ExArgs) -> Result<(), String> {
     Ok(())
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "matches ExFn signature")]
 fn ex_grep(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
     let pattern = args.args.trim().to_string();
-    if pattern.is_empty() {
-        return Err("Usage: :grep {pattern}".to_string());
-    }
     editor.picker_request = Some(PickerRequest::Grep(pattern));
     Ok(())
 }

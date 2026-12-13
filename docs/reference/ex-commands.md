@@ -53,7 +53,7 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:find-file` | `:find-file` | `:Files`, `:file-picker` |  | Open the file fuzzy picker |
 | `:buffer-picker` | `:buffer-picker` | `:Buffers` |  | Open the buffer fuzzy picker |
 | `:symbols` | `:symbols` | `:symbol-picker` |  | Open the document symbol picker |
-| `:grep` | `:gr` | `:Grep`, `:global-search` |  | Search across workspace files: :grep {pattern} |
+| `:grep` | `:gr` | `:Grep`, `:global-search` |  | Search the project for text in a live picker: :grep [text] |
 | `:nohlsearch` | `:noh` | `:clear-search-highlight` |  | Hide the search highlight until the next search |
 
 ## Hidden commands

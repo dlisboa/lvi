@@ -1,6 +1,6 @@
-# <Space>/: clear the search highlight
+# clear the search highlight
 
-`<Space>/`
+`:noh`
 
 Hide the highlight of the search matches until the next search. The same
 as |:nohlsearch|.
