@@ -1,7 +1,5 @@
 //! Grapheme clusters, live `:s` preview, and start screen tests (Task 3.8).
 
-use std::path::PathBuf;
-
 use lvi::testing::harness::Harness;
 
 #[test]
