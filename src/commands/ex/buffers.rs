@@ -11,7 +11,7 @@ use crate::editor::Editor;
 use crate::editor::document::DocId;
 
 /// The commands of this module, in match order.
-pub static COMMANDS: [ExCommand; 10] = [
+pub static COMMANDS: [ExCommand; 11] = [
     ExCommand {
         name: "ls",
         abbrev: "ls",
@@ -44,6 +44,15 @@ pub static COMMANDS: [ExCommand; 10] = [
         abbrev: "bd",
         aliases: &["buffer-close"],
         doc: "Delete a buffer (the current one, or N); refuse with unsaved changes unless !",
+        bang: true,
+        takes_args: true,
+        run: delete,
+    },
+    ExCommand {
+        name: "bwipeout",
+        abbrev: "bw",
+        aliases: &["buffer-wipe"],
+        doc: "Wipe out a buffer: the same as :bdelete",
         bang: true,
         takes_args: true,
         run: delete,

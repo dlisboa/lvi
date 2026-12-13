@@ -236,3 +236,18 @@ fn ctrl_s_writes_in_normal_and_insert_mode() {
     assert_eq!(h.app.editor.mode, lvi::editor::mode::Mode::Insert);
     assert_eq!(fs::read_to_string(&a).expect("file"), "NEW\naaa\ntail\n");
 }
+
+#[test]
+fn bw_behaves_as_bd() {
+    let mut h = open_both("bw");
+    h.keys("x:bw<CR>");
+    assert!(
+        h.message().is_some_and(|m| m.starts_with("E89")),
+        "{:?}",
+        h.message()
+    );
+    h.keys(":bw!<CR>");
+    assert_eq!(h.text(), "aaa\n", "the window shows the alternate buffer");
+    h.keys(":ls<CR>");
+    assert!(!h.message().unwrap_or_default().contains("b.txt"));
+}

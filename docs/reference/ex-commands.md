@@ -37,6 +37,7 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:bnext` | `:bn` | `:buffer-next` | yes | Show the next buffer |
 | `:bprevious` | `:bp` | `:bNext`, `:buffer-previous` | yes | Show the previous buffer |
 | `:bdelete` | `:bd` | `:buffer-close` | yes | Delete a buffer (the current one, or N); refuse with unsaved changes unless ! |
+| `:bwipeout` | `:bw` | `:buffer-wipe` | yes | Wipe out a buffer: the same as :bdelete |
 | `:buffer` | `:b` |  | yes | Show buffer N, or the buffer whose name contains the text |
 | `:wall` | `:wa` | `:write-all` | yes | Write all modified buffers |
 | `:wqall` | `:wqa` | `:xall`, `:xa`, `:write-quit-all` | yes | Write all modified buffers, then quit |
