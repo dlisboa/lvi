@@ -1,0 +1,7 @@
+# size 100x30 file=src/main.rs bg=1a1b26
+/fn editor_with<CR>
+zt
+jj
+V8j
+@sleep 300
+@snap readme-editing

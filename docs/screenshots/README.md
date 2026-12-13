@@ -56,3 +56,6 @@ Each picture comes from a script in `shots/`, run on the real release binary in 
 
 ![p3-theme-light](p3-theme-light.png)
 
+## readme-editing
+
+![readme-editing](readme-editing.png)
