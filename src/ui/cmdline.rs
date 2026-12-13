@@ -2,8 +2,6 @@
 //! the message. A message of several lines (for example `:ls`) covers the
 //! rows above the last row; the next key closes it.
 
-use super::menu::{Menu, SimpleItem};
-use super::popup::Anchor;
 use super::surface::Surface;
 use crate::core::rect::Rect;
 use crate::editor::Editor;
@@ -27,31 +25,12 @@ pub fn render(editor: &Editor, area: Rect, surface: &mut Surface) -> Option<(u16
     None
 }
 
-/// The completion popup above the command line, when `<Tab>` completion is
+/// The completion grid above the command line, when `<Tab>` completion is
 /// open.
 fn draw_completion(editor: &Editor, surface: &mut Surface) {
-    let Some(comp) = &editor.cmdline.completion else {
-        return;
-    };
-    if comp.items.is_empty() {
-        return;
+    if let Some(comp) = &editor.cmdline.completion {
+        super::completion_grid::draw(surface, comp, &editor.config.theme);
     }
-    let items: Vec<SimpleItem> = comp
-        .items
-        .iter()
-        .map(|i| SimpleItem {
-            text: i.text.clone(),
-            doc: i.doc.clone(),
-        })
-        .collect();
-    let mut menu = Menu::new(items).with_max_rows(10);
-    menu.set_selected(comp.index);
-    menu.render(
-        Anchor::AboveCmdline,
-        surface.area,
-        surface,
-        &editor.config.theme,
-    );
 }
 
 /// The command line: the prefix (or the prompt label), the text, and the

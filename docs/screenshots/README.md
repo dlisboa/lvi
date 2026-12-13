@@ -59,3 +59,11 @@ Each picture comes from a script in `shots/`, run on the real release binary in 
 ## readme-editing
 
 ![readme-editing](readme-editing.png)
+
+## ex-grid-all
+
+![ex-grid-all](ex-grid-all.png)
+
+## ex-grid-l
+
+![ex-grid-l](ex-grid-l.png)

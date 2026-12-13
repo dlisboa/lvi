@@ -1,0 +1,6 @@
+# size 100x26 file=src/main.rs bg=1a1b26
+:<Tab>
+<Tab><Tab><Tab>
+<Right>
+@sleep 300
+@snap ex-grid-all

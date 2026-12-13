@@ -174,8 +174,8 @@ Code: `src/commands/cmdline.rs`.
   histories (`Editor::cmd_history`, `Editor::search_history`), of up to 100 entries. A submitted line
   moves to the end of its history.
 - `<Tab>` replaces the word before the cursor with the first match, and `<Tab>` again with the next
-  one; `<S-Tab>` goes back. The matches are shown on the message row. Any other key ends the
-  completion.
+  one; `<S-Tab>` goes back. The matches open in a grid above the line (see below). Any other key
+  ends the completion.
 
 | Word | Matches |
 |---|---|
@@ -183,6 +183,37 @@ Code: `src/commands/cmdline.rs`.
 | after `:e`, `:w`, `:sp`, `:vs`, `:r`, `:cd` | files and directories (`~` is the home directory; directories end with `/`) |
 | after `:b`, `:bd` | the paths of open buffers |
 | after `:set` | option names |
+
+### The completion grid
+
+`:l<Tab>` shows every command that starts with `l`, in a grid, as the prompt of Helix does. Code:
+`src/core/grid.rs` (the layout), `src/ui/completion_grid.rs` (the drawing),
+`src/commands/cmdline.rs` (the keys).
+
+```text
+╭─ commands 2/4 ───────────────────────────────────────────────╮
+│ ls  lsp-log  lsp-restart  lsp-stop                           │
+│ Open the log (stderr) of the language server of this buffer  │
+╰──────────────────────────────────────────────────────────────╯
+:lsp-log
+```
+
+- **Layout.** The matches fill the columns from the top down. Each column is as wide as its longest
+  label, plus one cell of padding on each side. `Grid::new` takes the fewest rows with which all
+  columns fit on one page, up to 8 rows. With more, the grid has 8 rows and pages of columns, and
+  the title says `page 2/4`. A label longer than 30 cells is cut with `…`.
+- **Selection.** The selected match has the selection style, and its text is in the command line.
+  The part that you typed is bold in each match. The last row of the box shows the documentation of
+  the selected match (matches without documentation, such as files, have no such row). The box has
+  the width of the longest documentation, so it does not change size when the selection moves.
+- **Keys.** `<Tab>`, `<S-Tab>` and `<Down>`, `<Up>` go to the next and the previous match (they
+  wrap). `<Right>` and `<Left>` go to the column on the right or on the left, in the same row (in
+  the last column, to its last cell). Any other key closes the grid. Without a grid, `<Up>` and
+  `<Down>` are the history again.
+- **Title.** `commands`, `files`, `buffers`, `help tags` or `options`, and the number of the
+  selected match.
+- **Capital aliases.** `:Files`, `:Buffers`, `:Grep` and `:bNext` are there for the habit of Vim
+  users. They are not in the grid unless you type a capital.
 
 ## Hidden commands
 

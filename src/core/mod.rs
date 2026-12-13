@@ -6,6 +6,7 @@ pub mod changeset;
 pub mod chars;
 pub mod cursor;
 pub mod grapheme;
+pub mod grid;
 pub mod history;
 pub mod indent;
 pub mod line_ending;

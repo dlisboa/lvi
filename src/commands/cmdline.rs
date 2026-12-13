@@ -7,7 +7,8 @@
 //! |---|---|
 //! | chars, `<BS>`, `<C-u>`, `<Left>`, `<Right>` | edit (`<BS>` on an empty line cancels) |
 //! | `<Up>`, `<Down>` | history entries that start with the typed text |
-//! | `<Tab>`, `<S-Tab>` | next or previous completion |
+//! | `<Tab>`, `<S-Tab>` | next or previous completion; the matches open in a grid |
+//! | `<Up>` `<Down>` `<Left>` `<Right>` | in the grid: move in it (see `core::grid`) |
 //! | `<CR>` | submit (and add to the history) |
 //! | `<Esc>` | cancel |
 //!
@@ -18,7 +19,8 @@
 //! `:` and the searches have separate histories of up to `HISTORY_LEN`
 //! entries. Completion knows command names and aliases, file paths after
 //! the file commands, buffer names after `:b`, option names after
-//! `:set`, and help tags after `:help`. The matches are shown on the message row.
+//! `:set`, and help tags after `:help`. The matches are shown in a grid
+//! above the line (`ui::completion_grid`).
 
 use crate::command;
 use crate::commands::ex::{EX_COMMANDS, files::expand_path, find, set::OPTION_SPECS};
@@ -64,6 +66,11 @@ pub fn handle_key(editor: &mut Editor, key: KeyEvent) -> Outcome {
     match (key.code, key.mods) {
         (KeyCode::Esc, _) => Outcome::Cancel,
         (KeyCode::Enter, _) => submit(editor),
+        (KeyCode::Up | KeyCode::Down | KeyCode::Left | KeyCode::Right, Mods::NONE)
+            if editor.cmdline.completion.is_some() =>
+        {
+            move_in_grid(editor, key.code)
+        }
         (KeyCode::Up, _) => browse(editor, true),
         (KeyCode::Down, _) => browse(editor, false),
         (KeyCode::Tab, _) => complete(editor, true),
@@ -171,7 +178,7 @@ fn complete(editor: &mut Editor, forward: bool) -> Outcome {
             .chars()
             .take(editor.cmdline.cursor)
             .collect();
-        let Some((start, items)) = candidates(editor, &before) else {
+        let Some((start, title, items)) = candidates(editor, &before) else {
             return Outcome::Continue;
         };
         let index = if forward { 0 } else { items.len() - 1 };
@@ -179,6 +186,8 @@ fn complete(editor: &mut Editor, forward: bool) -> Outcome {
             items,
             index,
             start,
+            title,
+            typed: before[start..].to_string(),
         });
     } else if let Some(c) = editor.cmdline.completion.as_mut() {
         let n = c.items.len();
@@ -186,6 +195,25 @@ fn complete(editor: &mut Editor, forward: bool) -> Outcome {
             (c.index + 1) % n
         } else {
             (c.index + n - 1) % n
+        };
+    }
+    show_completion(editor);
+    Outcome::Continue
+}
+
+/// An arrow key while the grid is open: `<Up>` and `<Down>` go to the
+/// previous and the next match, `<Left>` and `<Right>` to the column
+/// before and after, in the same row (`core::grid::Grid`).
+fn move_in_grid(editor: &mut Editor, code: KeyCode) -> Outcome {
+    let (w, h) = (editor.views_area.w, editor.views_area.h.saturating_add(1));
+    if let Some(c) = editor.cmdline.completion.as_mut() {
+        let grid = c.grid(w, h);
+        let n = c.items.len();
+        c.index = match code {
+            KeyCode::Up => (c.index + n - 1) % n,
+            KeyCode::Down => (c.index + 1) % n,
+            KeyCode::Left => grid.left(c.index),
+            _ => grid.right(c.index),
         };
     }
     show_completion(editor);
@@ -204,12 +232,12 @@ fn show_completion(editor: &mut Editor) {
 
 /// The matches for the text before the cursor: where the word starts and
 /// the candidates. Only the `:` line completes.
-fn candidates(editor: &Editor, before: &str) -> Option<(usize, Vec<CompletionItem>)> {
+fn candidates(editor: &Editor, before: &str) -> Option<(usize, &'static str, Vec<CompletionItem>)> {
     if editor.cmdline.prefix != ':' {
         return None;
     }
     let items = match before.rfind(' ') {
-        None => (0, command_names(before)),
+        None => (0, "commands", command_names(before)),
         Some(space) => {
             let word = &before[space + 1..];
             let command = before[..space]
@@ -217,14 +245,30 @@ fn candidates(editor: &Editor, before: &str) -> Option<(usize, Vec<CompletionIte
                 .next()
                 .and_then(find)
                 .map(|c| c.name);
-            (space + 1, argument_candidates(editor, command, word))
+            let title = argument_title(command);
+            (space + 1, title, argument_candidates(editor, command, word))
         }
     };
-    (!items.1.is_empty()).then_some(items)
+    (!items.2.is_empty()).then_some(items)
 }
 
-/// Command names and aliases that start with `word`, with their docs.
+/// What the matches after the command are, for the title of the grid.
+fn argument_title(command: Option<&str>) -> &'static str {
+    match command {
+        Some("edit" | "write" | "split" | "vsplit" | "read" | "cd") => "files",
+        Some("buffer" | "bdelete") => "buffers",
+        Some("help") => "help tags",
+        Some("set") => "options",
+        _ => "matches",
+    }
+}
+
+/// Command names and aliases that start with `word`, with their docs. The
+/// aliases with a capital (`:Files`, `:bNext`, which are there for the
+/// habit of Vim users) are in the list only if `word` has a capital too.
+/// The list is sorted without regard to case.
 fn command_names(word: &str) -> Vec<CompletionItem> {
+    let capitals = word.chars().any(char::is_uppercase);
     let mut items: Vec<CompletionItem> = EX_COMMANDS
         .iter()
         .flat_map(|c| {
@@ -233,14 +277,19 @@ fn command_names(word: &str) -> Vec<CompletionItem> {
                 .map(move |n| (n, c.doc))
         })
         .filter(|(n, _)| {
-            n.starts_with(word) && n.chars().all(|c| c.is_ascii_alphabetic() || c == '-')
+            n.starts_with(word)
+                && n.chars().all(|c| c.is_ascii_alphabetic() || c == '-')
+                && (capitals || !n.chars().any(char::is_uppercase))
         })
         .map(|(n, doc)| CompletionItem {
             text: n.to_string(),
             doc: Some(doc.to_string()),
         })
         .collect();
-    items.sort_by(|a, b| a.text.cmp(&b.text));
+    items.sort_by(|a, b| {
+        let (x, y) = (a.text.to_lowercase(), b.text.to_lowercase());
+        x.cmp(&y).then_with(|| a.text.cmp(&b.text))
+    });
     items.dedup_by(|a, b| a.text == b.text);
     items
 }

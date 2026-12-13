@@ -1,0 +1,4 @@
+# size 100x26 file=src/main.rs bg=1a1b26
+:l<Tab><Tab>
+@sleep 300
+@snap ex-grid-l

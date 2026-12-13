@@ -2,6 +2,7 @@
 //! never changes it. See `docs/rendering.md`.
 
 pub mod cmdline;
+pub mod completion_grid;
 pub mod compositor;
 pub mod cursor;
 pub mod editor_view;

@@ -1,0 +1,17 @@
+cursor: Some((8, 15)) Bar
+  1 a
+    ~
+    ~
+    ~
+    ~
+    ~
+    ~
+    ~
+    ~
+    ~
+╭─ commands 2/4 ──────────────────────────────────────────────╮
+│ ls  lsp-log  lsp-restart  lsp-stop                          │
+│ Open the log (stderr) of the language server of this buffer │
+╰─────────────────────────────────────────────────────────────╯
+ CMD  [No Name]                                                1:1 100%
+:lsp-log

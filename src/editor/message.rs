@@ -1,5 +1,7 @@
 //! The message line: the last row of the screen, outside command-line mode.
 
+use crate::core::grid::Grid;
+
 /// How important a message is. The UI picks the style from this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
@@ -59,4 +61,29 @@ pub struct Completion {
     pub index: usize,
     /// Where the completed word starts in the text, in bytes.
     pub start: usize,
+    /// What the matches are, for the title of the grid: `commands`, `files`.
+    pub title: &'static str,
+    /// The word as the user typed it, before the first match replaced it.
+    pub typed: String,
+}
+
+impl Completion {
+    /// The most rows of the grid.
+    pub const MAX_ROWS: usize = 8;
+    /// The widest label of a cell, in cells. A longer one is cut.
+    pub const MAX_LABEL: usize = 30;
+
+    /// The shape of the grid on a screen of `w` × `h` cells (the whole
+    /// screen, with the status line and the command line). The grid has a
+    /// border of one cell, and a row for the documentation.
+    pub fn grid(&self, w: u16, h: u16) -> Grid {
+        let (w, h) = if w == 0 { (80, 24) } else { (w, h) };
+        let label_w: Vec<usize> = self
+            .items
+            .iter()
+            .map(|i| i.text.chars().count().min(Self::MAX_LABEL))
+            .collect();
+        let max_rows = Self::MAX_ROWS.min(usize::from(h).saturating_sub(5));
+        Grid::new(&label_w, usize::from(w).saturating_sub(2), max_rows)
+    }
 }

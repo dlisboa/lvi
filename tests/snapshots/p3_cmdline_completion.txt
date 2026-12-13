@@ -7,11 +7,11 @@ cursor: Some((6, 15)) Bar
     ~
     ~
     ~
-╭────────────────╮
-│ write          │
-│ write-all      │╭─────────────────────────────────────────╮
-│ write-quit     ││ Write the buffer to its file, or to the │
-│ write-quit-all ││ given file                              │
-╰────────────────╯╰─────────────────────────────────────────╯
+    ~
+    ~
+╭─ commands 1/4 ─────────────────────────────────────╮
+│ write  write-all  write-quit  write-quit-all       │
+│ Write the buffer to its file, or to the given file │
+╰────────────────────────────────────────────────────╯
  CMD  [No Name]                                                 1:1 33%
 :write
