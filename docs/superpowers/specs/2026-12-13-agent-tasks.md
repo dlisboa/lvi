@@ -102,8 +102,8 @@ New code:
 - The log of a task has a cap (2 MB). Older lines drop and the log says `[N lines dropped]`.
 - The main loop already handles all queued events before one frame, so a fast agent causes one
   frame, not one frame for each line.
-- Cancel sends `SIGTERM` to the process group, then `SIGKILL` after 2 seconds. Quit asks for
-  confirmation when a task runs, and kills the tasks.
+- Cancel sends `SIGTERM` to the process group, then `SIGKILL` after 2 seconds. Quit kills the
+  running tasks. (A confirmation when a task runs is not built.)
 
 ### The task window
 
@@ -131,7 +131,7 @@ Phase 2 adds the selected lines and the diagnostics of the cursor line.
 The agent writes files while the user edits buffers. After a task ends (and on `Focus(true)`),
 `app::agent` checks each open file for a change on disk (modification time):
 
-- the buffer has no unsaved edits: reload it, keep the cursor line;
+- the buffer has no unsaved edits: reload it, keep the cursor position (cut to the new length);
 - the buffer has unsaved edits: do nothing to the text. Set the message `src/a.rs changed on disk
   by task 3; :e! loads it`.
 

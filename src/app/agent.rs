@@ -19,6 +19,7 @@ use crate::agent::AgentEvent;
 use crate::agent::prompt::{self, Context};
 use crate::agent::runner::{self, Handle, Launch, Spawner};
 use crate::editor::AgentRequest;
+use crate::editor::message::{Level, Message};
 use crate::editor::tasks::{TaskId, TaskStatus};
 use crate::event::Event;
 use crate::term::backend::Backend;
@@ -41,6 +42,20 @@ impl std::fmt::Debug for AgentRuntime {
 }
 
 impl<B: Backend> App<B> {
+    /// The terminal got the focus. With tasks, a file may have changed on
+    /// disk: reload the clean buffers, warn for the others.
+    pub(super) fn on_focus_gained(&mut self) {
+        for doc in self.editor.docs.values_mut() {
+            doc.refresh_git_branch();
+        }
+        if self.editor.tasks.all().is_empty() {
+            return;
+        }
+        if let Some(message) = self.editor.reload_changed_files("on focus") {
+            self.editor.message = Some(message);
+        }
+    }
+
     /// Turn the agent tasks on. The events of the tasks go to `events`,
     /// the channel of the main loop.
     pub fn enable_agents(&mut self, spawner: Spawner, events: Sender<Event>) {
@@ -174,7 +189,8 @@ impl<B: Backend> App<B> {
         }
     }
 
-    /// The process of `id` ended. A cancelled task stays cancelled.
+    /// The process of `id` ended. A cancelled task stays cancelled. The
+    /// files that the task changed on disk reload (`Editor::reload_changed_files`).
     fn finish_task(&mut self, id: TaskId, failure: Option<String>) {
         let now = self.clock.now();
         if let Some(rt) = &mut self.agents {
@@ -184,21 +200,43 @@ impl<B: Backend> App<B> {
         let Some(task) = self.editor.tasks.get_mut(id) else {
             return;
         };
-        if task.status == TaskStatus::Cancelled {
-            return;
+        let cancelled = task.status == TaskStatus::Cancelled;
+        if !cancelled {
+            task.ended = Some(now);
+            task.status = failure.map_or(TaskStatus::Done, TaskStatus::Failed);
         }
-        task.ended = Some(now);
-        task.status = failure.map_or(TaskStatus::Done, TaskStatus::Failed);
         let first = task.prompt.lines().next().unwrap_or("").to_string();
-        match task.status.clone() {
-            TaskStatus::Failed(why) => {
-                self.editor
-                    .set_error(format!("task {id} failed: {why} (:tasks)"));
-            }
-            _ => self
-                .editor
-                .set_info(format!("task {id} done: {first} (:tasks)")),
+        let status = task.status.clone();
+        let reload = self.editor.reload_changed_files(&format!("task {id}"));
+        let ending = match status {
+            _ if cancelled => None,
+            TaskStatus::Failed(why) => Some(Message {
+                text: format!("task {id} failed: {why} (:tasks)"),
+                level: Level::Error,
+            }),
+            _ => Some(Message {
+                text: format!("task {id} done: {first} (:tasks)"),
+                level: Level::Info,
+            }),
+        };
+        if let Some(message) = join_messages(ending, reload) {
+            self.editor.message = Some(message);
         }
+    }
+}
+
+/// Both messages in one line, with the higher level.
+fn join_messages(first: Option<Message>, second: Option<Message>) -> Option<Message> {
+    match (first, second) {
+        (Some(a), Some(b)) => Some(Message {
+            text: format!("{}; {}", a.text, b.text),
+            level: if (b.level as u8) > (a.level as u8) {
+                b.level
+            } else {
+                a.level
+            },
+        }),
+        (a, b) => a.or(b),
     }
 }
 

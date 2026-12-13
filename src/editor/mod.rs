@@ -3,6 +3,7 @@
 //! `Editor` holds all state that commands change. The UI reads it to draw
 //! a frame. See `docs/architecture.md`.
 
+pub mod disk;
 pub mod document;
 pub mod git;
 pub mod language;

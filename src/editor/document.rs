@@ -69,6 +69,9 @@ pub struct Document {
     /// help document, it is never modified. `Editor::sync_task_docs`
     /// writes its text.
     pub task: Option<TaskId>,
+    /// The time on disk that the user already got a warning for, so that
+    /// the same change gives one warning (`Editor::reload_changed_files`).
+    pub disk_notice: Option<SystemTime>,
     /// The `Task::rev` that the text shows.
     pub task_rev: u64,
     /// For a help document (`:help`): its title. A help document is never
@@ -110,6 +113,7 @@ impl Document {
             help: None,
             task: None,
             task_rev: 0,
+            disk_notice: None,
             read_only: false,
             git_branch: None,
             diff_marks: BTreeMap::new(),
@@ -314,6 +318,11 @@ impl Document {
             .file_name()
             .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
         Ok(format!("\"{name}\" {} written", count_label(&content)))
+    }
+
+    /// The time of the file on disk now, if it has a path and exists.
+    pub fn disk_mtime(&self) -> Option<SystemTime> {
+        self.path.as_deref().and_then(modified_time)
     }
 
     /// True if the file at `path` is newer than the last read or save.

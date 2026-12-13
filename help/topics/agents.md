@@ -24,3 +24,12 @@ agent the permission flags in its command.
 
 `InPlace`   the agent changes your files (the default)
 `ReadOnly`  the agent should only answer; its flags must enforce it
+
+## Changes on disk
+
+When a task ends, lvi checks each open file. A buffer without unsaved
+edits reloads, and the cursor stays at its place (cut to the new
+length). A buffer with unsaved edits keeps its text, and lvi tells you
+which file changed. `:e!` loads the file. The same check runs when the
+terminal gets the focus, if any task exists. A running task never
+changes a buffer in memory.

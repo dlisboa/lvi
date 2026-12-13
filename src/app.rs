@@ -167,11 +167,7 @@ impl<B: Backend> App<B> {
             }
             Event::Lsp(id, event) => self.on_lsp_event(id, event),
             Event::Agent(id, event) => self.on_agent_event(id, event),
-            Event::Focus(true) => {
-                for doc in self.editor.docs.values_mut() {
-                    doc.refresh_git_branch();
-                }
-            }
+            Event::Focus(true) => self.on_focus_gained(),
             Event::Paste(_) | Event::Resize | Event::Focus(false) => {}
         }
     }
