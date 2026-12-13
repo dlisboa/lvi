@@ -11,7 +11,7 @@ pub static COMMANDS: [ExCommand; 7] = [
         name: "ai",
         abbrev: "ai",
         aliases: &["agent"],
-        doc: "Start a background agent task: :ai [@agent] {prompt}",
+        doc: "Start a background agent task: :[range]ai [@agent] {prompt}",
         bang: false,
         takes_args: true,
         run: ai,
@@ -75,13 +75,14 @@ pub static COMMANDS: [ExCommand; 7] = [
 fn ai(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
     let (agent, prompt) = split_agent(&args.args);
     if prompt.is_empty() {
-        return Err("E471: Argument required: :ai [@agent] {prompt}".into());
+        return Err("E471: Argument required: :[range]ai [@agent] {prompt}".into());
     }
     editor
         .ex_requests
         .push(ExRequest::Agent(AgentRequest::Start {
             agent: agent.map(str::to_string),
             prompt: prompt.to_string(),
+            lines: args.range.map(|r| (r.start, r.end)),
         }));
     Ok(())
 }

@@ -45,7 +45,7 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:pwd` | `:pw` | `:show-directory` |  | Show the working directory |
 | `:balt` | `:balt` | `:buffer-alternate` |  | Show the alternate buffer (as :e# and <C-^>) |
 | `:set` | `:se` | `:option` |  | Set or show options: :set nu nonu nu! ts=2 ts? |
-| `:ai` | `:ai` | `:agent` |  | Start a background agent task: :ai [@agent] {prompt} |
+| `:ai` | `:ai` | `:agent` |  | Start a background agent task: :[range]ai [@agent] {prompt} |
 | `:tasks` | `:tasks` | `:task-list` |  | Open the picker of the agent tasks |
 | `:task-open` | `:task-open` |  |  | Show the log of an agent task (the newest one, or the id) |
 | `:task-diff` | `:task-diff` |  |  | Show the diff of a worktree task (the newest one to review, or the id) |

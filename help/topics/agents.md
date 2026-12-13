@@ -3,7 +3,7 @@
 `:ai {prompt}` starts a coding agent (Claude Code, Codex or any program)
 in the background. You go on editing. The editor never waits for it.
 
-    :ai {prompt}          start a task (|:ai|)
+    :[range]ai {prompt}   start a task (|:ai|)
     :ai @codex {prompt}   start a task with the agent `codex`
     :tasks   <Space>t     pick a task (|:tasks|)
     :task-open [id]       show the log of a task (|:task-open|)

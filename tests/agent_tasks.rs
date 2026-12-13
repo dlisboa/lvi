@@ -149,3 +149,68 @@ fn a_program_that_does_not_start_fails_the_task() {
     };
     assert!(why.starts_with("cannot start lvi-no-such-agent:"), "{why}");
 }
+
+fn setup_text(text: &str) -> (Harness, FakeAgent) {
+    let fake = FakeAgent::new();
+    (Harness::with_agents(text, fake.spawner()), fake)
+}
+
+#[test]
+fn a_range_sends_its_lines() {
+    let (mut h, fake) = setup_text("|a\nb\nc\nd\n");
+    h.keys(":2,3ai explain<CR>");
+    let prompt = &fake.launches()[0].prompt;
+    assert!(
+        prompt.contains("- Selected lines 2-3:\n```\nb\nc\n```"),
+        "{prompt}"
+    );
+    h.keys(":ai plain<CR>");
+    assert!(!fake.launches()[1].prompt.contains("Selected"));
+}
+
+#[test]
+fn a_visual_selection_is_a_range() {
+    let (mut h, fake) = setup_text("|a\nb\nc\nd\n");
+    h.keys("jVj:ai explain<CR>");
+    let prompt = &fake.launches()[0].prompt;
+    assert!(
+        prompt.contains("- Selected lines 2-3:\n```\nb\nc\n```"),
+        "{prompt}"
+    );
+    h.keys(":%ai all<CR>");
+    assert!(fake.launches()[1].prompt.contains("- Selected lines 1-4:"));
+    h.keys(":3ai one<CR>");
+    assert!(
+        fake.launches()[2]
+            .prompt
+            .contains("- Selected line 3:\n```\nc\n```")
+    );
+}
+
+#[test]
+fn diagnostics_of_the_cursor_line_or_the_range_go_along() {
+    use lvi::editor::lsp_state::{Diagnostic, Severity};
+    let (mut h, fake) = setup_text("a\n|b\nc\nd\n");
+    let diag = |at: usize, message: &str| Diagnostic {
+        range: (at, at + 1),
+        severity: Severity::Error,
+        message: message.into(),
+        source: Some("rustc".into()),
+        code: Some("E1".into()),
+    };
+    let doc = h.app.editor.current_mut().1;
+    doc.diagnostics = vec![diag(0, "on a"), diag(2, "on b"), diag(6, "on d")];
+    h.keys(":ai fix<CR>");
+    let prompt = &fake.launches()[0].prompt;
+    assert!(
+        prompt.contains("- Diagnostics:\n  - line 2: error: on b (rustc E1)\n"),
+        "{prompt}"
+    );
+    assert!(!prompt.contains("on a") && !prompt.contains("on d"));
+    h.keys(":1,4ai fix<CR>");
+    let all = &fake.launches()[1].prompt;
+    assert!(
+        all.contains("on a") && all.contains("on b") && all.contains("on d"),
+        "{all}"
+    );
+}

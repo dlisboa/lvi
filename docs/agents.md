@@ -60,8 +60,23 @@ Context from the editor lvi:
 - Project root: /Users/x/proj
 ```
 
-The project root is the nearest directory above the file with a `.git`, or the current directory.
-The agent runs there.
+With a range (`:2,5ai`, `:%ai`, visual mode), the context also has the text of the lines, cut at a
+line end after 20 KB (`prompt::cap_selection`):
+
+```text
+- Selected lines 2-5:
+```
+...the lines...
+```
+- Diagnostics:
+  - line 3: error: expected expression (rustc E0423)
+```
+
+The diagnostics are those of the range, or of the cursor line without a range (at most 20).
+
+The project root is the nearest directory above the file with a `.git`. A file outside any
+repository has its own directory as root, and a buffer without a path has the current directory.
+The agent runs there. A `Worktree` task runs in its worktree, and the prompt names it as the root.
 
 ## Configuration
 

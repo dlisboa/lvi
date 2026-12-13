@@ -179,6 +179,8 @@ pub enum AgentRequest {
         agent: Option<String>,
         /// The prompt of the user.
         prompt: String,
+        /// The lines of the range of `:{range}ai`, from 0, last included.
+        lines: Option<(usize, usize)>,
     },
     /// Stop a task: the one with this id, or the newest that is not over.
     Cancel(Option<tasks::TaskId>),

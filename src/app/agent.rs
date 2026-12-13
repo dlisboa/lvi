@@ -19,7 +19,10 @@ use crate::agent::AgentEvent;
 use crate::agent::prompt::{self, Context};
 use crate::agent::runner::{self, Handle, Launch, Spawner};
 use crate::config::agents::{AgentSpec, Isolation};
+use crate::core::position::{last_line, line_end_char};
 use crate::editor::AgentRequest;
+use crate::editor::document::Document;
+use crate::editor::lsp_state::Severity;
 use crate::editor::message::{Level, Message};
 use crate::editor::tasks::{TaskId, TaskStatus};
 use crate::event::Event;
@@ -83,7 +86,11 @@ impl<B: Backend> App<B> {
     /// Run what an agent command asked for.
     pub(super) fn run_agent_request(&mut self, request: AgentRequest) {
         let result = match request {
-            AgentRequest::Start { agent, prompt } => self.start_task(agent.as_deref(), &prompt),
+            AgentRequest::Start {
+                agent,
+                prompt,
+                lines,
+            } => self.start_task(agent.as_deref(), &prompt, lines),
             AgentRequest::Cancel(id) => self.cancel_task(id),
             AgentRequest::Apply { id, three_way } => self.apply_task(id, three_way),
             AgentRequest::Discard(id) => self.discard_task(id),
@@ -93,7 +100,12 @@ impl<B: Backend> App<B> {
         }
     }
 
-    fn start_task(&mut self, agent: Option<&str>, prompt: &str) -> Result<(), String> {
+    fn start_task(
+        &mut self,
+        agent: Option<&str>,
+        prompt: &str,
+        lines: Option<(usize, usize)>,
+    ) -> Result<(), String> {
         if self.agents.is_none() {
             return Err("E902: agent tasks are off in this session".into());
         }
@@ -104,7 +116,7 @@ impl<B: Backend> App<B> {
             .ok_or_else(|| format!("E901: no agent named {name}"))?
             .clone();
         let pending = Pending {
-            context: self.context_here(),
+            context: self.context_here(lines),
             prompt: prompt.to_string(),
             spec: spec.clone(),
         };
@@ -119,15 +131,29 @@ impl<B: Backend> App<B> {
         Ok(())
     }
 
-    /// What lvi knows about the place of the user: the file, the cursor and
-    /// the project root.
-    fn context_here(&self) -> Context {
+    /// What lvi knows about the place of the user: the file, the cursor,
+    /// the project root, the lines of the range (`lines`, from 0) and the
+    /// diagnostics of the range, or of the cursor line.
+    fn context_here(&self, lines: Option<(usize, usize)>) -> Context {
         let (view, doc) = self.editor.current();
         let pos = view.cursors.primary().pos.min(doc.text.len_chars());
         let line = doc.text.char_to_line(pos);
         let col = pos - doc.text.line_to_char(line);
         let root = project_root(doc.path.as_deref());
-        Context::new(doc.path.as_deref(), Some(&root), (line + 1, col + 1))
+        let mut context = Context::new(doc.path.as_deref(), Some(&root), (line + 1, col + 1));
+        let (first, last) = lines.unwrap_or((line, line));
+        if lines.is_some() {
+            let last = last.min(last_line(&doc.text));
+            let from = doc.text.line_to_char(first.min(last));
+            let to = line_end_char(&doc.text, last) + 1;
+            let text = doc
+                .text
+                .slice(from..to.min(doc.text.len_chars()))
+                .to_string();
+            context.selection = Some((first + 1, last + 1, prompt::cap_selection(&text)));
+        }
+        context.diagnostics = diagnostics_in(doc, first, last);
+        context
     }
 
     /// Start queued tasks while there is a free place.
@@ -286,6 +312,38 @@ fn join_messages(first: Option<Message>, second: Option<Message>) -> Option<Mess
         }),
         (a, b) => a.or(b),
     }
+}
+
+/// The diagnostics of `doc` on lines `first` to `last` (from 0), as text
+/// for the agent: `line 4: error: message (source code)`.
+fn diagnostics_in(doc: &Document, first: usize, last: usize) -> Vec<String> {
+    doc.diagnostics
+        .iter()
+        .filter_map(|d| {
+            let line = doc.text.char_to_line(d.range.0.min(doc.text.len_chars()));
+            if line < first || line > last {
+                return None;
+            }
+            let sev = match d.severity {
+                Severity::Error => "error",
+                Severity::Warning => "warning",
+                Severity::Info => "info",
+                Severity::Hint => "hint",
+            };
+            let origin = [d.source.as_deref(), d.code.as_deref()]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>()
+                .join(" ");
+            let origin = if origin.is_empty() {
+                String::new()
+            } else {
+                format!(" ({origin})")
+            };
+            Some(format!("line {}: {sev}: {}{origin}", line + 1, d.message))
+        })
+        .take(prompt::DIAGNOSTICS_CAP)
+        .collect()
 }
 
 /// The project root of `path`: the nearest directory above it that has a

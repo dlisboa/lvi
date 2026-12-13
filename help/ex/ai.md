@@ -3,11 +3,14 @@ tags: :agent
 ---
 # :ai: start a background agent task
 
-`:ai [@agent] {prompt}`
+`:[range]ai [@agent] {prompt}`
 
 Start an agent in the background and go on editing. The agent gets
 {prompt}, and the file, the cursor line and the project root of the
-current buffer. Without `@agent`, `:ai` uses the default agent
+current buffer. With a [range] (`:2,5ai`, `:%ai`, or after `V`), it also
+gets the text of those lines (at most 20 KB). It gets the diagnostics of
+the range, or of the cursor line if there is no range (at most 20).
+Without `@agent`, `:ai` uses the default agent
 (`cfg.agents.default`, `claude` at first). `:ai @codex explain this`
 uses the agent `codex`.
 
