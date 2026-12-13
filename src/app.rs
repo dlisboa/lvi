@@ -395,6 +395,15 @@ impl<B: Backend> App<B> {
         mut on_resize: impl FnMut(&mut B),
     ) -> io::Result<()> {
         self.render()?;
+        if crate::startup::is_on() {
+            let highlighted = self.editor.current().1.syntax.is_some();
+            crate::startup::ready(if highlighted {
+                "ready: first frame drawn with syntax colors, taking keys"
+            } else {
+                "ready: first frame drawn, taking keys"
+            });
+        }
+        crate::startup::write();
         assert!(
             std::env::var_os("LVI_DEBUG_PANIC").is_none(),
             "LVI_DEBUG_PANIC is set: panic after the first frame"
@@ -459,23 +468,32 @@ pub fn run_in_terminal(mut editor: Editor) -> io::Result<()> {
     }
     raw::install_panic_hook();
     let raw_mode = RawMode::enable()?;
+    crate::startup::mark("terminal: raw mode on");
     let mut out = io::stdout();
     write!(out, "{ENTER_ALT_SCREEN}{ENABLE_BRACKETED_PASTE}")?;
     out.flush()?;
     let size = sys::terminal_size();
+    crate::startup::mark("terminal: alternate screen entered");
     let background = crate::term::probe::query_background();
+    crate::startup::mark("terminal: background color probed");
     let choice = editor.config.options.theme;
     editor.config.theme =
         crate::config::themes::resolve(&choice, background, crate::term::probe::appearance_is_dark);
+    crate::startup::mark("theme: resolved");
     let esc_timeout = Duration::from_millis(editor.config.options.esc_timeout_ms);
     let (tx, rx) = mpsc::channel();
     let _input = spawn_input_thread(tx.clone(), esc_timeout);
+    crate::startup::mark("terminal: input thread started");
     let lsp_config = editor.config.lsp.clone();
     let backend =
         TerminalBackend::new(io::stdout(), size).with_truecolor(crate::term::probe::truecolor());
     let mut app = App::new(editor, backend);
+    crate::startup::mark("app: created");
     app.enable_lsp(lsp_config, crate::lsp::client::process_spawner(), tx);
+    crate::startup::mark("lsp: enabled");
     let result = app.run(&rx, TerminalBackend::refresh_size);
+    crate::startup::mark("exit");
+    crate::startup::write();
     raw::restore_terminal();
     drop(raw_mode);
     result
@@ -496,6 +514,7 @@ pub fn run_headless(
     let mut app = App::new(editor, TestBackend::new(size.0, size.1));
     // The first frame lays out the windows; window commands need the areas.
     app.render().map_err(|e| e.to_string())?;
+    crate::startup::ready("ready: first frame drawn, taking keys");
     for key in parse_keys(keys)? {
         app.handle_event(Event::Key(key));
         if app.editor.should_quit {

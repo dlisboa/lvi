@@ -282,6 +282,7 @@ pub struct Editor {
 impl Editor {
     /// An editor with one empty document in one view.
     pub fn new(config: Config) -> Self {
+        crate::startup::mark("editor: creating");
         let mut editor = Self {
             docs: BTreeMap::new(),
             views: BTreeMap::new(),

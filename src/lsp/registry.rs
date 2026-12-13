@@ -134,6 +134,9 @@ impl Registry {
     fn start(&mut self, spec: usize, root: &Path) -> Option<ServerId> {
         let server_spec = &self.config.servers[spec];
         let conn = (self.spawner)(server_spec, root).ok()?;
+        if crate::startup::is_on() {
+            crate::startup::mark(&format!("lsp: spawned {}", server_spec.command.join(" ")));
+        }
         let id = ServerId(self.next_id);
         self.next_id += 1;
         let mut client = Client::start(id, conn, self.events.clone());
@@ -254,6 +257,7 @@ impl Server {
             .and_then(Json::as_str);
         self.encoding = Encoding::from_name(name);
         self.ready = true;
+        crate::startup::mark("lsp: server initialized");
         self.client.notify("initialized", crate::obj! {});
         for queued in std::mem::take(&mut self.queue) {
             self.client.send(queued);

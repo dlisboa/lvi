@@ -46,6 +46,7 @@ impl Config {
     pub fn load() -> Config {
         let mut config = Config::default();
         user_config::user_config(&mut config);
+        crate::startup::mark("config: user_config applied");
         config
     }
 }

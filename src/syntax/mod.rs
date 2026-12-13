@@ -66,9 +66,15 @@ impl Syntax {
         }
         let config = for_id(language)?;
         config.query()?;
+        if crate::startup::is_on() {
+            crate::startup::mark(&format!("syntax: {language} grammar and queries loaded"));
+        }
         let mut parser = Parser::new();
         parser.set_language(&config.language).ok()?;
         let tree = parse_rope(&mut parser, text, None)?;
+        if crate::startup::is_on() {
+            crate::startup::mark(&format!("syntax: {language} text parsed"));
+        }
         let mut syntax = Syntax {
             config,
             parser,

@@ -5,6 +5,7 @@
 //! lvi --version                 print the version
 //! lvi --keytest                 print each decoded key (see term::keytest)
 //! lvi --health                  list the language servers and whether they are on PATH
+//! lvi --startuptime FILE ...    write the startup log to FILE (any other mode, any place)
 //! lvi --headless [OPTIONS] [FILE]
 //!     --size WxH                screen size (default 80x24)
 //!     --keys NOTATION           keys to send, in Vim notation
@@ -24,10 +25,16 @@ use lvi::config::Config;
 use lvi::editor::Editor;
 use lvi::editor::message::Level;
 
-const USAGE: &str = "usage: lvi [FILE] | --version | --keytest | --health | --headless [--size WxH] [--keys K] [--print-screen] [--print-text] [FILE]";
+const USAGE: &str = "usage: lvi [--startuptime FILE] [FILE] | --version | --keytest | --health | --headless [--size WxH] [--keys K] [--print-screen] [--print-text] [FILE]";
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args = match take_startuptime(std::env::args().skip(1).collect()) {
+        Ok(args) => args,
+        Err(message) => {
+            eprintln!("lvi: {message}");
+            return ExitCode::from(2);
+        }
+    };
     let result = match args.first().map(String::as_str) {
         Some("--version") if args.len() == 1 => {
             println!("lvi {}", lvi::VERSION);
@@ -49,6 +56,7 @@ fn main() -> ExitCode {
         Some(file) if args.len() == 1 => edit(Some(Path::new(file))).map(|()| true),
         Some(_) => Err(USAGE.to_string()),
     };
+    lvi::startup::write();
     match result {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
@@ -57,6 +65,19 @@ fn main() -> ExitCode {
             ExitCode::from(2)
         }
     }
+}
+
+/// Remove `--startuptime FILE` from `args` and turn the startup log on.
+fn take_startuptime(mut args: Vec<String>) -> Result<Vec<String>, String> {
+    if let Some(i) = args.iter().position(|a| a == "--startuptime") {
+        if i + 1 >= args.len() {
+            return Err(USAGE.to_string());
+        }
+        let path = args.remove(i + 1);
+        args.remove(i);
+        lvi::startup::start(path.into());
+    }
+    Ok(args)
 }
 
 /// An editor with `file` open, if given. An open error goes to the

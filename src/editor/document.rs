@@ -225,6 +225,9 @@ impl Document {
             }
             Err(e) => return Err(format!("\"{shown}\" {e}")),
         };
+        if crate::startup::is_on() {
+            crate::startup::mark(&format!("file: read {shown}"));
+        }
         let text =
             String::from_utf8(bytes).map_err(|_| format!("\"{shown}\" is not valid UTF-8"))?;
         let mut doc = Document::from_str(id, &text);
@@ -232,6 +235,7 @@ impl Document {
         doc.mtime = modified_time(path);
         doc.read_only = fs::metadata(path).is_ok_and(|m| m.permissions().readonly());
         doc.refresh_git_branch();
+        crate::startup::mark("file: git branch read");
         let language = language_for(path, text.lines().next().unwrap_or(""));
         let note = if doc.set_language(language) {
             ""

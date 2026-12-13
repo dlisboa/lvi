@@ -44,3 +44,9 @@ query.
 
 All Phase 3 targets pass. Incremental fuzzy filtering over 100,000 items runs in under 16 ms in
 release (`tests/pickers.rs::picker_100k_items_under_16ms`).
+
+## Find where startup time goes
+
+Run `lvi --startuptime startup.out FILE`. The file lists each step of the startup with its time
+(see `:help lvi`). The time is "loaded" when the first frame shows the file with its syntax colors
+and lvi takes keys. The code is `src/startup.rs`; add a step with `startup::mark("what")`.

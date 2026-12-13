@@ -202,3 +202,28 @@ fn bang_command_suspends_and_resumes() {
     pty.write_keys(":q<CR>").expect("keys");
     assert!(pty.wait(Duration::from_secs(2)).expect("wait").success());
 }
+
+#[test]
+fn startuptime_writes_the_log_at_the_first_frame_and_at_exit() {
+    let path = tmp_copy("startuptime");
+    let log = path.with_file_name("startup.out");
+    let size = (40, 8);
+    let args = [
+        "--startuptime",
+        log.to_str().expect("utf-8 path"),
+        path.to_str().expect("utf-8 path"),
+    ];
+    let mut pty = Pty::spawn(binary(), &args, size, &[]).expect("spawn lvi");
+    pty.read_until_quiet(Duration::from_millis(600))
+        .expect("read");
+    let first = fs::read_to_string(&log).expect("log after the first frame");
+    assert!(first.contains("# loaded: "), "{first}");
+    assert!(first.contains("terminal: raw mode on"), "{first}");
+    assert!(first.contains("file: read "), "{first}");
+    assert!(first.contains("ready: first frame drawn"), "{first}");
+    assert!(!first.contains("exit"), "{first}");
+    pty.write_keys(":q<CR>").expect("keys");
+    assert!(pty.wait(Duration::from_secs(2)).expect("wait").success());
+    let last = fs::read_to_string(&log).expect("log at exit");
+    assert!(last.trim_end().ends_with("exit"), "{last}");
+}

@@ -1,5 +1,5 @@
 ---
-tags: lvi --version --keytest --health --headless
+tags: lvi --version --keytest --health --headless --startuptime
 tags: --size --keys --print-screen --print-text
 ---
 # The lvi command
@@ -31,6 +31,21 @@ screen, the text of the buffer, or both. The exit status is 1 if the last
 message is an error.
 
 Example: `lvi --headless --keys 'ddp:wq<CR>' notes.txt` swaps two lines.
+
+    lvi --startuptime FILE [FILE]
+
+Write a log of the startup to FILE. Each line has the time since lvi
+started, the time since the line before, and what finished: the config,
+the file read, each syntax grammar, the terminal steps, the language
+server, and `ready`. The header gives the load time: from the start to
+the first frame with the file and its syntax colors, when lvi takes keys.
+lvi writes FILE at that frame and again at exit, so the second version
+also has the later steps. The flag works with any other mode, in any
+position.
+
+    # loaded: 29.5 ms (first frame drawn with the file and its ...
+        0.000     0.000  lvi starts
+       27.342    26.365  syntax: rust grammar and queries loaded
 
 ## Environment
 
