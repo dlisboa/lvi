@@ -23,4 +23,4 @@ Each task: write the failing test, make it pass, run `cargo xtask check`, commit
 - [x] 2.2 Run `Worktree` tasks in the worktree; show the changed files in the task window.
 - [x] 2.3 `:task-diff` (diff window with highlighting), `:task-apply`, `:task-discard`.
 - [x] 2.4 Context: the range of `:{range}ai` and the diagnostics of the cursor line.
-- [ ] 2.5 Clean-up at quit; docs, help pages and ADR update.
+- [x] 2.5 Clean-up at quit; docs, help pages and ADR update.

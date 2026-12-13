@@ -80,6 +80,43 @@ impl<B: Backend> App<B> {
         });
     }
 
+    /// At the end of the session: remove the worktrees that have no
+    /// changes, and commit the others to their branch and remove the
+    /// directory. Return one note for each kept branch, for the user.
+    pub(super) fn finish_worktrees(&mut self) -> Vec<String> {
+        let waiting: Vec<(TaskId, String, WorktreeInfo)> = self
+            .editor
+            .tasks
+            .all()
+            .iter()
+            .filter(|t| t.review == Review::Pending)
+            .filter_map(|t| Some((t.id, t.prompt.clone(), t.worktree.clone()?)))
+            .collect();
+        let mut notes = Vec::new();
+        for (id, prompt, info) in waiting {
+            let first = prompt.lines().next().unwrap_or("");
+            let empty = matches!(worktree::changes(&info), Ok((files, _)) if files.is_empty());
+            if empty {
+                let _ = worktree::remove(&info);
+                continue;
+            }
+            let note = match worktree::keep(&info, &format!("lvi task {id}: {first}")) {
+                Ok(()) => format!(
+                    "lvi: task {id} changes are on the branch {} (git diff {}...{})",
+                    info.branch,
+                    &info.base[..info.base.len().min(8)],
+                    info.branch
+                ),
+                Err(why) => format!(
+                    "lvi: task {id} changes stay in {} ({why})",
+                    info.path.display()
+                ),
+            };
+            notes.push(note);
+        }
+        notes
+    }
+
     /// The worktree task that `id` names, or the newest one to review. It
     /// must have ended and not been decided.
     fn reviewable(&self, id: Option<TaskId>) -> Result<(TaskId, WorktreeInfo), String> {

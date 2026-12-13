@@ -504,11 +504,14 @@ pub fn run_in_terminal(mut editor: Editor) -> io::Result<()> {
     app.enable_agents(crate::agent::runner::process_spawner(), tx.clone());
     app.defer_lsp(lsp_config, crate::lsp::client::process_spawner(), tx);
     let result = app.run(&rx, TerminalBackend::refresh_size);
-    app.stop_all_tasks();
+    let notes = app.stop_all_tasks();
     crate::startup::mark("exit");
     crate::startup::write();
     raw::restore_terminal();
     drop(raw_mode);
+    for note in notes {
+        eprintln!("{note}");
+    }
     result
 }
 

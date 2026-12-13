@@ -252,3 +252,61 @@ fn a_task_without_a_worktree_cannot_be_applied() {
     h.keys(":ai go<CR>:task-apply 1<CR>");
     assert_eq!(message(&h), "E912: task 1 has no worktree");
 }
+
+#[test]
+fn at_the_end_a_worktree_with_changes_becomes_a_branch() {
+    let (mut h, fake, root) = setup("rv-quit-keep");
+    run_task(&mut h, &fake, 0);
+    let worktree = fake.launches()[0].cwd.clone();
+    let notes = h.app.stop_all_tasks();
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(
+        notes[0].starts_with("lvi: task 1 changes are on the branch lvi/task-1-"),
+        "{notes:?}"
+    );
+    assert!(!worktree.exists(), "the directory is gone");
+    let branch = git(&root, &["branch", "--list", "lvi/*"]);
+    let branch = branch.trim().trim_start_matches(['*', '+', ' ']);
+    assert_eq!(
+        git(&root, &["show", &format!("{branch}:new.txt")]),
+        "agent\n"
+    );
+    assert!(
+        !root.join("new.txt").exists(),
+        "the working tree is not touched"
+    );
+}
+
+#[test]
+fn at_the_end_a_worktree_without_changes_is_removed() {
+    let (mut h, fake, root) = setup("rv-quit-empty");
+    h.keys(":ai look<CR>");
+    h.wait_until(|_| fake.launches().len() == 1);
+    fake.finish(0, None);
+    h.wait_until(|h| {
+        h.app
+            .editor
+            .tasks
+            .get(TaskId(1))
+            .is_some_and(|t| matches!(t.changes, Some(Changes::Ready { .. })))
+    });
+    let worktree = fake.launches()[0].cwd.clone();
+    assert_eq!(h.app.stop_all_tasks(), Vec::<String>::new());
+    assert!(!worktree.exists());
+    assert_eq!(git(&root, &["branch", "--list", "lvi/*"]), "");
+}
+
+#[test]
+fn at_the_end_applied_and_discarded_tasks_leave_nothing() {
+    let (mut h, fake, root) = setup("rv-quit-decided");
+    run_task(&mut h, &fake, 0);
+    h.keys(":task-discard<CR>");
+    assert!(gone(&fake.launches()[0].cwd));
+    assert_eq!(h.app.stop_all_tasks(), Vec::<String>::new());
+    // A thread removes the branch after the directory.
+    let start = Instant::now();
+    while !git(&root, &["branch", "--list", "lvi/*"]).is_empty() {
+        assert!(start.elapsed() < Duration::from_secs(5), "the branch stays");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}

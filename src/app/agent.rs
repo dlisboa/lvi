@@ -244,12 +244,15 @@ impl<B: Backend> App<B> {
         Ok(())
     }
 
-    /// Stop all running tasks, at the end of the session.
-    pub fn stop_all_tasks(&mut self) {
+    /// Stop all running tasks, at the end of the session. Worktrees with
+    /// changes become branches. Return a note for each branch, to print
+    /// when the terminal is back.
+    pub fn stop_all_tasks(&mut self) -> Vec<String> {
         if let Some(rt) = &mut self.agents {
             rt.queue.clear();
             rt.running.values().for_each(Handle::cancel);
         }
+        self.finish_worktrees()
     }
 
     /// Apply one event of task `id`.

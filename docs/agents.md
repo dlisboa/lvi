@@ -1,8 +1,8 @@
 # Agent tasks
 
-Code: `src/agent/` (`runner`, `format`, `prompt`), `src/config/agents.rs`, `src/editor/tasks.rs`,
+Code: `src/agent/` (`runner`, `format`, `prompt`, `worktree`), `src/config/agents.rs`, `src/editor/tasks.rs`,
 `src/editor/task_windows.rs`, `src/editor/disk.rs`, `src/app/agent.rs`,
-`src/commands/ex/agent.rs`. Design: `docs/superpowers/specs/2026-12-13-agent-tasks.md`. Decision:
+`src/app/agent_worktree.rs`, `src/commands/ex/agent.rs`. Design: `docs/superpowers/specs/2026-12-13-agent-tasks.md`. Decision:
 ADR [0013](adr/0013-agent-tasks.md).
 
 `:ai {prompt}` starts a coding agent in the background. The editor never waits for it.
@@ -90,7 +90,7 @@ cfg.agents.agents.push(AgentSpec {
     command: ["aider", "--message", "{prompt}", "--yes"].map(String::from).to_vec(),
     prompt_via: PromptVia::Arg,        // or Stdin
     output: OutputFormat::Plain,       // or ClaudeStreamJson
-    isolation: Isolation::InPlace,     // or ReadOnly
+    isolation: Isolation::InPlace,     // or ReadOnly, or Worktree
 });
 cfg.agents.default = "aider".into();
 cfg.agents.max_parallel = 2;
@@ -100,8 +100,34 @@ cfg.agents.max_parallel = 2;
 |---|---|
 | `command` | The program and its arguments. With `PromptVia::Arg`, a word that is exactly `{prompt}` becomes the prompt. |
 | `output` | `Plain`: each line is a log line. `ClaudeStreamJson`: read `claude --output-format stream-json` (text, one line for each tool, the result). |
-| `isolation` | `InPlace` (the default): the agent edits the working tree. `ReadOnly`: for questions. lvi does not enforce it; the flags in `command` must. |
+| `isolation` | `InPlace` (the default): the agent edits the working tree. `ReadOnly`: for questions. lvi does not enforce it; the flags in `command` must. `Worktree`: see below. |
 | `max_parallel` | At most this many tasks run. The others wait. |
+
+## Worktree isolation
+
+An agent with `Isolation::Worktree` works in its own `git worktree`. Your files do not change until
+you decide.
+
+```text
+:ai ─▶ Queued ─▶ Preparing ─▶ Running ─▶ Done ─▶ (a thread finds the changes) ─▶ review
+          pump_tasks   thread: worktree::create     │                        :task-diff
+                                                    │                        :task-apply[!]  ─▶ Applied
+                                                    │                        :task-discard   ─▶ Discarded
+```
+
+| Step | What happens |
+|---|---|
+| create | `git worktree add -b lvi/task-<id>-<time> <git dir>/lvi/tasks/<id>-<time> HEAD` on a thread. The worktree has the commit `HEAD`, **not** your uncommitted changes. Without a repository or a commit the task fails with `E900`. |
+| run | The agent runs in the worktree. The prompt names it as the project root. |
+| changes | When the process ends, a thread runs `git add -A` and `git diff --cached <base>` in the worktree. The task window lists the files (`Changes: 2 files: M a.rs, A b.rs`), the picker shows `[2 files]`. |
+| `:task-diff` | A window with the diff. Added lines, removed lines and hunk headers have the diff colors of the theme. |
+| `:task-apply` | `git diff --cached --binary <base>` goes to `git apply` in the main tree. Nothing is staged. If you changed lines near the agent's, it fails with `E908` and changes nothing. `:task-apply!` uses `--3way`: it merges, needs files without unstaged edits, stages them, and can leave conflict markers. Then the worktree and the branch go, and the buffers reload. |
+| `:task-discard` | The worktree and the branch go. |
+
+Cancelling a task while its worktree is made removes the worktree when it arrives, and no process
+runs. At the end of the session, `stop_all_tasks` stops the processes. A worktree that nobody decided
+has its changes committed to its branch (`git diff <base>...<branch>`), the directory goes, and lvi
+prints the branch name when the terminal is back. A worktree without changes goes with its branch.
 
 ## Files that change on disk
 

@@ -1,6 +1,6 @@
 # lvi: agent tasks (design)
 
-Status: accepted · 2026-12-13 · Branch: `feat/agent-tasks`
+Status: phases 1 and 2 built · 2026-12-13 · Branch: `feat/agent-tasks`
 
 ## 1. Goal
 
@@ -25,13 +25,13 @@ The user sees the status of each task and its output when they want to.
 |---|---|---|
 | `:ai {prompt}` | `:agent` | Start a task with the default agent. |
 | `:ai @name {prompt}` | | Start a task with the agent `name`. |
-| `:{range}ai {prompt}` | | Same, and add the lines of the range to the prompt (phase 2). |
+| `:{range}ai {prompt}` | | Same, and add the lines of the range to the prompt. A visual selection is a range. |
 | `:tasks` | `:task-list` | Picker of all tasks. The preview pane shows the output. `<CR>` opens the task. |
 | `:task-open [id]` | | Open the task in a read-only window. The text grows while the task runs. |
 | `:task-cancel [id]` | | Kill the task. Without an id: the task of the focused task window, else the newest running task. |
-| `:task-diff [id]` | | Phase 2. Show the diff of a task. |
-| `:task-apply [id]` | | Phase 2. Apply the diff of a `Worktree` task to the working tree. |
-| `:task-discard [id]` | | Phase 2. Delete the worktree of a task. |
+| `:task-diff [id]` | | Show the diff of a worktree task. |
+| `:task-apply[!] [id]` | | Apply the diff of a `Worktree` task to the working tree. With `!`, merge with `--3way`. |
+| `:task-discard [id]` | | Delete the worktree of a task. |
 
 Status line: segment `Agents` shows `⟳2 ✓1 ✗1`: running, done, failed. It is empty with no tasks.
 When a task ends, the message line says `task 3 done: fix the bug (:tasks)`.
@@ -143,7 +143,7 @@ A task never changes a buffer in memory. Only the user's own save or reload does
 |---|---|---|
 | `InPlace` (default) | the project root | buffers reload as above |
 | `ReadOnly` | the project root | no file changes expected; the output is the result. lvi does not enforce this: the spec's flags must (for example `--permission-mode plan`). |
-| `Worktree` (phase 2) | `git worktree add` in `<git dir>/lvi/tasks/<id>` on a new branch `lvi/task-<id>` | `git diff` against the base shows the change. `:task-apply` applies it with `git apply --3way`. `:task-discard` removes the worktree and branch. |
+| `Worktree` | `git worktree add` in `<git dir>/lvi/tasks/<id>-<time>` on a new branch `lvi/task-<id>-<time>` | `git diff` against the base shows the change. `:task-apply` applies it with `git apply` (`!`: `--3way`). `:task-discard` removes the worktree and branch. At the end of the session, undecided changes are committed to the branch. |
 
 `Worktree` needs a git repository with at least one commit. Without one, `:ai` for that agent
 fails with `E900: no git repository for worktree isolation`.

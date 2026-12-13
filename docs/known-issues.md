@@ -27,3 +27,8 @@ task that removes it.
 | A text object in visual mode replaces the selection; it does not extend a selection that is already larger. | open |
 | Alt keys need "Use Option as Meta key" in the terminal settings. | — (terminal setting) |
 | The VT parser in the tests understands only CSI sequences and UTF-8 text, because lvi writes nothing else. | — (by design) |
+| Agent tasks do not survive a restart: the list and the logs are in memory. A kept branch `lvi/task-*` is the only trace. | Phase 3 |
+| Quit does not ask for a confirmation when agent tasks run. It stops them. | open |
+| If lvi ends while a worktree is made (status `Preparing`), the worktree stays in `<git dir>/lvi/tasks`. `git worktree prune` and `git worktree remove` clean it. | open |
+| A task window is a view: an edit in it is lost at the next update, and lvi does not block the edit. | open |
+| The worktree of a task has the commit `HEAD`, not the uncommitted changes of the user. | by design |

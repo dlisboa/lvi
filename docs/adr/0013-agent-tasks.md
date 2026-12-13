@@ -28,4 +28,9 @@ editing. The editor must never wait for the agent, and the user must see the res
   including on the focus event.
 - A background agent cannot answer a permission question, so its command must carry the
   permission flags. lvi adds none.
+- `Worktree` isolation runs the git commands on threads, because they can take seconds in a large
+  repository. The worktree has `HEAD`, not the uncommitted changes of the user. The user reads a
+  diff and decides (`:task-apply`, `:task-discard`). Nothing applies by itself. At the end of the
+  session, changes that nobody decided are committed to a branch `lvi/task-<id>-<time>`, so they
+  survive.
 - Stopping a task relies on the process group. A program that leaves the group escapes `:task-cancel`.
