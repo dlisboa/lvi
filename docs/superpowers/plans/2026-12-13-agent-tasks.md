@@ -13,7 +13,7 @@ Each task: write the failing test, make it pass, run `cargo xtask check`, commit
       spawner in `testing`.
 - [x] 1.5 `app::agent` (start, queue by `max_parallel`, events, cancel, quit) and the ex commands
       `:ai`, `:tasks`, `:task-open`, `:task-cancel`.
-- [ ] 1.6 UI: statusline segment `Agents`, `PickerRequest::Tasks`, the task window, `<Space>a`.
+- [x] 1.6 UI: statusline segment `Agents`, `PickerRequest::Tasks`, the task window, `<Space>t`.
 - [ ] 1.7 Changes on disk: reload clean buffers, warn for dirty ones.
 - [ ] 1.8 Help pages, `docs/agents.md`, ADR 0013, reference docs, walkthrough check.
 

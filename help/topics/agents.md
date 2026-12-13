@@ -5,7 +5,11 @@ in the background. You go on editing. The editor never waits for it.
 
     :ai {prompt}          start a task (|:ai|)
     :ai @codex {prompt}   start a task with the agent `codex`
+    :tasks   <Space>t     pick a task (|:tasks|)
+    :task-open [id]       show the log of a task (|:task-open|)
     :task-cancel [id]     stop a task (|:task-cancel|)
+
+The status line shows `⟳2 ✓1 ✗1`: tasks that run, are done, failed.
 
 ## Agents
 

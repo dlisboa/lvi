@@ -46,6 +46,8 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:balt` | `:balt` | `:buffer-alternate` |  | Show the alternate buffer (as :e# and <C-^>) |
 | `:set` | `:se` | `:option` |  | Set or show options: :set nu nonu nu! ts=2 ts? |
 | `:ai` | `:ai` | `:agent` |  | Start a background agent task: :ai [@agent] {prompt} |
+| `:tasks` | `:tasks` | `:task-list` |  | Open the picker of the agent tasks |
+| `:task-open` | `:task-open` |  |  | Show the log of an agent task (the newest one, or the id) |
 | `:task-cancel` | `:task-cancel` |  |  | Stop an agent task (the newest running one, or the id) |
 | `:lsp-log` | `:lsp-log` |  |  | Open the log (stderr) of the language server of this buffer |
 | `:lsp-start` | `:lsp-start` |  |  | Start the language server of this buffer, if none is running |

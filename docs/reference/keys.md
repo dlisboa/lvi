@@ -21,6 +21,7 @@
 | `<Space>p` | Paste from the clipboard (<Space>p) |
 | `<Space>r` | Rename the symbol under the cursor (<Space>r) |
 | `<Space>s` | Open the document symbol picker (<Space>s) |
+| `<Space>t` | Open the agent task picker (<Space>t) |
 | `<Space>w+` | Make the window taller by the count (<C-w>+) |
 | `<Space>w-` | Make the window shorter by the count (<C-w>-) |
 | `<Space>w<lt>` | Make the window narrower by the count (<C-w><) |

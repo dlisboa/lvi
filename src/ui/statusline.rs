@@ -109,6 +109,7 @@ fn render_segment(
         StatusSegment::GitBranch => doc.git_branch.clone().map_or_default(one),
         StatusSegment::Diagnostics => diagnostics_parts(editor, doc, base),
         StatusSegment::LspStatus => lsp_status_parts(editor, doc, base),
+        StatusSegment::Agents => agents_parts(editor, base),
         StatusSegment::Cursors if view.cursors.len() > 1 => {
             one(format!("{} cursors", view.cursors.len()))
         }
@@ -173,6 +174,26 @@ fn diagnostics_parts(editor: &Editor, doc: &Document, base: Style) -> Vec<Part> 
             out.push((" ".to_string(), base));
         }
         out.push((format!("▲{warnings}"), base.patch(theme.diagnostic_warning)));
+    }
+    out
+}
+
+/// `⟳2 ✓1 ✗1`: tasks that run or wait, tasks that are done, tasks that
+/// failed. A zero count is not shown.
+fn agents_parts(editor: &Editor, base: Style) -> Vec<Part> {
+    let (active, done, failed) = editor.tasks.counts();
+    let theme = &editor.config.theme;
+    let mut out: Vec<Part> = Vec::new();
+    let items = [
+        ('⟳', active, base.patch(theme.diagnostic_info)),
+        ('✓', done, base.patch(theme.diff_add)),
+        ('✗', failed, base.patch(theme.diagnostic_error)),
+    ];
+    for (mark, count, style) in items.into_iter().filter(|i| i.1 > 0) {
+        if !out.is_empty() {
+            out.push((" ".to_string(), base));
+        }
+        out.push((format!("{mark}{count}"), style));
     }
     out
 }

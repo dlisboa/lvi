@@ -8,4 +8,4 @@ seconds later if it is still there. A queued task does not start.
 
 Changes that the agent already wrote stay on disk.
 
-See also: |:ai| |agents|
+See also: |:ai| |:tasks| |agents|

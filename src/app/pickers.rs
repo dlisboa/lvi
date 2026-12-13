@@ -15,6 +15,7 @@ use crate::core::position::clamp_normal;
 use crate::editor::document::DocId;
 use crate::editor::layout::Dir;
 use crate::editor::lsp_state::Severity;
+use crate::editor::tasks::TaskId;
 use crate::editor::{Editor, PickerRequest};
 use crate::term::backend::Backend;
 use crate::ui::picker::{Open, Picker, PickerItem, PreviewTarget};
@@ -29,6 +30,7 @@ enum EntryAction {
     },
     SwitchBuffer(DocId),
     JumpPos(usize),
+    OpenTask(TaskId),
     ExCommand(String),
 }
 
@@ -81,6 +83,11 @@ impl PickerItem for Entry {
                 let target = clamp_normal(&doc.text, *pos);
                 view.cursors = Cursors::single(target);
             }
+            EntryAction::OpenTask(id) => {
+                if let Err(err) = ed.open_task_window(*id, std::time::Instant::now()) {
+                    ed.set_error(err);
+                }
+            }
             EntryAction::ExCommand(name) => {
                 cmdline::open(ed, ':');
                 ed.cmdline.text.clone_from(name);
@@ -119,6 +126,7 @@ impl<B: Backend> App<B> {
             PickerRequest::Diagnostics => ("diagnostics", diagnostic_entries(&self.editor)),
             PickerRequest::ExCommands => ("commands", command_entries()),
             PickerRequest::Jumplist => ("jumplist", jumplist_entries(&self.editor)),
+            PickerRequest::Tasks => ("tasks", task_entries(&self.editor, self.clock.now())),
             PickerRequest::DocumentSymbols => ("symbols", doc_symbol_entries(&self.editor)),
             PickerRequest::WorkspaceSymbols => {
                 ("workspace symbols", workspace_symbol_entries(&cwd))
@@ -277,6 +285,28 @@ fn command_entries() -> Vec<Entry> {
             label: format!(":{}", c.name),
             preview: Some(PreviewTarget::Text(c.doc.to_string())),
             action: EntryAction::ExCommand(c.name.to_string()),
+        })
+        .collect()
+}
+
+/// The agent tasks, newest first.
+fn task_entries(editor: &Editor, now: std::time::Instant) -> Vec<Entry> {
+    editor
+        .tasks
+        .all()
+        .iter()
+        .rev()
+        .map(|t| Entry {
+            label: format!(
+                "#{} {:<9} {} · {} {}s",
+                t.id,
+                t.status.word(),
+                t.prompt.lines().next().unwrap_or(""),
+                t.agent,
+                t.elapsed_secs(now),
+            ),
+            preview: Some(PreviewTarget::Text(t.text(now))),
+            action: EntryAction::OpenTask(t.id),
         })
         .collect()
 }

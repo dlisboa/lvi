@@ -75,6 +75,9 @@ pub struct Task {
     pub started: Option<Instant>,
     /// When the process ended.
     pub ended: Option<Instant>,
+    /// Grows each time the task changes, so that a window knows when to
+    /// show the text again.
+    pub rev: u64,
 }
 
 impl Task {
@@ -155,6 +158,7 @@ impl TaskList {
             bytes: 0,
             started: None,
             ended: None,
+            rev: 0,
         });
         id
     }
@@ -169,9 +173,11 @@ impl TaskList {
         self.tasks.iter().find(|t| t.id == id)
     }
 
-    /// The task `id`, to change.
+    /// The task `id`, to change. It counts as a change: `Task::rev` grows.
     pub fn get_mut(&mut self, id: TaskId) -> Option<&mut Task> {
-        self.tasks.iter_mut().find(|t| t.id == id)
+        let task = self.tasks.iter_mut().find(|t| t.id == id)?;
+        task.rev += 1;
+        Some(task)
     }
 
     /// The newest task that is not over.

@@ -13,6 +13,7 @@ pub mod mode;
 pub mod quickfix;
 pub mod recent;
 pub mod register;
+mod task_windows;
 pub mod tasks;
 pub mod view;
 
@@ -131,6 +132,8 @@ pub enum PickerRequest {
     WorkspaceSymbols,
     /// Ex commands (`<Space>:`).
     ExCommands,
+    /// Agent tasks (`<Space>t`, `:tasks`).
+    Tasks,
     /// Jumplist entries (`<Space>j`).
     Jumplist,
     /// Live grep across workspace files (`<Space>g`, `:grep {pat}`).

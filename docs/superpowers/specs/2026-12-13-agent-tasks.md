@@ -36,7 +36,7 @@ The user sees the status of each task and its output when they want to.
 Status line: segment `Agents` shows `⟳2 ✓1 ✗1`: running, done, failed. It is empty with no tasks.
 When a task ends, the message line says `task 3 done: fix the bug (:tasks)`.
 
-Default key: `<Space>a` opens `:tasks`.
+Default key: `<Space>t` opens `:tasks` (`<Space>a` is code actions).
 
 ## 4. Configuration
 

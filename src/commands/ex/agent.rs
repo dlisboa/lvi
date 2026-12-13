@@ -3,10 +3,10 @@
 
 use super::{ExArgs, ExCommand};
 use crate::editor::tasks::TaskId;
-use crate::editor::{AgentRequest, Editor, ExRequest};
+use crate::editor::{AgentRequest, Editor, ExRequest, PickerRequest};
 
 /// The commands of this module, in match order.
-pub static COMMANDS: [ExCommand; 2] = [
+pub static COMMANDS: [ExCommand; 4] = [
     ExCommand {
         name: "ai",
         abbrev: "ai",
@@ -15,6 +15,24 @@ pub static COMMANDS: [ExCommand; 2] = [
         bang: false,
         takes_args: true,
         run: ai,
+    },
+    ExCommand {
+        name: "tasks",
+        abbrev: "tasks",
+        aliases: &["task-list"],
+        doc: "Open the picker of the agent tasks",
+        bang: false,
+        takes_args: false,
+        run: tasks,
+    },
+    ExCommand {
+        name: "task-open",
+        abbrev: "task-open",
+        aliases: &[],
+        doc: "Show the log of an agent task (the newest one, or the id)",
+        bang: false,
+        takes_args: true,
+        run: task_open,
     },
     ExCommand {
         name: "task-cancel",
@@ -51,6 +69,28 @@ fn split_agent(args: &str) -> (Option<&str>, &str) {
         }
         None => (None, args),
     }
+}
+
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "every ex command has the ExFn signature"
+)]
+fn tasks(editor: &mut Editor, _args: &ExArgs) -> Result<(), String> {
+    editor.picker_request = Some(PickerRequest::Tasks);
+    Ok(())
+}
+
+fn task_open(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
+    let id = match parse_id(&args.args)? {
+        Some(id) => id,
+        None => editor
+            .tasks
+            .all()
+            .last()
+            .map(|t| t.id)
+            .ok_or("E904: no tasks yet")?,
+    };
+    editor.open_task_window(id, std::time::Instant::now())
 }
 
 fn task_cancel(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {

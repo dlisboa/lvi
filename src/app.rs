@@ -376,6 +376,7 @@ impl<B: Backend> App<B> {
     /// Returns the error of the backend write.
     pub fn render(&mut self) -> io::Result<()> {
         let (w, h) = self.backend.size();
+        self.editor.sync_task_docs(self.clock.now());
         self.editor.prepare_frame(w, h);
         let mut frame = Surface::new(Rect::new(0, 0, w, h));
         let cursor = render(&self.editor, &mut frame);
