@@ -227,3 +227,26 @@ fn startuptime_writes_the_log_at_the_first_frame_and_at_exit() {
     let last = fs::read_to_string(&log).expect("log at exit");
     assert!(last.trim_end().ends_with("exit"), "{last}");
 }
+
+#[test]
+fn startuptime_shows_the_language_server_starting_after_the_first_frame() {
+    let path = tmp_copy("startuptime_lsp").with_file_name("hello.rs");
+    fs::write(&path, "fn main() {}\n").expect("write");
+    let log = path.with_file_name("startup_lsp.out");
+    let args = [
+        "--startuptime",
+        log.to_str().expect("utf-8 path"),
+        path.to_str().expect("utf-8 path"),
+    ];
+    let mut pty = Pty::spawn(binary(), &args, (40, 8), &[]).expect("spawn lvi");
+    pty.read_until_quiet(Duration::from_millis(600))
+        .expect("read");
+    pty.write_keys(":q<CR>").expect("keys");
+    assert!(pty.wait(Duration::from_secs(2)).expect("wait").success());
+    let text = fs::read_to_string(&log).expect("log");
+    let line_of = |what: &str| text.lines().position(|l| l.contains(what));
+    let ready = line_of("ready: first frame").expect("ready mark");
+    let lsp = line_of("lsp: enabled after the first frame").expect("lsp mark");
+    assert!(ready < lsp, "{text}");
+    assert!(line_of("lsp: enabled").is_some_and(|i| i > ready), "{text}");
+}

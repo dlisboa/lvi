@@ -1,0 +1,18 @@
+# lvi startup log
+# times are in milliseconds
+# loaded: 119.281 ms (first frame drawn with the file and its syntax colors, ready for keys)
+#    time    +delta  event
+    0.000     0.000  lvi starts
+    3.596     3.596  config: user_config applied
+    3.617     0.021  editor: creating
+    4.208     0.591  file: read src/main.rs
+    4.688     0.480  file: git branch read
+  102.650    97.962  syntax: rust grammar and queries loaded
+  104.626     1.976  syntax: rust text parsed
+  105.149     0.523  terminal: raw mode on
+  105.157     0.008  terminal: alternate screen entered
+  105.444     0.287  terminal: background color probed
+  105.450     0.006  theme: resolved
+  105.490     0.040  terminal: input thread started
+  105.516     0.026  app: created
+  119.281    13.765  ready: first frame drawn with syntax colors, taking keys

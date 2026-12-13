@@ -85,6 +85,8 @@ pub struct App<B: Backend> {
     spinner_since: std::time::Instant,
     /// The LSP client, if enabled (`enable_lsp`).
     pub lsp: Option<lsp::LspState>,
+    /// The language server set-up that `run` does after the first frame.
+    deferred_lsp: Option<lsp::DeferredLsp>,
     /// The cursor cell of the last frame, where popups open.
     last_cursor: Option<(u16, u16)>,
     /// `<C-x>` in insert mode: the next key picks a completion.
@@ -114,6 +116,7 @@ impl<B: Backend> App<B> {
             pending_since: None,
             spinner_since: std::time::Instant::now(),
             lsp: None,
+            deferred_lsp: None,
             last_cursor: None,
             insert_ctrl_x: false,
         }
@@ -404,6 +407,12 @@ impl<B: Backend> App<B> {
             });
         }
         crate::startup::write();
+        // Start the language server only now: the editor takes keys first.
+        if let Some(lsp::DeferredLsp(config, spawner, events)) = self.deferred_lsp.take() {
+            self.enable_lsp(config, spawner, events);
+            crate::startup::mark("lsp: enabled after the first frame");
+            self.render()?;
+        }
         assert!(
             std::env::var_os("LVI_DEBUG_PANIC").is_none(),
             "LVI_DEBUG_PANIC is set: panic after the first frame"
@@ -489,8 +498,7 @@ pub fn run_in_terminal(mut editor: Editor) -> io::Result<()> {
         TerminalBackend::new(io::stdout(), size).with_truecolor(crate::term::probe::truecolor());
     let mut app = App::new(editor, backend);
     crate::startup::mark("app: created");
-    app.enable_lsp(lsp_config, crate::lsp::client::process_spawner(), tx);
-    crate::startup::mark("lsp: enabled");
+    app.defer_lsp(lsp_config, crate::lsp::client::process_spawner(), tx);
     let result = app.run(&rx, TerminalBackend::refresh_size);
     crate::startup::mark("exit");
     crate::startup::write();

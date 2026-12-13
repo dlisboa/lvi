@@ -37,6 +37,19 @@ use crate::lsp::registry::{Incoming, Registry};
 use crate::obj;
 use crate::term::backend::Backend;
 
+/// The arguments of `App::enable_lsp`, kept until the first frame.
+pub struct DeferredLsp(
+    pub(super) LspConfig,
+    pub(super) Spawner,
+    pub(super) Sender<Event>,
+);
+
+impl std::fmt::Debug for DeferredLsp {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("DeferredLsp")
+    }
+}
+
 /// The LSP state of the app.
 pub struct LspState {
     /// The servers.
@@ -64,6 +77,12 @@ impl std::fmt::Debug for LspState {
 }
 
 impl<B: Backend> App<B> {
+    /// Keep the language server set-up for `run`, which does it after the
+    /// first frame. Use it so that the server never delays the first frame.
+    pub fn defer_lsp(&mut self, config: LspConfig, spawner: Spawner, events: Sender<Event>) {
+        self.deferred_lsp = Some(DeferredLsp(config, spawner, events));
+    }
+
     /// Start the LSP client. Server messages go to `events`, the channel
     /// of the main loop.
     pub fn enable_lsp(&mut self, config: LspConfig, spawner: Spawner, events: Sender<Event>) {
