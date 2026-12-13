@@ -3,7 +3,7 @@ cursor: Some((4, 0)) Block
     ta epsilon zeta eta
     theta
   2 second
-    ~
-    ~
+~
+~
  NOR  [No Name] 1:1 50%
 

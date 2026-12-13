@@ -101,7 +101,7 @@ fn render_wrapped(ctx: &ViewCtx<'_>, surface: &mut Surface, primary: usize) -> O
         if line > last {
             let y = ctx.text_area.y + screen_row;
             surface.set_str(
-                ctx.body.x,
+                ctx.gutter.x,
                 y,
                 "~",
                 ctx.editor.config.theme.tilde,
@@ -142,7 +142,8 @@ fn draw_screen_row(
     let y = ctx.text_area.y + row;
     let body_row = Rect::new(ctx.body.x, y, ctx.body.w, 1);
     if line > last_line(ctx.text) {
-        surface.set_str(ctx.body.x, y, "~", theme.tilde, ctx.body.right());
+        // The `~` is in the first column of the window, as in Vim.
+        surface.set_str(ctx.gutter.x, y, "~", theme.tilde, ctx.body.right());
         return;
     }
     if first_subrow {

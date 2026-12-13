@@ -38,7 +38,7 @@ fn capital_i_goes_to_first_non_blank() {
 #[test]
 fn o_copies_indent() {
     case("  a|b\nc", "ox<Esc>", "  ab\n  |x\nc");
-    case("a|b", "ox<Esc>", "ab\n|x");
+    case("a|b", "ox<Esc>", "ab\n|x\n");
     case("a|b\n", "ox<Esc>", "ab\n|x\n");
 }
 
@@ -84,7 +84,7 @@ fn arrows_move_in_insert_mode() {
 #[test]
 fn count_insert_repeats() {
     case("|", "3ihi<Esc>", "hihih|i");
-    case("|a", "2ox<Esc>", "a\nx\n|x");
+    case("|a", "2ox<Esc>", "a\nx\n|x\n");
 }
 
 #[test]

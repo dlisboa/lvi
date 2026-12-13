@@ -4,8 +4,8 @@ cursor: Some((4, 0)) Block
   3 │   │   println!("{a}");
   4 │   }
   5 }
-    ~
-    ~
-    ~
+~
+~
+~
  NOR  [No Name]                         1:1 20%
 

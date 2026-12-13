@@ -195,3 +195,32 @@ fn ctrl_o_after_a_jump_to_another_file_returns_to_the_old_file() {
     h.keys("<C-i>");
     assert_eq!(h.app.editor.current().1.path.as_deref(), Some(b.as_path()));
 }
+
+#[test]
+fn enter_at_the_end_of_the_last_line_makes_a_numbered_line() {
+    for (start, keys) in [
+        ("foo\nba|r", "a<CR>"),
+        ("foo\nba|r", "o"),
+        ("foo\nba|r\n", "o"),
+    ] {
+        let mut h = Harness::new(start);
+        h.keys(keys);
+        let screen = h.screen();
+        assert!(
+            screen.lines().nth(2).is_some_and(|l| l.trim() == "3"),
+            "{start:?} {keys:?}:\n{screen}"
+        );
+        h.keys("x<Esc>");
+        assert_eq!(h.text(), "foo\nbar\nx\n", "{start:?} {keys:?}");
+    }
+}
+
+#[test]
+fn tildes_are_in_the_first_column() {
+    let h = Harness::new("|a\n");
+    let screen = h.screen();
+    assert!(
+        screen.lines().nth(1).is_some_and(|l| l.starts_with('~')),
+        "{screen}"
+    );
+}

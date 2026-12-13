@@ -40,8 +40,8 @@ fn tilde_after_eof() {
     let rows = rows(&screen.to_text());
     assert_eq!(rows[0], "  1 a");
     assert_eq!(rows[1], "  2 b");
-    assert_eq!(rows[2], "    ~");
-    assert_eq!(rows[3], "    ~");
+    assert_eq!(rows[2], "~");
+    assert_eq!(rows[3], "~");
 }
 
 #[test]

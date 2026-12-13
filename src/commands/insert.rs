@@ -287,6 +287,7 @@ fn open_line(cx: &mut Context, below: bool) {
     );
     *view.cursors.primary_mut() = Cursor::at(cursor);
     begin_insert(cx.editor, cx.count.unwrap_or(1), format!("\n{indent}"));
+    keep_cursor_line_real(cx.editor);
 }
 
 /// The leading blanks of the line of `pos`, but not past `pos`.
@@ -340,6 +341,24 @@ fn edit_each(editor: &mut Editor, edit: impl Fn(&ropey::Rope, usize) -> Option<E
     );
     if let (Some(session), Some(typed)) = (editor.insert.as_mut(), typed) {
         session.typed.push_str(&typed);
+    }
+    keep_cursor_line_real(editor);
+}
+
+/// A text that ends with `\n` has no visible line after it. If a cursor
+/// is there (after `<CR>` at the end of the last line), add one more `\n`
+/// behind the cursor, so that the cursor is on a real, numbered line, as
+/// in Neovim. This is part of the same history step.
+fn keep_cursor_line_real(editor: &mut Editor) {
+    let (view, doc) = editor.current_mut();
+    let len = doc.text.len_chars();
+    if len == 0 || doc.text.char(len - 1) != '\n' || !view.cursors.iter().any(|c| c.pos == len) {
+        return;
+    }
+    let before: Vec<usize> = view.cursors.iter().map(|c| c.pos).collect();
+    doc.apply(ChangeSet::insert(len, len, "\n"), &mut view.cursors);
+    for (cursor, pos) in view.cursors.iter_mut().zip(before) {
+        cursor.pos = pos;
     }
 }
 

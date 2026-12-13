@@ -31,7 +31,7 @@ fn dot_repeats_ciw_with_text() {
 
 #[test]
 fn dot_repeats_insert_session_o() {
-    case("|a", "ox<Esc>.", "a\nx\n|x");
+    case("|a", "ox<Esc>.", "a\nx\n|x\n");
 }
 
 #[test]

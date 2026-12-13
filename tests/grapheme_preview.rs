@@ -87,7 +87,7 @@ fn start_screen_shows_over_the_empty_buffer_and_survives_a_colon() {
     let screen = h.screen();
     assert!(screen.contains("lvi 0.3.0"), "{screen}");
     assert_eq!(screen.lines().next().map(str::trim), Some("1"), "{screen}");
-    assert!(screen.contains("    ~"), "tilde rows behind it: {screen}");
+    assert!(screen.contains("\n~"), "tilde rows behind it: {screen}");
     h.keys(":");
     assert!(h.screen().contains("lvi 0.3.0"), "`:` keeps the screen");
     h.keys("<Esc>");

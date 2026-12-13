@@ -1,19 +1,19 @@
 cursor: Some((4, 0)) Block
   1 fn main() {}
-    ~ ╭─ files ──────────────────────────────────────────────────────╮
-    ~ │ > sam                                                    1/2 │
-    ~ │──────────────────────────────────────────────────────────────│
-    ~ │ tests/fixtures/sample.rs  │  1 //! A small file for screensh │
-    ~ │                           │  2                               │
-    ~ │                           │  3 use std::collections::HashMap │
-    ~ │                           │  4                               │
-    ~ │                           │  5 /// Count the words in `text` │
-    ~ │                           │  6 fn word_counts(text: &str) -> │
-    ~ │                           │  7     let mut counts = HashMap: │
-    ~ │                           │  8     for word in text.split_wh │
-    ~ │                           │  9         *counts.entry(word).o │
-    ~ │                           │ 10     }                         │
-    ~ ╰──────────────────────────────────────────────────────────────╯
-    ~
+~     ╭─ files ──────────────────────────────────────────────────────╮
+~     │ > sam                                                    1/2 │
+~     │──────────────────────────────────────────────────────────────│
+~     │ tests/fixtures/sample.rs  │  1 //! A small file for screensh │
+~     │                           │  2                               │
+~     │                           │  3 use std::collections::HashMap │
+~     │                           │  4                               │
+~     │                           │  5 /// Count the words in `text` │
+~     │                           │  6 fn word_counts(text: &str) -> │
+~     │                           │  7     let mut counts = HashMap: │
+~     │                           │  8     for word in text.split_wh │
+~     │                           │  9         *counts.entry(word).o │
+~     │                           │ 10     }                         │
+~     ╰──────────────────────────────────────────────────────────────╯
+~
  NOR  [No Name]                                                    1:1 100%
 

@@ -2,13 +2,13 @@ cursor: Some((6, 15)) Bar
   1 fn main() {
   2     let x = 1;
   3 }
-    ~
-    ~
-    ~
-    ~
-    ~
-    ~
-    ~
+~
+~
+~
+~
+~
+~
+~
 ╭─ commands 1/4 ─────────────────────────────────────╮
 │ write  write-all  write-quit  write-quit-all       │
 │ Write the buffer to its file, or to the given file │
