@@ -16,6 +16,8 @@ use std::sync::mpsc::Sender;
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
+use crate::agent::AgentEvent;
+use crate::editor::tasks::TaskId;
 use crate::input::key::KeyEvent;
 use crate::lsp::client::{LspEvent, ServerId};
 use crate::term::decode::{DecodedInput, Decoder};
@@ -49,6 +51,8 @@ pub enum Event {
     Focus(bool),
     /// A message from a language server, or its exit (`lsp::client`).
     Lsp(ServerId, LspEvent),
+    /// Output or the end of an agent task (`agent::runner`).
+    Agent(TaskId, AgentEvent),
 }
 
 impl From<DecodedInput> for Event {

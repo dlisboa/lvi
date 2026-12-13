@@ -12,3 +12,12 @@
 
 pub mod format;
 pub mod prompt;
+
+/// What a task reports to the main loop (`Event::Agent`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AgentEvent {
+    /// New lines for the log.
+    Lines(Vec<String>),
+    /// The process ended. `None` means status 0; the text says what failed.
+    Done(Option<String>),
+}

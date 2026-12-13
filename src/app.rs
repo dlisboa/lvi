@@ -11,6 +11,7 @@
 //! the same code as the terminal. `docs/keypress-lifecycle.md` follows one
 //! key through all of it.
 
+mod agent;
 mod ex_requests;
 pub mod lsp;
 mod lsp_edits;
@@ -162,6 +163,7 @@ impl<B: Backend> App<B> {
                 insert::paste_text(&mut self.editor, &text);
             }
             Event::Lsp(id, event) => self.on_lsp_event(id, event),
+            Event::Agent(id, event) => self.on_agent_event(id, event),
             Event::Focus(true) => {
                 for doc in self.editor.docs.values_mut() {
                     doc.refresh_git_branch();

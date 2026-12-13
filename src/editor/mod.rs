@@ -13,6 +13,7 @@ pub mod mode;
 pub mod quickfix;
 pub mod recent;
 pub mod register;
+pub mod tasks;
 pub mod view;
 
 use std::collections::BTreeMap;
@@ -243,6 +244,8 @@ pub struct Editor {
     pub confirm: Option<ConfirmState>,
     /// Work for the app after an ex command.
     pub ex_requests: Vec<ExRequest>,
+    /// The agent tasks (`:ai`).
+    pub tasks: tasks::TaskList,
     /// A picker that a command asked the app to open.
     pub picker_request: Option<PickerRequest>,
     /// Requests for the language server, sent by the app after the event.
@@ -313,6 +316,7 @@ impl Editor {
             last_replacement: None,
             confirm: None,
             ex_requests: Vec::new(),
+            tasks: tasks::TaskList::default(),
             picker_request: None,
             lsp_requests: Vec::new(),
             lsp_activity: LspActivity::default(),
