@@ -5,6 +5,7 @@
 //! task window shows a log. See `docs/agents.md`.
 
 use std::fmt::Write;
+use std::path::PathBuf;
 use std::time::Instant;
 
 use crate::config::agents::Isolation;
@@ -52,6 +53,48 @@ impl TaskStatus {
     }
 }
 
+/// The `git worktree` of a task with `Isolation::Worktree` (`agent::worktree`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorktreeInfo {
+    /// The root of the main working tree.
+    pub root: PathBuf,
+    /// The directory of the worktree. The agent runs here.
+    pub path: PathBuf,
+    /// The branch of the worktree.
+    pub branch: String,
+    /// The commit that the worktree started from.
+    pub base: String,
+}
+
+/// What the user did with the changes of a worktree task.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Review {
+    /// The task has no worktree.
+    None,
+    /// The worktree exists. The user has not decided.
+    Pending,
+    /// `:task-apply` applied the changes. The worktree is gone.
+    Applied,
+    /// `:task-discard` removed the worktree and the branch.
+    Discarded,
+}
+
+/// The changes of a worktree task, after it ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Changes {
+    /// A background thread still computes them.
+    Computing,
+    /// The files (`M`, `A`, `D` and the path) and the diff text.
+    Ready {
+        /// One entry for each changed file.
+        files: Vec<(char, String)>,
+        /// The diff, for `:task-diff`.
+        diff: String,
+    },
+    /// Why they are not available.
+    Failed(String),
+}
+
 /// One task: a prompt that an agent works on.
 #[derive(Debug, Clone)]
 pub struct Task {
@@ -75,6 +118,12 @@ pub struct Task {
     pub started: Option<Instant>,
     /// When the process ended.
     pub ended: Option<Instant>,
+    /// The worktree, for a task with `Isolation::Worktree`.
+    pub worktree: Option<WorktreeInfo>,
+    /// What the user did with the worktree.
+    pub review: Review,
+    /// The changes in the worktree, once the process ended.
+    pub changes: Option<Changes>,
     /// Grows each time the task changes, so that a window knows when to
     /// show the text again.
     pub rev: u64,
@@ -158,6 +207,9 @@ impl TaskList {
             bytes: 0,
             started: None,
             ended: None,
+            worktree: None,
+            review: Review::None,
+            changes: None,
             rev: 0,
         });
         id

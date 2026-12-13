@@ -13,6 +13,7 @@
 pub mod format;
 pub mod prompt;
 pub mod runner;
+pub mod worktree;
 
 /// What a task reports to the main loop (`Event::Agent`).
 #[derive(Debug, Clone, PartialEq, Eq)]
