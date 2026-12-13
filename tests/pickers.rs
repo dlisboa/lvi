@@ -153,3 +153,27 @@ fn p3_file_picker_snapshot() {
     h.keys("sam");
     h.assert_screen("p3_file_picker");
 }
+
+#[test]
+fn preview_underlines_the_target_line() {
+    use lvi::ui::style::Modifiers;
+    let mut h = Harness::with_size("|a\n", 100, 24);
+    let sample = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sample.rs");
+    let items = vec![TestItem {
+        label: "tests/fixtures/sample.rs".into(),
+        path: Some(sample),
+    }];
+    h.app.layers.push(Box::new(Picker::new("files", items)));
+    h.app.render().expect("render");
+    let screen = &h.app.backend().screen;
+    let mut rows = std::collections::BTreeSet::new();
+    for y in 0..24 {
+        for x in 0..100 {
+            let cell = screen.get(x, y).expect("cell");
+            if cell.style.mods.contains(Modifiers::UNDERLINE) {
+                rows.insert(y);
+            }
+        }
+    }
+    assert_eq!(rows.len(), 1, "one underlined row: {rows:?}");
+}

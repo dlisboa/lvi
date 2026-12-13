@@ -18,7 +18,7 @@ use ropey::Rope;
 
 use super::compositor::{Component, EventResult};
 use super::popup::{Anchor, draw_box, pad_x, place};
-use super::style::Style;
+use super::style::{Modifiers, Style};
 use super::surface::Surface;
 use super::theme::Theme;
 use crate::core::rect::Rect;
@@ -286,7 +286,25 @@ impl<T: PickerItem> Picker<T> {
             };
             surface.fill(Rect::new(area.x, y, area.w, 1), row_base);
             draw_preview_line(surface, &cached.text, line, &highlights, area, y, row_base);
+            if line == target_line {
+                underline_text(surface, area, y);
+            }
         }
+    }
+}
+
+/// Underline the text of row `y` in `area`, from the first to the last
+/// char that is not a blank. The line of the diagnostic stands out so.
+fn underline_text(surface: &mut Surface, area: Rect, y: u16) {
+    let filled = |x: u16| {
+        surface
+            .get(x, y)
+            .is_some_and(|c| !c.symbol.trim().is_empty())
+    };
+    let xs: Vec<u16> = (area.x..area.right()).filter(|&x| filled(x)).collect();
+    if let (Some(&first), Some(&last)) = (xs.first(), xs.last()) {
+        let text = Rect::new(first, y, last - first + 1, 1);
+        surface.set_style(text, Style::new().add(Modifiers::UNDERLINE));
     }
 }
 
