@@ -104,7 +104,8 @@ impl<B: Backend> App<B> {
         let Some(request) = self.editor.picker_request.take() else {
             return;
         };
-        let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        // The project root, not the working directory: see `editor::root`.
+        let cwd = self.editor.root.clone();
         if let PickerRequest::Grep(pattern) = request {
             // Live grep: the picker searches again for each change of its query.
             let search = move |query: &str| grep_entries(&cwd, query);

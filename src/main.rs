@@ -124,6 +124,7 @@ fn parse_files(args: &[String]) -> Result<Files, String> {
 /// screen.
 fn editor_with(files: &Files) -> Editor {
     let mut editor = Editor::new(Config::load());
+    editor.set_root_from(files.paths.first().map(PathBuf::as_path));
     if files.paths.is_empty() {
         editor.show_start_screen = true;
         editor.recent_files = lvi::editor::recent::load();

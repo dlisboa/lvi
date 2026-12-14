@@ -4,6 +4,7 @@
 
 Open the live grep picker with {text} as the first query. Without {text}
 the query is empty. See |<Space>/| for the keys. Each change of the query
-searches the project again, and the list is not filtered by the picker.
+searches the project root again (see |<Space>f|), and the list is not
+filtered by the picker.
 
 See also: |<Space>/| |:find-file|

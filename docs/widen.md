@@ -57,6 +57,32 @@ Code: `src/commands/leader.rs`, `bind_leader` in `src/input/default_keys.rs`.
 | `<Space>w…` | The `<C-w>` window commands: `<Space>wv` splits. |
 | `<Space>y` | Yank the line (normal) or the selection (visual) to the clipboard, register `+`. |
 | `<Space>p` | Paste from the clipboard after the cursor, or over the selection. |
-| `<Space>/`, `<Space>g` | Live grep: search the project in a picker (`:grep`). |
+| `<Space>/`, `<Space>g` | Live grep: search the project root in a picker (`:grep`). |
 | `<Space>f b s d` | Pickers: files, buffers, symbols, diagnostics. Phase 3. Now they show "not yet". |
 | `<Space>r a k` | Rename, code action, hover. Milestone 2D binds them. |
+
+### The project root
+
+Code: `src/editor/root.rs` (the rules), `Editor::root` and `Editor::set_root_from` in
+`src/editor/mod.rs`, `handle_picker_request` in `src/app/pickers.rs`.
+
+The file picker (`<Space>f`, `:find-file`), the live grep (`<Space>/`, `<Space>g`, `:grep`) and the
+workspace symbol scan search the **project root**, not the working directory. `git ls-files` and
+`rg` run in the root, so the list shows paths relative to the root.
+
+At startup, `main` calls `set_root_from` once with the file argument. `project_root` walks up from
+the directory of the file (or from the working directory, if there is no file) and stops at the
+first directory that matches one of these rules:
+
+1. The directory holds `.git`. A `.git` directory and a `.git` file (a worktree) both match.
+2. The parent of the directory has the name `.config`. `~/.config/nvim/lua/x/init.lua` gives
+   `~/.config/nvim`.
+
+The nearest match wins. If no directory matches, the root is the working directory. The walk
+removes `.` and `..` lexically and does not resolve symlinks.
+
+The root does not change when lvi opens another file (`:e`, `gd`, a picker). `:cd {dir}` changes
+the working directory and sets the root to it.
+
+This root is not the root of a language server. The LSP client finds its own root for each file
+from the markers of the server spec (see [lsp.md](lsp.md)).

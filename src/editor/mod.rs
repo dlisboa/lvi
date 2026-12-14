@@ -14,6 +14,7 @@ pub mod mode;
 pub mod quickfix;
 pub mod recent;
 pub mod register;
+pub mod root;
 pub mod view;
 
 use std::collections::BTreeMap;
@@ -259,6 +260,9 @@ pub struct Editor {
     /// The argument list: the files of the command line or of the last
     /// `:args {file ...}`, for `:args`.
     pub arglist: Vec<std::path::PathBuf>,
+    /// The project root. The file, grep and workspace symbol pickers
+    /// search from it. See `root::project_root` and `set_root_from`.
+    pub root: std::path::PathBuf,
     /// The quickfix list.
     pub quickfix: quickfix::Quickfix,
     /// True if `:!` can use the real terminal. False in tests and
@@ -324,6 +328,7 @@ impl Editor {
             show_start_screen: false,
             recent_files: Vec::new(),
             arglist: Vec::new(),
+            root: std::env::current_dir().unwrap_or_else(|_| ".".into()),
             quickfix: quickfix::Quickfix::default(),
             shell_interactive: false,
             registers: Registers::default(),
@@ -345,6 +350,13 @@ impl Editor {
             .insert(editor.focus, View::new(editor.focus, doc));
         editor.layout = Layout::Leaf(editor.focus);
         editor
+    }
+
+    /// Set `root` for a start with `file`, or with no file. Call it once
+    /// at startup. A later open does not change the root; `:cd` does.
+    pub fn set_root_from(&mut self, file: Option<&std::path::Path>) {
+        let cwd = std::env::current_dir().unwrap_or_else(|_| self.root.clone());
+        self.root = root::project_root(file, &cwd);
     }
 
     /// An editor with one document that holds `text`. For tests.

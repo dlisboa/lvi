@@ -28,3 +28,4 @@ Each term has one meaning in the docs, the comments and the code. Use the term a
 | **compositor** | The stack of UI layers (editor view, popups) from Phase 2. |
 | **harness** | The headless test driver that runs the real `App` with a `TestBackend`. |
 | **snapshot** | A saved text copy of a rendered screen, in `tests/snapshots/`. |
+| **project root** | `Editor::root`: the directory that the file, grep and workspace symbol pickers search. Set at startup and by `:cd`. See [widen.md](widen.md#the-project-root). Not the root of a language server (see [lsp.md](lsp.md)). |
