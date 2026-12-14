@@ -20,7 +20,7 @@ Written in Rust · for macOS · configured by editing Rust
 ---
 
 > **A note on the name.** vibi was briefly called `lvi`. You may still see the old name in old
-> commits and in the URL of the repository.
+> commits, branches and pull requests. GitHub redirects the old repository URL.
 
 ## Read this first
 
@@ -71,7 +71,7 @@ very few dependencies.
 You need a Rust toolchain and the Xcode command-line tools.
 
 ```sh
-git clone https://github.com/dlisboa/lvi
+git clone https://github.com/dlisboa/vibi
 cd vibi
 cargo build --release
 ./target/release/vibi src/main.rs

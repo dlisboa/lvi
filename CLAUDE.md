@@ -2,8 +2,9 @@
 
 vibi is a terminal editor in Rust. It moves like vi and feels like Helix. It runs on macOS 27+ only.
 
-vibi was previously called **lvi**. Old commits, branches, pull requests and the GitHub repository
-(`dlisboa/lvi`) still use that name. Use `vibi` in all new code, docs and commit messages.
+vibi was previously called **lvi**. Old commits, branches and pull requests still use that name.
+The GitHub repository was `dlisboa/lvi`; it is now `dlisboa/vibi`, and GitHub redirects the old URL.
+Use `vibi` in all new code, docs and commit messages.
 
 - Design: `docs/superpowers/specs/2026-12-11-vibi-design.md`
 - Plan: `docs/superpowers/plans/2026-12-11-vibi.md` (tasks with checkboxes)
