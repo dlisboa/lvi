@@ -144,6 +144,31 @@ fn cd_and_pwd() {
 }
 
 #[test]
+fn filepath_shows_the_absolute_path_of_the_file() {
+    let (a, _) = two_files("filepath");
+    let cwd = std::env::current_dir().expect("cwd");
+    let relative = a
+        .strip_prefix(&cwd)
+        .expect("the test files are under the cwd");
+    let dir = relative.parent().expect("parent");
+    let name = dir.file_name().expect("dir name").to_string_lossy();
+    let typed = dir.join("..").join(&*name).join("./a.txt");
+    let mut h = Harness::new("");
+    h.keys(&format!(":e {}<CR>", typed.display()));
+    h.keys(":filepath<CR>");
+    assert_eq!(h.message(), Some(a.display().to_string()));
+    h.keys(":path<CR>");
+    assert_eq!(h.message(), Some(a.display().to_string()), "the alias");
+}
+
+#[test]
+fn filepath_without_a_file_is_an_error() {
+    let mut h = Harness::new("|a\n");
+    h.keys(":filepath<CR>");
+    assert_eq!(h.message().as_deref(), Some("E32: No file name"));
+}
+
+#[test]
 fn enew_without_a_name_shows_an_empty_unnamed_buffer() {
     let (a, _) = two_files("enew_plain");
     let mut h = Harness::new("");

@@ -114,6 +114,7 @@ buffers were opened (documents have their own counter, separate from views).
 | `:wa` | `:write-all` | write all modified buffers that have a file |
 | `:wqa`, `:xa` | `:write-quit-all` | write all, then quit |
 | `:cd [dir]`, `:pwd` | | change or show the working directory |
+| `:filepath` | `:path` | show the absolute path of the file of the buffer; `E32` for a buffer with no file |
 | `:args [file ...]` | | open the files as buffers and show the first; alone, show the argument list |
 
 `:ls` shows one line per buffer: `  2 %a + "name" line 3`. `%` is the current buffer, `#` the
