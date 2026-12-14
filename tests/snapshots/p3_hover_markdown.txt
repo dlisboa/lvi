@@ -1,0 +1,25 @@
+cursor: Some((4, 0)) Block
+  1 fn main() {
+  2 ╭───────────────────────────╮
+  3 │ lvi::config               │
+~   │                           │
+~   │ pub struct Config {       │
+~   │     pub options: Options, │
+~   │     pub theme: Theme,     │
+~   │     pub keys: Keymaps,    │
+~   │     pub lsp: LspConfig,   │
+~   │ }                         │
+~   │                           │
+~   │ ───────────────────────── │
+~   │                           │
+~   │ All configuration.        │
+~   ╰───────────────────────────╯
+~
+~
+~
+~
+~
+~
+~
+ NOR  main.rs                                                  rust LSP 1:1 33%
+"main.rs" 3L, 29B
