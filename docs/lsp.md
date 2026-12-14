@@ -54,7 +54,7 @@ sends a message by a channel send, so a slow server never blocks a key. At the e
 the reader sends `LspEvent::Exited`; the app shows "The rust language server exited" and goes on.
 
 A `Spawner` starts a server and returns its streams (`Connection`). The app uses
-`process_spawner`, which looks up the program on `PATH` and runs it in the project root. Tests
+`process_spawner`, which looks up the program on `PATH` and runs it in the server root. Tests
 use `testing::fake_lsp::FakeLsp`, a server in a thread of the test process that talks over two
 `std::io::pipe`s. So the tests need no server program, and they run the real client code.
 
@@ -62,11 +62,21 @@ use `testing::fake_lsp::FakeLsp`, a server in a thread of the test process that 
 
 Code: `src/lsp/registry.rs`, `src/config/lsp.rs`.
 
-`Registry::ensure_for(language, path)` returns the server for a file:
+`Registry::ensure_for(language, path, project_root)` returns the server for a file. The app
+gives the project root of the document (`Document::root`, see
+[widen.md](widen.md#the-project-root)).
 
 1. Take the `ServerSpec`s of the language, in order (`cfg.lsp.servers`).
-2. Find the root: the nearest directory above the file with a marker of the spec (`Cargo.toml`,
-   `.git` …), else the directory of the file.
+2. Find the root with `server_root`:
+   - Usually the root is the project root. Thus all files of one project share one server, and
+     the server gets the project root as `rootUri`. For a Rust workspace, the server root is the
+     workspace, not the crate of the file.
+   - A monorepo is the exception. If the spec has root markers and none of them is directly in
+     the project root, the root is the nearest directory above the file with a marker of the
+     spec, else the directory of the file. `.git` does not count for this test. For example,
+     `mono/.git` and `mono/tool/Cargo.toml` give the root `mono/tool` to `mono/tool/src/main.rs`.
+   - A file outside its project root (the root came from the working directory) also uses the
+     nearest marker.
 3. If a live server for `(spec, root)` exists, use it. Else start one. If it does not start (the
    program is not on `PATH`), remember the failure and try the next spec.
 
@@ -178,7 +188,7 @@ because the document maps them in the same place as its marks.
 
 | Command | Action |
 |---|---|
-| `lvi --health` | Each server: found on `PATH` or not, its languages, and its root for the current directory. |
+| `lvi --health` | Each server: found on `PATH` or not, its languages, and its root for the current directory (the `server_root` rule, with the project root of the current directory). |
 | `:lsp-log` | Open the log of the server of this buffer (its stderr). |
 | `:lsp-stop` | Stop the server (`shutdown`, `exit`). It stays stopped for its buffers. |
 | `:lsp-start` | Start the server of this buffer, if none runs. Clears the earlier failures first. |

@@ -314,12 +314,13 @@ pub fn encoding(registry: &Registry, id: ServerId) -> Encoding {
 
 /// Sync one document. See the module doc.
 fn sync_doc(lsp: &mut LspState, editor: &mut Editor, id: DocId) {
-    let Some(doc) = editor.docs.get_mut(&id) else {
+    let root = editor.docs.get(&id).map(|doc| editor.root_of(doc));
+    let (Some(doc), Some(root)) = (editor.docs.get_mut(&id), root) else {
         return;
     };
     let Some(state) = doc.lsp.as_ref() else {
         if !lsp.no_server.contains(&id) {
-            match attach(lsp, doc.path.as_deref(), &doc.text) {
+            match attach(lsp, doc.path.as_deref(), &root, &doc.text) {
                 Some(server) => {
                     doc.lsp = Some(DocLsp {
                         server,
@@ -395,11 +396,14 @@ fn send_changes(
     }
 }
 
-/// Start or find the server for the document at `path`.
-fn attach(lsp: &mut LspState, path: Option<&Path>, text: &ropey::Rope) -> Option<u32> {
+/// Start or find the server for a document at `path` with the project
+/// root `root`. Return its id.
+fn attach(lsp: &mut LspState, path: Option<&Path>, root: &Path, text: &ropey::Rope) -> Option<u32> {
     let path = std::path::absolute(path?).ok()?;
     let language = language_for(&path, &first_line(text))?;
-    lsp.registry.ensure_for(language, &path).map(|id| id.0)
+    lsp.registry
+        .ensure_for(language, &path, root)
+        .map(|id| id.0)
 }
 
 fn first_line(text: &ropey::Rope) -> String {

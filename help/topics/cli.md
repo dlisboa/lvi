@@ -26,7 +26,7 @@ Print the version.
     lvi --health
 
 List the language servers: whether each program is on `PATH`, its
-languages, and the project root for the current directory (|lsp|).
+languages, and the server root for the current directory (|lsp|).
 
     lvi --keytest
 

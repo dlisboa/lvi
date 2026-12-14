@@ -4,6 +4,7 @@
 
 Change the working directory of lvi to {dir}, or to the home directory.
 Relative file names in later commands start from it. The project root
-of the file and grep pickers also becomes this directory (see |<Space>f|).
+of an open file does not change (see |<Space>f|). A buffer with no file
+finds its root from the new directory.
 
 See also: |:pwd|
