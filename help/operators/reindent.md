@@ -5,7 +5,9 @@ tags: ==
 
 `={motion}`, `[count]==`
 
-Set the indent of each line that {motion} touches to the indent of the
-line above the range. vibi has no language rules for indent yet.
+Format the lines that {motion} touches with the language server (|lsp|),
+as |gq| does. If the buffer has no server, or the server cannot format a
+range, set the indent of each line to the indent of the line above the
+range instead. That fallback has no language rules.
 
-See also: |>|
+See also: |>| |gq|

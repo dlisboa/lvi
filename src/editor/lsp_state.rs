@@ -109,6 +109,9 @@ pub enum LspRequest {
     PickCodeAction(usize),
     /// `:format` (`None`) or `gq` (a char range).
     Format(Option<(usize, usize)>),
+    /// `=`: format a char range with the server if it can format a range,
+    /// else set the indent of the lines as before (`commands::operators`).
+    Reindent((usize, usize)),
     /// `<C-x><C-o>` or the automatic trigger in insert mode.
     Completion,
     /// The pick in the completion menu: the index of the item.

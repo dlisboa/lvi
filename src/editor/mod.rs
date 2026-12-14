@@ -722,6 +722,7 @@ impl Editor {
         if std::mem::take(&mut self.center_pending) {
             self.center_focused();
         }
+        self.update_sign_columns();
         let opts = self.config.options.clone();
         for view in self.views.values_mut() {
             if let Some(doc) = self.docs.get(&view.doc) {
@@ -734,6 +735,18 @@ impl Editor {
                     opts.soft_wrap,
                 );
             }
+        }
+    }
+
+    /// Set `Document::sign_column` for each document: true if a language
+    /// server is configured for the language of its file.
+    fn update_sign_columns(&mut self) {
+        let lsp = &self.config.lsp;
+        for doc in self.docs.values_mut() {
+            doc.sign_column = doc.path.as_deref().is_some_and(|path| {
+                let first = doc.text.line(0).to_string();
+                language::language_for(path, &first).is_some_and(|l| lsp.handles(l))
+            });
         }
     }
 

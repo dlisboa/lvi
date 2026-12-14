@@ -341,7 +341,7 @@
 <text x="8.4" y="301.5" fill="#54586e" xml:space="preserve">1</text>
 <text x="16.8" y="301.5" fill="#54586e" xml:space="preserve">7</text>
 <text x="33.6" y="301.5" fill="#737aa2" xml:space="preserve">}</text>
-<text x="33.6" y="319.5" fill="#44475a" xml:space="preserve">~</text>
+<text x="0" y="319.5" fill="#44475a" xml:space="preserve">~</text>
 <rect x="0" y="324" width="42" height="18" fill="#7aa2f7"/>
 <rect x="42" y="324" width="562.8" height="18" fill="#2b2d3b"/>
 <text x="8.4" y="337.5" fill="#1a1b26" xml:space="preserve" font-weight="bold">N</text>
@@ -359,6 +359,17 @@
 <text x="134.4" y="337.5" fill="#a7b0d6" xml:space="preserve">[</text>
 <text x="142.79999" y="337.5" fill="#a7b0d6" xml:space="preserve">+</text>
 <text x="151.2" y="337.5" fill="#a7b0d6" xml:space="preserve">]</text>
+<text x="168" y="337.5" fill="#a7b0d6" xml:space="preserve">m</text>
+<text x="176.4" y="337.5" fill="#a7b0d6" xml:space="preserve">a</text>
+<text x="184.79999" y="337.5" fill="#a7b0d6" xml:space="preserve">i</text>
+<text x="193.2" y="337.5" fill="#a7b0d6" xml:space="preserve">n</text>
+<text x="461.99997" y="337.5" fill="#a7b0d6" xml:space="preserve">r</text>
+<text x="470.39996" y="337.5" fill="#a7b0d6" xml:space="preserve">u</text>
+<text x="478.8" y="337.5" fill="#a7b0d6" xml:space="preserve">s</text>
+<text x="487.19998" y="337.5" fill="#a7b0d6" xml:space="preserve">t</text>
+<text x="503.99997" y="337.5" fill="#a7b0d6" xml:space="preserve">L</text>
+<text x="512.39996" y="337.5" fill="#a7b0d6" xml:space="preserve">S</text>
+<text x="520.8" y="337.5" fill="#a7b0d6" xml:space="preserve">P</text>
 <text x="537.6" y="337.5" fill="#a7b0d6" xml:space="preserve">6</text>
 <text x="546" y="337.5" fill="#a7b0d6" xml:space="preserve">:</text>
 <text x="554.39996" y="337.5" fill="#a7b0d6" xml:space="preserve">8</text>

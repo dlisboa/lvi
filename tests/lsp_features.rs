@@ -396,6 +396,61 @@ fn format_whole_buffer() {
     );
 }
 
+/// A fake that tells the client it can format a range.
+fn range_formatting_server() -> FakeLsp {
+    let fake = FakeLsp::new();
+    fake.on("initialize", |_| {
+        obj! {
+            "capabilities" => obj! {
+                "positionEncoding" => "utf-32",
+                "textDocumentSync" => 2,
+                "documentRangeFormattingProvider" => true,
+            },
+        }
+    });
+    fake
+}
+
+#[test]
+fn equal_formats_the_lines_with_the_server() {
+    let fake = range_formatting_server();
+    let (mut h, _) = start("lspf_equal", &fake);
+    fake.on("textDocument/rangeFormatting", |_| {
+        Json::Arr(vec![edit(1, 0, 1, 4, "  ")])
+    });
+    h.keys("j==");
+    h.wait_until(|h| h.text().contains("\n  let"));
+    let msg = &fake.messages("textDocument/rangeFormatting")[0];
+    assert_eq!(
+        msg.path(&["params", "range", "start", "line"])
+            .and_then(Json::as_i64),
+        Some(1)
+    );
+    assert_eq!(
+        msg.path(&["params", "range", "end", "line"])
+            .and_then(Json::as_i64),
+        Some(2)
+    );
+    h.keys("u");
+    assert_eq!(h.text(), MAIN, "one undo step");
+}
+
+#[test]
+fn equal_sets_the_indent_when_the_server_cannot_format_a_range() {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start("lspf_equal_plain", &fake);
+    h.keys("j==");
+    h.wait_until(|h| h.text() != MAIN);
+    assert_eq!(
+        h.text(),
+        "fn main() {\nlet x = 1;\n}\n",
+        "the indent of the line above"
+    );
+    assert_eq!(fake.messages("textDocument/rangeFormatting").len(), 0);
+    let message = h.message().unwrap_or_default();
+    assert!(!message.contains("cannot"), "no error: {message}");
+}
+
 /// Answer completion with `println!` and `print!`, replacing the word
 /// before the cursor.
 fn complete_print(fake: &FakeLsp, additional: bool) {

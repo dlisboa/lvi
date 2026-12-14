@@ -179,6 +179,11 @@ range, and `Document::apply` maps it through each edit, so the signs stay on the
 server sends new ones. The plan put the diagnostics in a map in `Editor`; they are in `Document`
 because the document maps them in the same place as its marks.
 
+- The gutter has one more column (the sign column) while a document has diagnostics, and also from
+  the start in a document whose language has a configured server (`Document::sign_column`,
+  `LspConfig::handles`, set in `Editor::prepare_frame`). So the text does not move when the server
+  starts or when the first diagnostic arrives. A file without a configured server gets the column
+  only with a diagnostic.
 - The gutter gets one more column while a document has diagnostics. It shows `●` on each line where
   a diagnostic starts, in the color of the most severe one.
 - `]d` and `[d` go to the next and previous diagnostic, with wrap-around, and clear the message.
@@ -219,6 +224,7 @@ reply ──▶ App::on_reply(kind) ──▶ jump │ quickfix │ popup │ me
 | `<Space>a` | code actions | a numbered menu; a pick applies the edit, then runs the command (`codeAction/resolve` first if the action has neither) |
 | `:format`, `:fmt` | formatting | the edits, as one undo step; dropped if the text changed since the request |
 | `gq{motion}` | range formatting | as above, or a message if the server cannot format a range |
+| `={motion}`, `==`, `=` in visual mode | range formatting | as `gq`. If the server is not ready or cannot format a range, the lines get the indent of the line above, as without a server (`App::reindent`) |
 | `<C-x><C-o>`, or typing | completion | a menu filtered by the typed word |
 | `<C-k>` (insert) | signature help | the active signature on the message line |
 

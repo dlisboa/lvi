@@ -69,7 +69,7 @@ impl View {
     /// The width of one gutter column kind for `doc` and `opts`.
     pub fn gutter_col_width(kind: GutterKind, doc: &Document, opts: &Options) -> u16 {
         match kind {
-            GutterKind::Diagnostics => u16::from(!doc.diagnostics.is_empty()),
+            GutterKind::Diagnostics => u16::from(!doc.diagnostics.is_empty() || doc.sign_column),
             GutterKind::LineNumbers => {
                 if !opts.number && !opts.relative_number {
                     return 0;
@@ -92,7 +92,7 @@ impl View {
 
     /// The width of the gutter using default gutter layout and `number`.
     pub fn gutter_width(doc: &Document, number: bool) -> u16 {
-        let signs = u16::from(!doc.diagnostics.is_empty());
+        let signs = u16::from(!doc.diagnostics.is_empty() || doc.sign_column);
         if !number {
             return signs;
         }

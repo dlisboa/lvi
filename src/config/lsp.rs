@@ -46,6 +46,11 @@ fn spec(languages: &[&'static str], command: &str, roots: &[&'static str]) -> Se
 }
 
 impl LspConfig {
+    /// True if a server is configured for `language` (an LSP `languageId`).
+    pub fn handles(&self, language: &str) -> bool {
+        self.servers.iter().any(|s| s.languages.contains(&language))
+    }
+
     /// The usual servers for the languages of spec §6.
     pub fn defaults() -> Self {
         let js = [

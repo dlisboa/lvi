@@ -1,19 +1,19 @@
-cursor: Some((4, 0)) Block
-  1 fn main() {
-  2 ╭───────────────────────────╮
-  3 │ vibi::config              │
-~   │                           │
-~   │ pub struct Config {       │
-~   │     pub options: Options, │
-~   │     pub theme: Theme,     │
-~   │     pub keys: Keymaps,    │
-~   │     pub lsp: LspConfig,   │
-~   │ }                         │
-~   │                           │
-~   │ ───────────────────────── │
-~   │                           │
-~   │ All configuration.        │
-~   ╰───────────────────────────╯
+cursor: Some((5, 0)) Block
+   1 fn main() {
+   2 ╭───────────────────────────╮
+   3 │ vibi::config              │
+~    │                           │
+~    │ pub struct Config {       │
+~    │     pub options: Options, │
+~    │     pub theme: Theme,     │
+~    │     pub keys: Keymaps,    │
+~    │     pub lsp: LspConfig,   │
+~    │ }                         │
+~    │                           │
+~    │ ───────────────────────── │
+~    │                           │
+~    │ All configuration.        │
+~    ╰───────────────────────────╯
 ~
 ~
 ~

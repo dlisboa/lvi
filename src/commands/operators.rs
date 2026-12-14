@@ -292,7 +292,8 @@ pub fn run_operator(editor: &mut Editor, op: Operator, range: OpRange) {
         Operator::Delete => delete_range(editor, range),
         Operator::Change => change_range(editor, range),
         Operator::Lower | Operator::Upper | Operator::ToggleCase => case_range(editor, op, range),
-        Operator::Indent | Operator::Dedent | Operator::Reindent => indent_range(editor, op, range),
+        Operator::Indent | Operator::Dedent => indent_range(editor, op, range),
+        Operator::Reindent => reindent_range(editor, range),
         Operator::Filter => filter_prompt(editor, range),
         Operator::Surround => super::surround::add(editor, &[(range, true)]),
         Operator::Format => format_range(editor, range),
@@ -314,6 +315,28 @@ fn case_range(editor: &mut Editor, op: Operator, range: OpRange) {
         );
     }
     *view.cursors.primary_mut() = Cursor::at(clamp_normal(&doc.text, range.start));
+}
+
+/// `=`: with a language server, ask it to format the lines. The app sets
+/// the indent of the lines itself (`reindent_lines`) if the server cannot
+/// format a range. Without a server, set the indent at once. The cursor goes
+/// to the first non-blank char of the first line in both cases.
+fn reindent_range(editor: &mut Editor, range: OpRange) {
+    if !editor.has_lsp() {
+        return reindent_lines(editor, range);
+    }
+    let (view, doc) = editor.current_mut();
+    let first = doc.text.char_to_line(range.start);
+    let pos = super::first_non_blank_at(&doc.text, doc.text.line_to_char(first));
+    *view.cursors.primary_mut() = Cursor::at(pos);
+    let request = crate::editor::lsp_state::LspRequest::Reindent((range.start, range.end));
+    editor.lsp_requests.push(request);
+}
+
+/// `=` without a language server: set the indent of the lines of `range` to
+/// the indent of the line above the range.
+pub fn reindent_lines(editor: &mut Editor, range: OpRange) {
+    indent_range(editor, Operator::Reindent, range);
 }
 
 /// `>`, `<`, `=`: change the indent of the whole lines that `range`

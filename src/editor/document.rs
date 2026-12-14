@@ -66,6 +66,11 @@ pub struct Document {
     pub diagnostics: Vec<Diagnostic>,
     /// The sync state, while a language server has the document open.
     pub lsp: Option<DocLsp>,
+    /// Keep the sign column of the gutter, even without a diagnostic. True
+    /// if a language server is configured for the language of the file
+    /// (`Editor::prepare_frame`). Then the text does not move when the
+    /// server starts, or when the first diagnostic comes.
+    pub sign_column: bool,
     /// The syntax tree, for a language with a grammar (`crate::syntax`).
     pub syntax: Option<Syntax>,
     /// For a help document (`:help`): its title. A help document is never
@@ -105,6 +110,7 @@ impl Document {
             change_log: Vec::new(),
             diagnostics: Vec::new(),
             lsp: None,
+            sign_column: false,
             help: None,
             read_only: false,
             git_branch: None,
