@@ -17,6 +17,7 @@ operator, `<Space>` is still the motion `l`.
 |<Space>d|   diagnostics picker
 |<Space>g|   the same as <Space>/
 |<Space>j|   jumplist picker
+|<Space>o|   recent files (|:recent|)
 |<Space>:|   ex-command picker
 
 Wait after `<Space>` and the which-key popup lists the keys (|which-key|).

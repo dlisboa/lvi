@@ -134,6 +134,8 @@ pub enum PickerRequest {
     ExCommands,
     /// Jumplist entries (`<Space>j`).
     Jumplist,
+    /// Recently opened files, most recent first (`<Space>o`, `:recent`).
+    Recent,
     /// Live grep across workspace files (`<Space>g`, `:grep {pat}`).
     Grep(String),
 }
@@ -268,7 +270,8 @@ pub struct Editor {
     pub sub_preview: Vec<crate::core::changeset::Edit>,
     /// True when vibi started with no file and the start screen is visible.
     pub show_start_screen: bool,
-    /// Recently opened files shown on the start screen.
+    /// Recently opened files, most recent first: the start screen and
+    /// the recent-files picker show them.
     pub recent_files: Vec<std::path::PathBuf>,
     /// The argument list: the files of the command line or of the last
     /// `:args {file ...}`, for `:args`.
@@ -510,6 +513,7 @@ impl Editor {
             .map(|d| d.id)
         {
             self.show_doc(id);
+            self.record_recent(path);
             return Ok(format!("\"{}\"", doc_name(self, id)));
         }
         let id = self.next_doc_id();
@@ -517,7 +521,7 @@ impl Editor {
         self.docs.insert(id, doc);
         self.show_doc(id);
         self.show_start_screen = false;
-        recent::record(path);
+        self.record_recent(path);
         Ok(message)
     }
 
@@ -542,6 +546,12 @@ impl Editor {
         self.set_error(NOT_MODIFIABLE);
         self.failed = true;
         false
+    }
+
+    /// Put `path` first in `recent_files` and in the saved list.
+    fn record_recent(&mut self, path: &std::path::Path) {
+        recent::push_front(&mut self.recent_files, path);
+        recent::record(path);
     }
 
     /// Read the file of document `id` again, in place. Every view of it

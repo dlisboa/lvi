@@ -58,7 +58,7 @@ popup, multiple cursors, syntax-aware selection widening, and a good-looking def
 | **Multiple cursors** | `<C-n>` picks the next match, `<A-n>` picks them all, `<A-j>` adds a cursor below. |
 | **Widen the selection** | `<C-9>` (or `<A-o>`) grows the selection by syntax node, `<C-0>` (or `<A-i>`) shrinks it. |
 | **Which-key** | Pause after `<Space>` or `g` and a popup lists what comes next. |
-| **Pickers** | Fuzzy pickers for files, buffers, symbols, diagnostics, the jump list and live grep, with a highlighted preview. |
+| **Pickers** | Fuzzy pickers for files, recent files, buffers, symbols, diagnostics, the jump list and live grep, with a highlighted preview. |
 | **Live `:s`** | See the substitution on screen while you type it. |
 | **Looks good by default** | Dark and light themes that follow your terminal. No Nerd Fonts, no setup. |
 | **Fast and small** | About 20 ms to the first frame on a Rust file. A 10 MB file takes 35 MB of memory. |

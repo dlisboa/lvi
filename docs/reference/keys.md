@@ -18,6 +18,7 @@
 | `<Space>g` | Search the project for text, live in a picker (<Space>/, <Space>g) |
 | `<Space>j` | Open the jumplist picker (<Space>j) |
 | `<Space>k` | Show the documentation of the symbol under the cursor (K) |
+| `<Space>o` | Open the recent-files picker (<Space>o) |
 | `<Space>p` | Paste from the clipboard (<Space>p) |
 | `<Space>r` | Rename the symbol under the cursor (<Space>r) |
 | `<Space>s` | Open the document symbol picker (<Space>s) |

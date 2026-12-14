@@ -1,6 +1,6 @@
 //! Fuzzy picker commands (`<Space>f`, `<Space>b`, `<Space>s`, `<Space>d`, …)
 //! and their ex-command equivalents (`:find-file`, `:buffer-picker`, `:symbols`,
-//! `:grep`).
+//! `:grep`, `:recent`).
 
 use crate::command;
 use crate::commands::ex::{ExArgs, ExCommand};
@@ -55,6 +55,14 @@ command!(pick_jumplist, "Open the jumplist picker (<Space>j)", |cx| {
 });
 
 command!(
+    pick_recent,
+    "Open the recent-files picker (<Space>o)",
+    |cx| {
+        cx.editor.picker_request = Some(PickerRequest::Recent);
+    }
+);
+
+command!(
     pick_grep,
     "Search the project for text, live in a picker (<Space>/, <Space>g)",
     |cx| {
@@ -63,7 +71,7 @@ command!(
 );
 
 /// Ex commands for opening fuzzy pickers.
-pub static EX_PICKER_COMMANDS: [ExCommand; 4] = [
+pub static EX_PICKER_COMMANDS: [ExCommand; 5] = [
     ExCommand {
         name: "find-file",
         abbrev: "find-file",
@@ -100,6 +108,15 @@ pub static EX_PICKER_COMMANDS: [ExCommand; 4] = [
         takes_args: true,
         run: ex_grep,
     },
+    ExCommand {
+        name: "recent",
+        abbrev: "recent",
+        aliases: &["oldfiles"],
+        doc: "Open the recent-files picker",
+        bang: false,
+        takes_args: false,
+        run: ex_recent,
+    },
 ];
 
 #[expect(clippy::unnecessary_wraps, reason = "matches ExFn signature")]
@@ -124,5 +141,11 @@ fn ex_symbols(editor: &mut Editor, _args: &ExArgs) -> Result<(), String> {
 fn ex_grep(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
     let pattern = args.args.trim().to_string();
     editor.picker_request = Some(PickerRequest::Grep(pattern));
+    Ok(())
+}
+
+#[expect(clippy::unnecessary_wraps, reason = "matches ExFn signature")]
+fn ex_recent(editor: &mut Editor, _args: &ExArgs) -> Result<(), String> {
+    editor.picker_request = Some(PickerRequest::Recent);
     Ok(())
 }

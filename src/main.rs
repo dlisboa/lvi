@@ -118,9 +118,9 @@ fn parse_files(args: &[String]) -> Result<Files, String> {
 /// screen.
 fn editor_with(files: &Files) -> Editor {
     let mut editor = Editor::new(Config::load());
+    editor.recent_files = vibi::editor::recent::load();
     if files.paths.is_empty() {
         editor.show_start_screen = true;
-        editor.recent_files = vibi::editor::recent::load();
         return editor;
     }
     match editor.open_args(&files.paths, files.split) {
