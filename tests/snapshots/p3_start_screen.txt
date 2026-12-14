@@ -4,7 +4,7 @@ cursor: Some((4, 0)) Block
 ~
 ~
 ~
-~                          lvi 0.3.0
+~                          lvi 0.4.0
 ~
 ~                <Space>f  Find files
 ~                <Space>/  Search across files
