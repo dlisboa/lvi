@@ -17,12 +17,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
-use std::sync::mpsc::Sender;
 
 use super::pickers::{jump_to_line_col, split_for};
 use crate::editor::Editor;
-use crate::event::Event;
-use crate::job::{self, Job, Sink};
+use crate::job::{self, Job, Sink, Waker};
 use crate::ui::picker::{Open, PickerItem, PreviewTarget};
 
 /// The listing stops after this many files.
@@ -106,8 +104,8 @@ impl std::fmt::Debug for FileLister {
 }
 
 /// Start `lister` on a worker thread for `root`. It keeps at most
-/// `MAX_FILES` files. `wake` gets `Event::Picker` when files arrive.
-pub fn file_job(lister: &FileLister, root: &Path, wake: Option<Sender<Event>>) -> Job<FileItem> {
+/// `MAX_FILES` files. `wake` runs when files arrive.
+pub fn file_job(lister: &FileLister, root: &Path, wake: Option<Waker>) -> Job<FileItem> {
     let list = Arc::clone(&lister.0);
     let root = root.to_path_buf();
     job::spawn(wake, MAX_FILES, move |sink| list(&root, sink))

@@ -8,6 +8,7 @@ flowchart TB
   main["main.rs<br/>command-line arguments"] --> app
   input["term: input thread<br/>stdin bytes → KeyEvent"] -->|Event::Key| app
   lsp["lsp: reader threads"] -->|Event::Lsp| app
+  jobs["job: picker workers<br/>rg, git, walk"] -->|Event::Picker| app
   app["app.rs<br/>event loop"] --> keys["input<br/>Pending + Keymap<br/>keys → Action"]
   keys --> cmds["commands<br/>normal, insert, ex"]
   cmds --> editor["editor<br/>documents, views, mode, registers"]
@@ -76,7 +77,8 @@ There is one main thread. It owns the `Editor`. Other threads only produce event
   for a server.
 - The file picker and live grep run a job on a worker thread (`src/job.rs`). The worker puts items
   in the queue of its job, in batches, and sends `Event::Picker` when the queue was empty. After
-  each event, `App::handle_event` calls `Compositor::poll`, and the picker takes the items. A job
+  each event, `App::handle_event` calls `Compositor::poll`, and the picker takes the items. `job`
+  imports nothing from the project: the app gives it a `Waker` that sends the event. A job
   that runs `rg` or `git` registers the child process. Dropping the `Job` (the picker closes, the
   query changes, `<C-c>`) sets the cancel flag, kills the child and reaps it. The main thread never
   joins a worker.

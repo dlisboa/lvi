@@ -3,14 +3,16 @@
 //!
 //! ```text
 //! worker thread:  work(&Sink) ── add ─▶ pending ── flush ─▶ queue ──┐
-//!                                          Event::Picker (wake) ─────┤
+//!                                          Waker (Event::Picker) ────┤
 //! main thread:    Picker::poll ◀── Job::take ◀───────────────────────┘
 //!                 drop(Job) / Job::cancel ─▶ flag + kill + reap child
 //! ```
 //!
 //! Each job has its own queue, so the items of a cancelled job never mix
-//! with the items of the next one. The worker sends `Event::Picker` only
-//! when the queue changes from empty to not empty, and when it ends. The
+//! with the items of the next one. The worker calls its `Waker` only when
+//! the queue changes from empty to not empty, and when it ends. The app
+//! makes a waker that sends `Event::Picker`; this module imports nothing
+//! from the project. The
 //! main thread never joins the worker: `cancel` sets the flag, kills the
 //! child process and reaps it, then returns.
 
@@ -18,18 +20,32 @@ use std::cell::{Cell, RefCell};
 use std::io::{self, BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
-
-use crate::event::Event;
 
 /// The worker moves its pending items to the queue at this count.
 const BATCH: usize = 1000;
 
 /// The worker moves its pending items to the queue after this time.
 const FLUSH_EVERY: Duration = Duration::from_millis(30);
+
+/// Wakes the main thread when a job has new items or has ended.
+#[derive(Clone)]
+pub struct Waker(Arc<dyn Fn() + Send + Sync>);
+
+impl Waker {
+    /// A waker that calls `wake`.
+    pub fn new(wake: impl Fn() + Send + Sync + 'static) -> Self {
+        Self(Arc::new(wake))
+    }
+}
+
+impl std::fmt::Debug for Waker {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Waker")
+    }
+}
 
 /// The state that the job and its worker share.
 #[derive(Debug)]
@@ -135,7 +151,7 @@ impl<T> Drop for Job<T> {
 #[derive(Debug)]
 pub struct Sink<T> {
     shared: Arc<Shared<T>>,
-    wake: Option<Sender<Event>>,
+    wake: Option<Waker>,
     limit: usize,
     count: Cell<usize>,
     pending: RefCell<Vec<T>>,
@@ -143,7 +159,7 @@ pub struct Sink<T> {
 }
 
 impl<T> Sink<T> {
-    fn new(shared: Arc<Shared<T>>, wake: Option<Sender<Event>>, limit: usize) -> Self {
+    fn new(shared: Arc<Shared<T>>, wake: Option<Waker>, limit: usize) -> Self {
         Self {
             shared,
             wake,
@@ -246,7 +262,7 @@ impl<T> Sink<T> {
 
     fn wake(&self) {
         if let Some(wake) = &self.wake {
-            let _ = wake.send(Event::Picker);
+            (wake.0)();
         }
     }
 }
@@ -260,9 +276,9 @@ impl<T> Drop for Sink<T> {
 }
 
 /// Start `work` on a new thread. It gets a `Sink` that keeps at most
-/// `limit` items. `wake` gets `Event::Picker` when items arrive.
+/// `limit` items. `wake` runs when items arrive and when the work ends.
 pub fn spawn<T: Send + 'static>(
-    wake: Option<Sender<Event>>,
+    wake: Option<Waker>,
     limit: usize,
     work: impl FnOnce(&Sink<T>) + Send + 'static,
 ) -> Job<T> {

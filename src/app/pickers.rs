@@ -8,7 +8,6 @@ use std::borrow::Cow;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::mpsc::Sender;
 
 use regex::RegexBuilder;
 
@@ -23,7 +22,7 @@ use crate::editor::layout::Dir;
 use crate::editor::lsp_state::Severity;
 use crate::editor::{Editor, PickerRequest};
 use crate::event::Event;
-use crate::job::{self, Job, Sink};
+use crate::job::{self, Job, Sink, Waker};
 use crate::term::backend::Backend;
 use crate::ui::picker::{MAX_ROWS, Open, Picker, PickerItem, PreviewTarget};
 
@@ -123,9 +122,9 @@ impl<B: Backend> App<B> {
         };
         // The project root, not the working directory: see `editor::root`.
         let cwd = self.editor.root.clone();
-        let wake = self.events.clone();
         if let PickerRequest::Grep(pattern) = request {
             // Live grep: the picker searches again for each change of its query.
+            let wake = self.waker();
             let search = move |query: &str| grep_job(&cwd, query, wake.clone());
             self.layers.remove("picker");
             self.layers
@@ -133,7 +132,7 @@ impl<B: Backend> App<B> {
             return;
         }
         if request == PickerRequest::Files {
-            let job = file_job(&self.file_lister, &cwd, wake);
+            let job = file_job(&self.file_lister, &cwd, self.waker());
             self.layers.remove("picker");
             self.layers.push(Box::new(Picker::with_job("files", job)));
             return;
@@ -155,6 +154,15 @@ impl<B: Backend> App<B> {
         }
         self.layers.remove("picker");
         self.layers.push(Box::new(Picker::new(title, items)));
+    }
+
+    /// A waker for the jobs of the pickers: it sends `Event::Picker` on
+    /// the event channel, if the app has one.
+    fn waker(&self) -> Option<Waker> {
+        let events = self.events.clone()?;
+        Some(Waker::new(move || {
+            let _ = events.send(Event::Picker);
+        }))
     }
 }
 
@@ -311,7 +319,7 @@ fn workspace_symbol_entries(cwd: &Path) -> Vec<Entry> {
 
 /// Start live grep for `pattern` on a worker thread. It keeps at most
 /// `MAX_ROWS` matches.
-fn grep_job(cwd: &Path, pattern: &str, wake: Option<Sender<Event>>) -> Job<Entry> {
+fn grep_job(cwd: &Path, pattern: &str, wake: Option<Waker>) -> Job<Entry> {
     let (cwd, pattern) = (cwd.to_path_buf(), pattern.to_string());
     job::spawn(wake, MAX_ROWS, move |sink| grep_into(&cwd, &pattern, sink))
 }

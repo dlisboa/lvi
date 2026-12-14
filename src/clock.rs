@@ -1,4 +1,5 @@
-//! The clock that timers use (the which-key delay).
+//! The clock that timers use (the which-key delay, the spinner, the
+//! debounce of live grep).
 //!
 //! In the real editor the clock is the system clock. Tests use a fake
 //! clock that moves only when the test says so (`Harness::tick`), so that
