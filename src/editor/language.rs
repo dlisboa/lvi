@@ -21,7 +21,8 @@ fn by_file_name(path: &Path) -> Option<&'static str> {
         return Some("dockerfile");
     }
     Some(match name {
-        "Gemfile" | "Rakefile" | "Guardfile" | "Podfile" | "Brewfile" | "Vagrantfile" => "ruby",
+        "Gemfile" | "Rakefile" | "Guardfile" | "Capfile" | "Podfile" | "Brewfile"
+        | "Vagrantfile" => "ruby",
         _ => return None,
     })
 }
@@ -119,5 +120,28 @@ mod tests {
             language_for(Path::new("run"), "#!/usr/bin/env ruby"),
             Some("ruby")
         );
+    }
+
+    #[test]
+    fn ruby_files() {
+        for name in [
+            "a/app.rb",
+            "tasks/db.rake",
+            "x.gemspec",
+            "config.ru",
+            "Gemfile",
+            "Rakefile",
+            "Guardfile",
+            "Capfile",
+        ] {
+            assert_eq!(language_for(Path::new(name), ""), Some("ruby"), "{name}");
+        }
+        for line in [
+            "#!/usr/bin/ruby",
+            "#!/usr/bin/env ruby",
+            "#!/opt/bin/ruby3.3 -w",
+        ] {
+            assert_eq!(language_for(Path::new("run"), line), Some("ruby"), "{line}");
+        }
     }
 }

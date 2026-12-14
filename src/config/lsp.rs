@@ -53,6 +53,7 @@ impl LspConfig {
             "javascriptreact",
         ];
         let py_roots = ["pyproject.toml", "setup.py", "requirements.txt"];
+        let rb_roots = ["Gemfile", ".ruby-version", "Rakefile"];
         let servers = vec![
             spec(&["rust"], "rust-analyzer", &["Cargo.toml"]),
             spec(
@@ -87,7 +88,29 @@ impl LspConfig {
                 &["package.json"],
             ),
             spec(&["shellscript"], "bash-language-server start", &[]),
+            spec(&["ruby"], "ruby-lsp", &rb_roots),
+            spec(&["ruby"], "solargraph stdio", &rb_roots),
         ];
         Self { servers }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ruby_servers_in_order() {
+        let config = LspConfig::defaults();
+        let ruby: Vec<&ServerSpec> = config
+            .servers
+            .iter()
+            .filter(|s| s.languages.contains(&"ruby"))
+            .collect();
+        let commands: Vec<String> = ruby.iter().map(|s| s.command.join(" ")).collect();
+        assert_eq!(commands, ["ruby-lsp", "solargraph stdio"]);
+        for spec in ruby {
+            assert_eq!(spec.roots, ["Gemfile", ".ruby-version", "Rakefile", ".git"]);
+        }
     }
 }

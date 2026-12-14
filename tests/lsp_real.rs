@@ -1,34 +1,34 @@
-//! The LSP features against the real rust-analyzer. Ignored by default:
-//! run with `cargo test --test lsp_real -- --ignored` when rust-analyzer
-//! is installed (`rustup component add rust-analyzer`).
+//! The LSP features against real servers: rust-analyzer and ruby-lsp.
+//! Ignored by default: run with `cargo test --test lsp_real -- --ignored`
+//! when the servers are on `PATH` (`rustup component add rust-analyzer`,
+//! `gem install ruby-lsp`).
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use lvi::lsp::client::process_spawner;
 use lvi::testing::harness::Harness;
 
-/// A copy of `tests/fixtures/lsp-demo` in `target/test-tmp/<name>`.
-fn demo(name: &str) -> PathBuf {
+/// A copy of `files` of `tests/fixtures/<fixture>` in
+/// `target/test-tmp/<name>`. The servers write files in the project, so
+/// they never run in `tests/fixtures`.
+fn demo(fixture: &str, files: &[&str], name: &str) -> PathBuf {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let dir = root.join("target/test-tmp").join(name);
     let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(dir.join("src")).expect("create");
-    for file in ["Cargo.toml", "src/main.rs"] {
-        fs::copy(
-            root.join("tests/fixtures/lsp-demo").join(file),
-            dir.join(file),
-        )
-        .expect("copy");
+    for file in files {
+        let to = dir.join(file);
+        fs::create_dir_all(to.parent().expect("a parent")).expect("create");
+        fs::copy(root.join("tests/fixtures").join(fixture).join(file), to).expect("copy");
     }
     dir
 }
 
-fn open(name: &str) -> Harness {
-    let dir = demo(name);
+/// A harness with `file` of `dir` open and its server initialized.
+fn open_file(dir: &Path, file: &str) -> Harness {
     let mut h = Harness::with_lsp(process_spawner());
-    h.keys(&format!(":e {}<CR>", dir.join("src/main.rs").display()));
+    h.keys(&format!(":e {}<CR>", dir.join(file).display()));
     h.wait_until(|h| {
         h.app
             .editor
@@ -39,6 +39,11 @@ fn open(name: &str) -> Harness {
             .is_some_and(|l| l.version > 0)
     });
     h
+}
+
+fn open(name: &str) -> Harness {
+    let dir = demo("lsp-demo", &["Cargo.toml", "src/main.rs"], name);
+    open_file(&dir, "src/main.rs")
 }
 
 /// Repeat `keys` until `done`, for a server that is still indexing.
@@ -74,4 +79,29 @@ fn real_goto_rename_complete() {
     retry(&mut h, "", |h| h.app.layers.has("menu"));
     h.keys("<CR><Esc>");
     assert!(h.text().contains("let z = sum"), "{}", h.text());
+}
+
+#[test]
+#[ignore = "needs ruby-lsp"]
+fn real_ruby_lsp_goto() {
+    let dir = demo(
+        "ruby-demo",
+        &["Gemfile", "Gemfile.lock", "lib/demo.rb"],
+        "lsp_real_ruby",
+    );
+    let mut h = open_file(&dir, "lib/demo.rb");
+    let server = h
+        .app
+        .lsp
+        .as_ref()
+        .and_then(|l| l.registry.servers().first());
+    assert_eq!(
+        server.map(|s| (s.language, s.root.clone())),
+        Some(("ruby", dir))
+    );
+    h.keys("9Gfd");
+    retry(&mut h, "gd", |h| {
+        let (view, doc) = h.app.editor.current();
+        doc.text.char_to_line(view.cursors.primary().pos) == 3
+    });
 }

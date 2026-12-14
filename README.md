@@ -49,7 +49,7 @@ popup, multiple cursors, syntax-aware selection widening, and a good-looking def
 |---|---|
 | **vi, for real** | Operators and motions, text objects, visual modes (`v`, `V`, `<C-v>`), registers, macros, dot repeat, marks, the jump list. |
 | **Windows** | `:sp`, `:vsp`, `<C-w>`, or `<Space>w`: several views of one buffer. |
-| **LSP built in** | Definition, references, hover, rename, code actions, completion, diagnostics, formatting. It starts the server if it is on your `PATH` (`rust-analyzer`, `gopls`, `typescript-language-server`, `pyright`, `clangd` and more). `lvi --health` lists them. |
+| **LSP built in** | Definition, references, hover, rename, code actions, completion, diagnostics, formatting. It starts the server if it is on your `PATH` (`rust-analyzer`, `gopls`, `typescript-language-server`, `pyright`, `clangd`, `ruby-lsp` and more). `lvi --health` lists them. |
 | **Syntax colors** | tree-sitter for Rust, TOML, Markdown, JSON, Python, JavaScript, TypeScript, Go, Bash, Fish, C, Lua, HTML, CSS, YAML, Ruby and Dockerfile. |
 | **Surround** | `ys`, `ds`, `cs` and visual `S`, without a plugin. |
 | **Multiple cursors** | `<C-n>` picks the next match, `<A-n>` picks them all, `<A-j>` adds a cursor below. |
