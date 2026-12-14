@@ -2,7 +2,6 @@
 //! not what it does. The messages of a server change too fast to read.
 
 use std::fs;
-use std::path::PathBuf;
 
 use lvi::lsp::json::Json;
 use lvi::obj;
@@ -11,11 +10,13 @@ use lvi::testing::harness::Harness;
 use lvi::ui::statusline::{SPINNER, SPINNER_MS};
 
 fn start(name: &str, fake: &FakeLsp) -> Harness {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("target/test-tmp")
-        .join(name);
+    // Under the temp directory with its own `.git`, so the project root
+    // is not the repository of lvi.
+    let base = fs::canonicalize(std::env::temp_dir()).expect("the temp directory");
+    let dir = base.join(format!("lvi-lsp-spinner-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("src")).expect("create the project");
+    fs::create_dir_all(dir.join(".git")).expect("create .git");
     fs::write(dir.join("Cargo.toml"), "[package]\n").expect("write Cargo.toml");
     fs::write(dir.join("src/main.rs"), "fn main() {}\n").expect("write main.rs");
     let mut h = Harness::with_lsp(fake.spawner());

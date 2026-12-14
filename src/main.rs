@@ -51,13 +51,7 @@ fn main() -> ExitCode {
             .map(|()| true)
             .map_err(|e| e.to_string()),
         Some("--headless") => headless(&args[1..]),
-        Some("--health") if args.len() == 1 => {
-            let cwd = std::env::current_dir().map_err(|e| e.to_string());
-            cwd.map(|cwd| {
-                print!("{}", lvi::lsp::registry::health(&Config::load().lsp, &cwd));
-                true
-            })
-        }
+        Some("--health") if args.len() == 1 => health(),
         Some(flag) if flag.starts_with("--") => Err(USAGE.to_string()),
         _ => parse_files(&args)
             .and_then(|files| edit(&files))
@@ -124,7 +118,6 @@ fn parse_files(args: &[String]) -> Result<Files, String> {
 /// screen.
 fn editor_with(files: &Files) -> Editor {
     let mut editor = Editor::new(Config::load());
-    editor.set_root_from(files.paths.first().map(PathBuf::as_path));
     if files.paths.is_empty() {
         editor.show_start_screen = true;
         editor.recent_files = lvi::editor::recent::load();
@@ -140,6 +133,16 @@ fn editor_with(files: &Files) -> Editor {
 /// Start the editor in the terminal.
 fn edit(files: &Files) -> Result<(), String> {
     lvi::app::run_in_terminal(editor_with(files)).map_err(|e| e.to_string())
+}
+
+/// `lvi --health`: print the language servers and their roots for the
+/// working directory.
+fn health() -> Result<bool, String> {
+    let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
+    let root = lvi::editor::root::project_root(None, &cwd);
+    let config = Config::load().lsp;
+    print!("{}", lvi::lsp::registry::health(&config, &cwd, &root));
+    Ok(true)
 }
 
 /// The options of `--headless`.

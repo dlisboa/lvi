@@ -63,26 +63,38 @@ Code: `src/commands/leader.rs`, `bind_leader` in `src/input/default_keys.rs`.
 
 ### The project root
 
-Code: `src/editor/root.rs` (the rules), `Editor::root` and `Editor::set_root_from` in
-`src/editor/mod.rs`, `handle_picker_request` in `src/app/pickers.rs`.
+Code: `src/editor/root.rs` (the rules), `Document::root`, `Editor::project_root`,
+`Editor::root_of` and `open_with_root` in `src/editor/mod.rs`, `handle_picker_request` in
+`src/app/pickers.rs`.
 
-The file picker (`<Space>f`, `:find-file`), the live grep (`<Space>/`, `<Space>g`, `:grep`) and the
-workspace symbol scan search the **project root**, not the working directory. `git ls-files` and
-`rg` run in the root, so the list shows paths relative to the root.
+Each document has a **project root**. The file picker (`<Space>f`, `:find-file`), the live grep
+(`<Space>/`, `<Space>g`, `:grep`) and the workspace symbol scan search the root of the focused
+document, not the working directory. `git ls-files` and `rg` run in the root, so the list shows
+paths relative to the root. The root is also the default root of the language server of the
+document (see [lsp.md](lsp.md#4-the-registry-and-the-handshake)).
 
-At startup, `main` calls `set_root_from` once with the file argument. `project_root` walks up from
-the directory of the file (or from the working directory, if there is no file) and stops at the
-first directory that matches one of these rules:
+`Editor::open_path` and `Editor::load_doc` find the root once, when they read the file, and store
+it in `Document::root`. Every open goes through them: the file arguments, `:e`, `gd`, a picker.
+`project_root` walks up from the directory of the file and stops at the first directory that
+matches one of these rules:
 
 1. The directory holds `.git`. A `.git` directory and a `.git` file (a worktree) both match.
-2. The parent of the directory has the name `.config`. `~/.config/nvim/lua/x/init.lua` gives
-   `~/.config/nvim`.
+2. The parent of the directory has the name `.config`. `~/.config/nvim/after/ftplugin/c.vim`
+   gives `~/.config/nvim`.
 
-The nearest match wins. If no directory matches, the root is the working directory. The walk
-removes `.` and `..` lexically and does not resolve symlinks.
+The nearest match wins. If no directory matches, the root is the working directory at the time
+of the open. The walk removes `.` and `..` lexically and does not resolve symlinks. A relative
+file name starts from the working directory.
 
-The root does not change when lvi opens another file (`:e`, `gd`, a picker). `:cd {dir}` changes
-the working directory and sets the root to it.
+The root is not the working directory, and an open never changes the working directory. With
+the working directory `app/config` of a Rails app and the file `app/config/routes.rb`, the root
+is `app` (it holds `.git`), and `:pwd` still prints `app/config`.
 
-This root is not the root of a language server. The LSP client finds its own root for each file
-from the markers of the server spec (see [lsp.md](lsp.md)).
+After the open, the root of a document does not change. `:e!` keeps it. `:cd {dir}` changes the
+working directory only, as in Vim. A document with no path (the start screen, `:enew`, a help
+page) has no stored root: `Editor::root_of` walks up from the working directory at each use, so
+after `:cd` it follows the new directory. A buffer that gets its path from `:w {file}` stores the
+root of that file.
+
+A picker reads `Editor::project_root` once, when it opens. The live grep keeps that root while it
+is open.

@@ -260,9 +260,6 @@ pub struct Editor {
     /// The argument list: the files of the command line or of the last
     /// `:args {file ...}`, for `:args`.
     pub arglist: Vec<std::path::PathBuf>,
-    /// The project root. The file, grep and workspace symbol pickers
-    /// search from it. See `root::project_root` and `set_root_from`.
-    pub root: std::path::PathBuf,
     /// The quickfix list.
     pub quickfix: quickfix::Quickfix,
     /// True if `:!` can use the real terminal. False in tests and
@@ -328,7 +325,6 @@ impl Editor {
             show_start_screen: false,
             recent_files: Vec::new(),
             arglist: Vec::new(),
-            root: std::env::current_dir().unwrap_or_else(|_| ".".into()),
             quickfix: quickfix::Quickfix::default(),
             shell_interactive: false,
             registers: Registers::default(),
@@ -352,11 +348,19 @@ impl Editor {
         editor
     }
 
-    /// Set `root` for a start with `file`, or with no file. Call it once
-    /// at startup. A later open does not change the root; `:cd` does.
-    pub fn set_root_from(&mut self, file: Option<&std::path::Path>) {
-        let cwd = std::env::current_dir().unwrap_or_else(|_| self.root.clone());
-        self.root = root::project_root(file, &cwd);
+    /// The project root of the focused document: the directory that the
+    /// file, grep and workspace symbol pickers search. See `root`.
+    pub fn project_root(&self) -> std::path::PathBuf {
+        self.root_of(self.current().1)
+    }
+
+    /// The project root of `doc`: its stored root, else the root that the
+    /// walk finds for its path, or for the working directory without a
+    /// path.
+    pub fn root_of(&self, doc: &Document) -> std::path::PathBuf {
+        doc.root
+            .clone()
+            .unwrap_or_else(|| root::project_root(doc.path.as_deref(), &root::working_dir()))
     }
 
     /// An editor with one document that holds `text`. For tests.
@@ -447,7 +451,7 @@ impl Editor {
             return Ok(doc.id);
         }
         let id = self.next_doc_id();
-        let (doc, _) = Document::open(id, path)?;
+        let (doc, _) = open_with_root(id, path)?;
         self.docs.insert(id, doc);
         Ok(id)
     }
@@ -485,7 +489,7 @@ impl Editor {
             return Ok(format!("\"{}\"", doc_name(self, id)));
         }
         let id = self.next_doc_id();
-        let (doc, message) = Document::open(id, path)?;
+        let (doc, message) = open_with_root(id, path)?;
         self.docs.insert(id, doc);
         self.show_doc(id);
         self.show_start_screen = false;
@@ -506,7 +510,9 @@ impl Editor {
             .and_then(|d| d.path.clone())
             .ok_or("E32: No file name")?;
         let (mut doc, message) = Document::open(id, &path)?;
-        doc.lsp = self.docs.get_mut(&id).and_then(|d| d.lsp.take());
+        let old = self.docs.get_mut(&id);
+        doc.root = old.as_ref().and_then(|d| d.root.clone());
+        doc.lsp = old.and_then(|d| d.lsp.take());
         doc.note_full_change();
         let len = doc.text.len_chars();
         self.docs.insert(id, doc);
@@ -733,6 +739,15 @@ pub struct Jump {
     pub doc: DocId,
     /// The char index in that document.
     pub pos: usize,
+}
+
+/// `Document::open` with `Document::root` set: the walk starts at the
+/// file, and the working directory is the fallback. The open does not
+/// change the working directory.
+fn open_with_root(id: DocId, path: &std::path::Path) -> Result<(Document, String), String> {
+    let (mut doc, message) = Document::open(id, path)?;
+    doc.root = Some(root::project_root(Some(path), &root::working_dir()));
+    Ok((doc, message))
 }
 
 /// The display name of document `id`.
