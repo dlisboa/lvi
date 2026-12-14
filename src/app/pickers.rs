@@ -321,6 +321,7 @@ fn task_entries(editor: &Editor, now: std::time::Instant) -> Vec<Entry> {
             ),
             preview: Some(PreviewTarget::Text(t.text(now))),
             action: EntryAction::OpenTask(t.id),
+            severity: None,
         })
         .collect()
 }

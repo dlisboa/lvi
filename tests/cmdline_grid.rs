@@ -122,37 +122,41 @@ fn the_cells_fill_the_columns_from_the_top() {
     let rows = grid_rows(&h);
     // Eight rows: the first column goes down, then the second.
     assert!(
-        rows[1].contains("balt") && rows[1].contains("buffer-next"),
+        rows[1].contains("agent") && rows[1].contains("buffer-close"),
         "{}",
         rows[1]
     );
     assert!(
-        rows[2].contains("bdelete") && rows[2].contains("buffer-picker"),
+        rows[2].contains("ai") && rows[2].contains("buffer-list"),
         "{}",
         rows[2]
     );
-    assert!(rows[7].contains("buffer-close"), "{}", rows[7]);
-    assert!(rows[8].contains("buffer-list"), "{}", rows[8]);
-    assert!(rows[0].contains("commands 1/87 · page 1/3"), "{}", rows[0]);
+    assert!(rows[7].contains("buffers"), "{}", rows[7]);
+    assert!(
+        rows[8].contains("buffer-alternate") && rows[8].contains("bwipeout"),
+        "{}",
+        rows[8]
+    );
+    assert!(rows[0].contains("commands 1/96 · page 1/4"), "{}", rows[0]);
 }
 
 #[test]
 fn arrows_move_in_the_grid() {
     let mut h = harness();
     h.keys(":<Tab>");
-    assert_eq!(line(&h), "balt");
+    assert_eq!(line(&h), "agent");
     h.keys("<Down>");
-    assert_eq!(line(&h), "bdelete");
+    assert_eq!(line(&h), "ai");
     h.keys("<Up><Up>");
-    assert_ne!(line(&h), "balt", "Up from the first wraps to the last");
+    assert_ne!(line(&h), "agent", "Up from the first wraps to the last");
     h.keys("<Tab>");
-    assert_eq!(line(&h), "balt");
+    assert_eq!(line(&h), "agent");
     h.keys("<Right>");
-    assert_eq!(line(&h), "buffer-next", "the same row, the next column");
+    assert_eq!(line(&h), "buffer-close", "the same row, the next column");
     h.keys("<Right><Left>");
-    assert_eq!(line(&h), "buffer-next");
+    assert_eq!(line(&h), "buffer-close");
     h.keys("<Left><Left>");
-    assert_eq!(line(&h), "balt", "the first column stays");
+    assert_eq!(line(&h), "agent", "the first column stays");
 }
 
 #[test]
@@ -163,10 +167,10 @@ fn the_grid_has_pages() {
         h.keys("<Right>");
     }
     let rows = grid_rows(&h);
-    assert!(rows[0].contains("page 2/3"), "{}", rows[0]);
-    assert!(!rows.join("\n").contains("balt"), "the first page is gone");
+    assert!(rows[0].contains("page 2/4"), "{}", rows[0]);
+    assert!(!rows.join("\n").contains("agent"), "the first page is gone");
     h.keys("<Left><Left><Left><Left>");
-    assert!(grid_rows(&h)[0].contains("page 1/3"));
+    assert!(grid_rows(&h)[0].contains("page 1/4"));
 }
 
 #[test]
