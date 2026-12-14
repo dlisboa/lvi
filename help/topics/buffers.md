@@ -11,3 +11,4 @@ delete its buffer, so a window can show it again at once.
 |:edit|        open a file
 |:args|        open several files; show the argument list
 |:wall|        write all changed buffers
+|:filepath|    show the absolute path of the file

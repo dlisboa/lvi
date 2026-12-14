@@ -1,4 +1,5 @@
-//! Buffer commands: `:ls :b :bn :bp :bd`, `:wa :wqa :xa`, `:cd :pwd`.
+//! Buffer commands: `:ls :b :bn :bp :bd`, `:wa :wqa :xa`, `:cd :pwd`,
+//! `:filepath`.
 //!
 //! A buffer is a `Document`. Buffer numbers are `DocId`s: 1, 2, 3 …, in
 //! the order the buffers were opened. Buffers stay loaded when no window
@@ -9,9 +10,10 @@ use std::path::PathBuf;
 use super::{ExArgs, ExCommand};
 use crate::editor::Editor;
 use crate::editor::document::DocId;
+use crate::editor::root::absolute;
 
 /// The commands of this module, in match order.
-pub static COMMANDS: [ExCommand; 11] = [
+pub static COMMANDS: [ExCommand; 12] = [
     ExCommand {
         name: "ls",
         abbrev: "ls",
@@ -101,6 +103,15 @@ pub static COMMANDS: [ExCommand; 11] = [
         bang: false,
         takes_args: false,
         run: pwd,
+    },
+    ExCommand {
+        name: "filepath",
+        abbrev: "filepath",
+        aliases: &["path"],
+        doc: "Show the absolute path of the file of the buffer",
+        bang: false,
+        takes_args: false,
+        run: filepath,
     },
     ExCommand {
         name: "balt",
@@ -295,6 +306,17 @@ fn cd(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
 fn pwd(editor: &mut Editor, _args: &ExArgs) -> Result<(), String> {
     let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
     editor.set_info(cwd.display().to_string());
+    Ok(())
+}
+
+/// `:filepath`: the path of the current buffer, made absolute from the
+/// working directory, with `.` and `..` removed. The file system is not
+/// read, so a file that is not written yet also has a path. `:w` writes
+/// to this path.
+fn filepath(editor: &mut Editor, _args: &ExArgs) -> Result<(), String> {
+    let path = editor.current().1.path.clone().ok_or("E32: No file name")?;
+    let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
+    editor.set_info(absolute(&path, &cwd).display().to_string());
     Ok(())
 }
 
