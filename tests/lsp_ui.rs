@@ -8,7 +8,8 @@ use lvi::editor::lsp_state::{Diagnostic, Severity};
 use lvi::term::backend::{Backend, TerminalBackend};
 use lvi::testing::harness::Harness;
 use lvi::testing::vt::Screen;
-use lvi::ui::markdown::render_lines;
+use lvi::ui::markdown::{MdLine, render_lines};
+use lvi::ui::menu::Line;
 use lvi::ui::menu::{ActionMenu, CompletionEntry};
 use lvi::ui::style::Modifiers;
 use lvi::ui::surface::Surface;
@@ -17,7 +18,7 @@ use lvi::ui::surface::Surface;
 fn markdown_render_code_block() {
     let theme = themes::dark();
     let md = "# Title\n\nSome **bold** and `code` text.\n\n```rust\nfn demo() {\n    let s = \"hi\";\n}\n```";
-    let lines = render_lines(md, 60, &theme);
+    let lines = text_lines(&render_lines(md, 60, &theme));
     let joined: String = lines
         .iter()
         .map(|l| l.spans.iter().map(|s| s.text.as_str()).collect::<String>())
@@ -35,6 +36,60 @@ fn markdown_render_code_block() {
         .find(|s| s.text == "fn")
         .expect("highlighted `fn` span");
     assert_eq!(fn_span.style.fg, theme.get("keyword").fg);
+}
+
+/// The text rows of rendered Markdown, without the rules.
+fn text_lines(rows: &[MdLine]) -> Vec<Line> {
+    rows.iter()
+        .filter_map(|r| match r {
+            MdLine::Text(line) => Some(line.clone()),
+            MdLine::Rule => None,
+        })
+        .collect()
+}
+
+fn plain(row: &MdLine) -> String {
+    match row {
+        MdLine::Text(line) => line.spans.iter().map(|s| s.text.as_str()).collect(),
+        MdLine::Rule => "<rule>".to_string(),
+    }
+}
+
+#[test]
+fn markdown_code_block_keeps_indentation() {
+    let theme = themes::dark();
+    let md = "```rust\npub struct Config {\n    pub options: Options,\n}\n```";
+    let rows: Vec<String> = render_lines(md, 60, &theme).iter().map(plain).collect();
+    assert_eq!(
+        rows,
+        ["pub struct Config {", "    pub options: Options,", "}"]
+    );
+}
+
+#[test]
+fn markdown_inline_code_has_a_theme_color() {
+    for theme in [themes::dark(), themes::light()] {
+        let rows = text_lines(&render_lines("Use `Config` here.", 60, &theme));
+        let code = rows[0]
+            .spans
+            .iter()
+            .find(|s| s.text == "Config")
+            .expect("a `Config` span");
+        assert!(code.style.fg.is_some(), "markup.raw has a color");
+        assert_ne!(code.style.fg, theme.popup.fg);
+    }
+}
+
+#[test]
+fn markdown_horizontal_rules() {
+    let theme = themes::dark();
+    for rule in ["---", "***", "___", "- - -", "  ----"] {
+        let md = format!("Above.\n\n{rule}\n\nBelow.");
+        let rows: Vec<String> = render_lines(&md, 60, &theme).iter().map(plain).collect();
+        assert_eq!(rows, ["Above.", "", "<rule>", "", "Below."], "{rule:?}");
+    }
+    let rows: Vec<String> = render_lines("--", 60, &theme).iter().map(plain).collect();
+    assert_eq!(rows, ["--"], "two dashes are text");
 }
 
 #[test]

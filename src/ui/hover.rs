@@ -2,7 +2,7 @@
 //! (signature help). Any key closes it, and the key then runs as usual.
 
 use super::compositor::{Component, EventResult};
-use super::markdown::render_lines;
+use super::markdown::{MdLine, render_lines};
 use super::popup::{Anchor, draw_box, pad_x, place};
 use super::surface::Surface;
 use crate::core::rect::Rect;
@@ -14,6 +14,15 @@ const MAX_LINES: usize = 20;
 
 /// The widest a hover popup gets, in cells.
 const MAX_WIDTH: usize = 72;
+
+/// The width of a row in cells. A rule takes the width of the popup, so
+/// it adds nothing here.
+fn row_width(row: &MdLine) -> usize {
+    match row {
+        MdLine::Text(line) => line.width(),
+        MdLine::Rule => 0,
+    }
+}
 
 /// The hover / signature-help popup.
 #[derive(Debug)]
@@ -41,19 +50,24 @@ impl Component for Hover {
         if shown.is_empty() {
             return;
         }
-        let width = shown
-            .iter()
-            .map(super::menu::Line::width)
-            .max()
-            .unwrap_or(1);
+        // A code line does not wrap. Cut it at the border, not past MAX_WIDTH.
+        let width = shown.iter().map(row_width).max().unwrap_or(1);
+        let width = width.clamp(1, max_text_w);
         let w = u16::try_from(width + 4).unwrap_or(u16::MAX);
         let h = u16::try_from(shown.len() + 2).unwrap_or(u16::MAX);
         let rect = place(Anchor::Cursor(self.anchor.0, self.anchor.1), w, h, screen);
         let inner = draw_box(surface, rect, "", theme.popup_border, theme.popup);
         let padded = pad_x(inner, 1);
-        for (i, line) in shown.iter().enumerate().take(usize::from(padded.h)) {
+        let rule_style = theme.popup.patch(theme.popup_border);
+        for (i, row) in shown.iter().enumerate().take(usize::from(padded.h)) {
             let y = padded.y + u16::try_from(i).unwrap_or(0);
-            line.draw(surface, padded.x, y, theme.popup, padded.right());
+            match row {
+                MdLine::Text(line) => line.draw(surface, padded.x, y, theme.popup, padded.right()),
+                MdLine::Rule => {
+                    let rule = "─".repeat(usize::from(padded.w));
+                    surface.set_str(padded.x, y, &rule, rule_style, padded.right());
+                }
+            }
         }
     }
 

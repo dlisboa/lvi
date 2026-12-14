@@ -1,7 +1,9 @@
 //! Lightweight Markdown renderer for hover and signature-help popups.
 //!
 //! Handles headings (`#`), bold (`**…**`), italic (`*…*`), inline code
-//! (`` `…` ``), and fenced code blocks highlighted with tree-sitter.
+//! (`` `…` ``), horizontal rules (`---`, `***`, `___`) and fenced code
+//! blocks highlighted with tree-sitter. Code lines keep their indent and
+//! do not wrap.
 
 use ropey::Rope;
 
@@ -10,8 +12,19 @@ use super::style::Style;
 use super::theme::Theme;
 use crate::syntax::Syntax;
 
-/// Render `markdown` into styled `Line`s wrapped to at most `max_width` cells.
-pub fn render_lines(markdown: &str, max_width: usize, theme: &Theme) -> Vec<Line> {
+/// One row of rendered Markdown.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MdLine {
+    /// A row of styled text.
+    Text(Line),
+    /// A horizontal rule. It has no width of its own: the popup draws it
+    /// across its full text width.
+    Rule,
+}
+
+/// Render `markdown` into rows. Text wraps at `max_width` cells; code
+/// blocks do not wrap.
+pub fn render_lines(markdown: &str, max_width: usize, theme: &Theme) -> Vec<MdLine> {
     let width = max_width.max(10);
     let mut out = Vec::new();
     let mut lines = markdown.lines().peekable();
@@ -26,20 +39,45 @@ pub fn render_lines(markdown: &str, max_width: usize, theme: &Theme) -> Vec<Line
                 }
                 block.push(next);
             }
-            out.extend(render_code_block(&block.join("\n"), lang, theme));
-        } else if let Some(heading) = strip_heading(trimmed) {
-            let style = theme.get("markup.heading").bold();
-            for part in wrap_plain(heading, width) {
-                out.push(Line::new(vec![Span::new(part, style)]));
-            }
-        } else if trimmed.is_empty() {
-            out.push(Line::default());
+            let code = render_code_block(&block.join("\n"), lang, theme);
+            out.extend(code.into_iter().map(MdLine::Text));
+        } else if is_rule(raw) {
+            out.push(MdLine::Rule);
         } else {
-            let spans = parse_inline(raw, theme);
-            out.extend(wrap_spans(&spans, width));
+            out.extend(render_text(raw, width, theme).into_iter().map(MdLine::Text));
         }
     }
     out
+}
+
+/// Render a line outside a code block: a heading, a blank row or prose.
+fn render_text(raw: &str, width: usize, theme: &Theme) -> Vec<Line> {
+    let trimmed = raw.trim_start();
+    if let Some(heading) = strip_heading(trimmed) {
+        let style = theme.get("markup.heading").bold();
+        wrap_plain(heading, width)
+            .into_iter()
+            .map(|part| Line::new(vec![Span::new(part, style)]))
+            .collect()
+    } else if trimmed.is_empty() {
+        vec![Line::default()]
+    } else {
+        wrap_spans(&parse_inline(raw, theme), width)
+    }
+}
+
+/// True for a thematic break: at most 3 spaces of indent, then 3 or more
+/// of one char of `-`, `*` or `_`, with optional spaces between them.
+fn is_rule(raw: &str) -> bool {
+    let indent = raw.len() - raw.trim_start_matches(' ').len();
+    let mut marks = raw.chars().filter(|c| !c.is_whitespace());
+    let Some(first) = marks.next() else {
+        return false;
+    };
+    indent <= 3
+        && matches!(first, '-' | '*' | '_')
+        && marks.clone().count() >= 2
+        && marks.all(|c| c == first)
 }
 
 fn strip_heading(s: &str) -> Option<&str> {

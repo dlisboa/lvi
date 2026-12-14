@@ -205,30 +205,26 @@ pub fn locations(result: &Json) -> Vec<(String, Json)> {
     }
 }
 
-/// The plain text of a hover reply. Code fence lines are dropped; the
-/// code inside them stays.
+/// The Markdown text of a hover reply. Code fences stay, so the popup
+/// can highlight the code. A `MarkedString` with a `language` becomes a
+/// fenced block in that language.
 pub fn hover_text(result: &Json) -> String {
     let contents = result.get("contents").unwrap_or(&Json::Null);
     let part = |c: &Json| -> String {
-        c.as_str().map_or_else(
-            || {
-                c.get("value")
-                    .and_then(Json::as_str)
-                    .unwrap_or("")
-                    .to_string()
-            },
-            str::to_string,
-        )
+        if let Some(s) = c.as_str() {
+            return s.to_string();
+        }
+        let value = c.get("value").and_then(Json::as_str).unwrap_or("");
+        match c.get("language").and_then(Json::as_str) {
+            Some(lang) => format!("```{lang}\n{value}\n```"),
+            None => value.to_string(),
+        }
     };
     let text = match contents {
         Json::Arr(items) => items.iter().map(part).collect::<Vec<_>>().join("\n\n"),
         other => part(other),
     };
-    let lines: Vec<&str> = text
-        .lines()
-        .filter(|l| !l.trim_start().starts_with("```"))
-        .collect();
-    lines.join("\n").trim().to_string()
+    text.trim().to_string()
 }
 
 #[cfg(test)]
@@ -272,5 +268,19 @@ mod tests {
         let uri = path_to_uri(path);
         assert_eq!(uri, "file:///tmp/a%20b/%C3%A9.rs");
         assert_eq!(uri_to_path(&uri).as_deref(), Some(path));
+    }
+
+    #[test]
+    fn hover_text_keeps_code_fences() {
+        let value = "```rust\nlvi::config\n```\n\n---\n\nAll configuration.";
+        let reply = obj! { "contents" => obj! { "kind" => "markdown", "value" => value } };
+        assert_eq!(hover_text(&reply), value);
+    }
+
+    #[test]
+    fn hover_text_fences_a_marked_string() {
+        let item = obj! { "language" => "rust", "value" => "fn main()" };
+        let reply = obj! { "contents" => Json::Arr(vec![item, Json::from("Docs.")]) };
+        assert_eq!(hover_text(&reply), "```rust\nfn main()\n```\n\nDocs.");
     }
 }

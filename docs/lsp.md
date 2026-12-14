@@ -191,7 +191,7 @@ reply ──▶ App::on_reply(kind) ──▶ jump │ quickfix │ popup │ me
 |---|---|---|
 | `gd` `gD` `gy` `gI` | definition, declaration, type definition, implementation | one location: jump (and push the jump list); several: the quickfix list |
 | `gr` | references (ADR [0007](adr/0007-gr-is-references.md)) | as above |
-| `K`, `<Space>k` | hover | a popup of plain text; code fences are dropped; the next key closes it and runs |
+| `K`, `<Space>k` | hover | a Markdown popup (see below); the next key closes it and runs |
 | `<Space>r` | rename | the prompt `rename: <word>`; the `WorkspaceEdit` changes each file |
 | `<Space>a` | code actions | a numbered menu; a pick applies the edit, then runs the command (`codeAction/resolve` first if the action has neither) |
 | `:format`, `:fmt` | formatting | the edits, as one undo step; dropped if the text changed since the request |
@@ -225,6 +225,24 @@ operations (create, rename, delete a file) give an error.
 - Accept replaces the word (from the start of the item's `textEdit`, else the word start) with the
   item's text, and applies its `additionalTextEdits`, as one change of the insert session. So `u`
   after `<Esc>` undoes the typing and the completion together.
+
+### The hover popup
+
+`hover_text` keeps the Markdown of the reply as it is, code fences too. A `MarkedString` with a
+`language` becomes a fenced block. `ui::markdown::render_lines` turns the text into rows
+(`MdLine`), and `ui::hover::Hover` draws them in a box:
+
+- A fenced block gets the tree-sitter highlights of its language (as in the editor and the picker
+  preview), and keeps its indent. Code lines do not wrap: the popup cuts a line that is wider
+  than 72 cells (or than the screen) at the border. A fence without a known language is
+  plain text with its indent.
+- Inline `` `code` `` has the `markup.raw` color. A heading is bold, in the `markup.heading` color.
+- A rule (`---`, `***` or `___`) is a row of `─` in the `popup_border` color. It fills the text
+  width of the popup, with one blank column at each side, and does not make the popup wider.
+- The popup has one blank column inside each side border, and no blank row at the top or bottom.
+
+rust-analyzer sends the module path in its own `rust` fence, so the path line gets the same
+colors as a path in the editor.
 
 ### A real server
 

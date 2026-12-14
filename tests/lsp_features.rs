@@ -9,6 +9,7 @@ use lvi::lsp::json::Json;
 use lvi::obj;
 use lvi::testing::fake_lsp::FakeLsp;
 use lvi::testing::harness::Harness;
+use lvi::ui::style::Style;
 
 const MAIN: &str = "fn main() {\n    let x = 1;\n}\n";
 const LIB: &str = "pub fn x() {}\n";
@@ -120,6 +121,103 @@ fn gr_fills_quickfix() {
         h.message().as_deref(),
         Some("E492: Not an editor command: copen"),
         ":copen is hidden"
+    );
+}
+
+/// A hover reply in the shape that rust-analyzer sends.
+const RA_HOVER: &str = "```rust\nlvi::config\n```\n\n```rust\npub struct Config {\n    pub options: Options,\n    pub theme: Theme,\n    pub keys: Keymaps,\n    pub lsp: LspConfig,\n}\n```\n\n---\n\nAll configuration.";
+
+/// A harness that shows the `RA_HOVER` popup.
+fn ra_hover(name: &str) -> Harness {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start(name, &fake);
+    fake.on("textDocument/hover", |_| {
+        obj! { "contents" => obj! { "kind" => "markdown", "value" => RA_HOVER } }
+    });
+    // The branch name differs between checkouts. Keep it off the snapshot.
+    h.app.editor.current_mut().1.git_branch = None;
+    h.keys("K");
+    h.wait_until(|h| h.app.layers.has("hover"));
+    h
+}
+
+/// The row and column of the first `needle` on the screen.
+fn find(h: &Harness, needle: &str) -> (u16, u16) {
+    let screen = h.screen();
+    let (y, row) = screen
+        .lines()
+        .enumerate()
+        .find(|(_, l)| l.contains(needle))
+        .unwrap_or_else(|| panic!("{needle:?} is on the screen:\n{screen}"));
+    let x = row[..row.find(needle).expect("found")].chars().count();
+    (u16::try_from(y).expect("y"), u16::try_from(x).expect("x"))
+}
+
+fn cell(h: &Harness, x: u16, y: u16) -> (String, Style) {
+    let c = h.app.backend().screen.get(x, y).expect("a cell");
+    (c.symbol.clone(), c.style)
+}
+
+#[test]
+fn p3_hover_markdown_snapshot() {
+    let h = ra_hover("lspf_hover_md");
+    h.assert_screen("p3_hover_markdown");
+}
+
+#[test]
+fn hover_highlights_code_and_keeps_its_indent() {
+    let h = ra_hover("lspf_hover_hl");
+    let theme = &h.app.editor.config.theme;
+    let (y, x) = find(&h, "pub struct Config");
+    assert_eq!(cell(&h, x, y).1.fg, theme.get("keyword").fg, "`pub`");
+    assert_eq!(cell(&h, x + 4, y).1.fg, theme.get("keyword").fg, "`struct`");
+    let (fy, fx) = find(&h, "pub options");
+    assert_eq!((fy, fx), (y + 1, x + 4), "the field keeps its indent");
+    let (py, px) = find(&h, "lvi::config");
+    assert!(py < y && px == x, "the path line is above the code");
+    // The editor colors `::` in a path but not the module names.
+    let sep = cell(&h, px + 3, py);
+    assert_eq!(sep.0, ":");
+    assert_ne!(sep.1.fg, theme.popup.fg, "the path is highlighted as Rust");
+}
+
+#[test]
+fn hover_rule_spans_the_popup() {
+    let h = ra_hover("lspf_hover_rule");
+    let theme = &h.app.editor.config.theme;
+    let (y, border_x) = find(&h, "│ ─");
+    let x = border_x + 2;
+    let (_, text_x) = find(&h, "pub struct Config");
+    assert_eq!(x, text_x, "one blank column after the left border");
+    assert_eq!(cell(&h, x - 1, y).0, " ");
+    assert_eq!(cell(&h, x - 2, y).0, "│");
+    let mut right = x;
+    while cell(&h, right, y).0 == "─" {
+        assert_eq!(cell(&h, right, y).1.fg, theme.popup_border.fg);
+        right += 1;
+    }
+    assert_eq!(cell(&h, right, y).0, " ", "one blank column at the right");
+    assert_eq!(cell(&h, right + 1, y).0, "│");
+    assert!(!h.screen().contains("---"), "{}", h.screen());
+}
+
+#[test]
+fn hover_cuts_a_long_code_line_at_the_max_width() {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start("lspf_hover_long", &fake);
+    fake.on("textDocument/hover", |_| {
+        let value = format!("```rust\nfn f({}) {{}}\n```", "a: u8, ".repeat(20));
+        obj! { "contents" => obj! { "kind" => "markdown", "value" => value } }
+    });
+    h.keys("K");
+    h.wait_until(|h| h.app.layers.has("hover"));
+    let screen = h.screen();
+    let top = screen.lines().find(|l| l.contains('╭')).expect("a border");
+    let width = top.chars().skip_while(|&c| c != '╭').count();
+    assert_eq!(
+        width,
+        72 + 4,
+        "MAX_WIDTH text cells, padding and border:\n{screen}"
     );
 }
 
