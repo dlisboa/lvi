@@ -79,6 +79,13 @@ pub trait PickerItem: std::fmt::Debug {
         None
     }
 
+    /// How many chars at the start of the text are a location
+    /// (`path:line:col`). The list draws them muted, like a comment, so
+    /// the text after them stands out. 0 for no muted part.
+    fn muted_len(&self) -> usize {
+        0
+    }
+
     /// Action when the user accepts this item.
     fn on_accept(&self, ed: &mut Editor, how: Open);
 }
@@ -316,15 +323,31 @@ impl<T: PickerItem> Picker<T> {
                 base = base.patch(color);
             }
             surface.fill(Rect::new(area.x, y, list_w, 1), base);
+            // Muted like a comment. On the selected row the comment color
+            // has little contrast with the blue background: dim the row
+            // color instead.
+            let muted_style = if selected {
+                base.add(Modifiers::DIM)
+            } else {
+                base.patch(Style {
+                    fg: theme.get("comment").fg,
+                    ..Style::new()
+                })
+            };
+            let muted = Muted {
+                len: item.muted_len(),
+                style: muted_style,
+            };
             draw_matched_text(
                 surface,
                 padded.x,
                 y,
-                &self.items[idx].text(),
+                &item.text(),
                 self.hscroll,
                 matched,
                 base,
                 base.patch(match_style),
+                &muted,
                 padded.right(),
             );
         }
@@ -394,7 +417,7 @@ impl<T: PickerItem> Picker<T> {
             }
             let y = area.y + u16::try_from(row).unwrap_or(0);
             let row_base = if line == target_line {
-                theme.popup.patch(theme.cursorline)
+                theme.popup.patch(theme.popup_cursorline)
             } else {
                 theme.popup
             };
@@ -415,25 +438,7 @@ impl<T: PickerItem> Picker<T> {
                 y,
                 row_base,
             );
-            if line == target_line {
-                underline_text(surface, text_area, y);
-            }
         }
-    }
-}
-
-/// Underline the text of row `y` in `area`, from the first to the last
-/// char that is not a blank. The line of the diagnostic stands out so.
-fn underline_text(surface: &mut Surface, area: Rect, y: u16) {
-    let filled = |x: u16| {
-        surface
-            .get(x, y)
-            .is_some_and(|c| !c.symbol.trim().is_empty())
-    };
-    let xs: Vec<u16> = (area.x..area.right()).filter(|&x| filled(x)).collect();
-    if let (Some(&first), Some(&last)) = (xs.first(), xs.last()) {
-        let text = Rect::new(first, y, last - first + 1, 1);
-        surface.set_style(text, Style::new().add(Modifiers::UNDERLINE));
     }
 }
 
@@ -556,6 +561,12 @@ fn keep_visible(scroll: usize, selected: usize, total: usize, vis: usize) -> usi
     s
 }
 
+/// The location part of a row: its length in chars and its style.
+struct Muted {
+    len: usize,
+    style: Style,
+}
+
 #[expect(
     clippy::too_many_arguments,
     reason = "row drawing needs surface, coordinates, text, highlight indices and styles"
@@ -569,6 +580,7 @@ fn draw_matched_text(
     matched: &[usize],
     base: Style,
     hit_style: Style,
+    muted: &Muted,
     max_x: u16,
 ) {
     let mut mi = 0;
@@ -583,7 +595,13 @@ fn draw_matched_text(
         if is_hit {
             mi += 1;
         }
-        let style = if is_hit { hit_style } else { base };
+        let style = if is_hit {
+            hit_style
+        } else if ci < muted.len {
+            muted.style
+        } else {
+            base
+        };
         x = surface.set_str(x, y, &ch.to_string(), style, max_x);
     }
 }

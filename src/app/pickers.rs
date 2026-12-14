@@ -73,6 +73,15 @@ impl PickerItem for Entry {
         self.severity
     }
 
+    fn muted_len(&self) -> usize {
+        match self.action {
+            EntryAction::OpenFile { .. } | EntryAction::Location { .. } => {
+                location_len(&self.label)
+            }
+            _ => 0,
+        }
+    }
+
     fn on_accept(&self, ed: &mut Editor, how: Open) {
         split_for(ed, how);
         match &self.action {
@@ -211,6 +220,27 @@ impl<B: Backend> App<B> {
             let _ = events.send(Event::Job);
         }))
     }
+}
+
+/// The length in chars of the `path:line:col` at the start of `label`: up
+/// to the end of the second number. 0 if there is none.
+fn location_len(label: &str) -> usize {
+    let chars: Vec<char> = label.chars().collect();
+    let numbers_at = |from: usize| {
+        let digits = chars[from..]
+            .iter()
+            .take_while(|c| c.is_ascii_digit())
+            .count();
+        (digits > 0).then_some(from + digits)
+    };
+    (0..chars.len())
+        .filter(|&i| chars[i] == ':')
+        .find_map(|i| {
+            let line_end = numbers_at(i + 1)?;
+            (chars.get(line_end) == Some(&':')).then_some(())?;
+            numbers_at(line_end + 1)
+        })
+        .unwrap_or(0)
 }
 
 /// `path` relative to `root`, else with the home directory as `~`.
@@ -463,4 +493,22 @@ fn regex_grep(cwd: &Path, pattern: &str, sink: &Sink<Entry>) {
         }
         true
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::location_len;
+
+    #[test]
+    fn the_location_is_the_path_line_and_column() {
+        assert_eq!(
+            location_len("src/a.rs:12:5 let x = 1;"),
+            "src/a.rs:12:5".len()
+        );
+        assert_eq!(location_len("~/x.rb:1:1"), "~/x.rb:1:1".len());
+        assert_eq!(location_len("a.rs:3:9 [E] x"), "a.rs:3:9".len());
+        assert_eq!(location_len("a: 12:34 text"), 0);
+        assert_eq!(location_len("no location"), 0);
+        assert_eq!(location_len("é.rs:4:2 x"), "é.rs:4:2".chars().count());
+    }
 }

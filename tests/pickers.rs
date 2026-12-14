@@ -154,28 +154,121 @@ fn p3_file_picker_snapshot() {
     h.assert_screen("p3_file_picker");
 }
 
+/// A picker whose preview targets line 3 (0-based 2) of a fixture file.
+#[derive(Debug, Clone)]
+struct LocationItem {
+    label: String,
+    muted: usize,
+}
+
+impl PickerItem for LocationItem {
+    fn text(&self) -> Cow<'_, str> {
+        Cow::Borrowed(&self.label)
+    }
+
+    fn preview(&self) -> Option<PreviewTarget> {
+        Some(PreviewTarget::File {
+            path: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sample.rs"),
+            line: 2,
+        })
+    }
+
+    fn muted_len(&self) -> usize {
+        self.muted
+    }
+
+    fn on_accept(&self, _: &mut Editor, _: Open) {}
+}
+
+/// The cell `(x, y)` where `text` starts on the screen.
+fn find_text(h: &Harness, text: &str) -> (u16, u16) {
+    let screen = &h.app.backend().screen;
+    for y in 0..24 {
+        let row: String = (0..100)
+            .map(|x| screen.get(x, y).expect("cell").symbol.clone())
+            .collect();
+        if let Some(at) = row.find(text) {
+            return (u16::try_from(row[..at].chars().count()).expect("fits"), y);
+        }
+    }
+    panic!("{text:?} is not on the screen");
+}
+
 #[test]
-fn preview_underlines_the_target_line() {
+fn preview_marks_the_target_line_with_a_visible_background() {
     use lvi::ui::style::Modifiers;
     let mut h = Harness::with_size("|a\n", 100, 24);
-    let sample = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sample.rs");
-    let items = vec![TestItem {
-        label: "tests/fixtures/sample.rs".into(),
-        path: Some(sample),
+    let items = vec![LocationItem {
+        label: "sample.rs:3:1 text".into(),
+        muted: "sample.rs:3:1".len(),
     }];
-    h.app.layers.push(Box::new(Picker::new("files", items)));
+    h.app.layers.push(Box::new(Picker::new("refs", items)));
     h.app.render().expect("render");
+    let theme = h.app.editor.config.theme.clone();
     let screen = &h.app.backend().screen;
-    let mut rows = std::collections::BTreeSet::new();
+    let mut marked = std::collections::BTreeSet::new();
     for y in 0..24 {
         for x in 0..100 {
             let cell = screen.get(x, y).expect("cell");
-            if cell.style.mods.contains(Modifiers::UNDERLINE) {
-                rows.insert(y);
+            assert!(!cell.style.mods.contains(Modifiers::UNDERLINE));
+            if x > 55 && cell.style.bg == theme.popup_cursorline.bg {
+                marked.insert(y);
             }
         }
     }
-    assert_eq!(rows.len(), 1, "one underlined row: {rows:?}");
+    assert_eq!(marked.len(), 1, "one marked row in the preview: {marked:?}");
+    assert_ne!(
+        theme.popup_cursorline.bg, theme.popup.bg,
+        "the mark differs from the popup"
+    );
+}
+
+#[test]
+fn the_location_of_a_row_is_muted_but_the_text_is_not() {
+    use lvi::ui::style::Modifiers;
+    let mut h = Harness::with_size("|a\n", 100, 24);
+    let row = |label: &str| LocationItem {
+        label: label.into(),
+        muted: label.find(' ').expect("a space"),
+    };
+    h.app.layers.push(Box::new(Picker::new(
+        "refs",
+        vec![row("first.rs:3:1 alpha"), row("second.rs:4:2 beta")],
+    )));
+    h.app.render().expect("render");
+    let comment = h.app.editor.config.theme.get("comment").fg;
+    let screen = &h.app.backend().screen;
+    // The second row is not selected: the comment color.
+    let (x, y) = find_text(&h, "second.rs:4:2 beta");
+    assert_eq!(screen.get(x, y).expect("cell").style.fg, comment);
+    let text_x = x + u16::try_from("second.rs:4:2 ".len()).expect("fits");
+    assert_ne!(screen.get(text_x, y).expect("cell").style.fg, comment);
+    // The selected row dims its location instead.
+    let (x, y) = find_text(&h, "first.rs:3:1 alpha");
+    let location = screen.get(x, y).expect("cell").style;
+    let text_x = x + u16::try_from("first.rs:3:1 ".len()).expect("fits");
+    let text = screen.get(text_x, y).expect("cell").style;
+    assert!(location.mods.contains(Modifiers::DIM));
+    assert!(!text.mods.contains(Modifiers::DIM));
+}
+
+#[test]
+fn a_row_without_a_location_is_not_muted() {
+    let mut h = Harness::with_size("|a\n", 100, 24);
+    h.app.layers.push(Box::new(Picker::new(
+        "files",
+        vec![TestItem {
+            label: "src/main.rs".into(),
+            path: None,
+        }],
+    )));
+    h.app.render().expect("render");
+    let comment = h.app.editor.config.theme.get("comment").fg;
+    let (x, y) = find_text(&h, "src/main.rs");
+    assert_ne!(
+        h.app.backend().screen.get(x, y).expect("cell").style.fg,
+        comment
+    );
 }
 
 #[test]

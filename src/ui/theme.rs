@@ -91,6 +91,9 @@ pub struct Theme {
     pub popup_border: Style,
     /// The selected item of a menu.
     pub popup_selected: Style,
+    /// The current line in a popup, for example in the picker preview. The
+    /// cursor line of the editor is too close to the color of a popup.
+    pub popup_cursorline: Style,
     /// A key in the which-key popup.
     pub which_key_key: Style,
     /// The gutter sign and message of an error diagnostic.

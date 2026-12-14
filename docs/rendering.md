@@ -138,6 +138,14 @@ Code: `src/ui/picker.rs`, `src/ui/picker_matches.rs`, `src/ui/picker_source.rs`,
   `:grep text` starts at once. `<C-c>` cancels the job and the waiting search; the next change of the
   query starts a new one.
 - The prompt shows `matches/items`, with a `+` while the job runs.
+- **Preview.** The line of the item has the background `Theme::popup_cursorline`, and its number the
+  style of the current line number. The cursor line of the editor is too close to the color of a
+  popup to show here, so the theme has its own shade (`from_palette`, `shade(0.17)`).
+- **Muted location.** `PickerItem::muted_len` is the number of chars at the start of a row that are
+  `path:line:col`. The list draws them in the color of a comment, and dims them (`DIM`) on the
+  selected row, where the comment color has little contrast. The text after them stays normal. The
+  file picker returns 0: its path is the text. `app::pickers::Entry` gives a length for the rows
+  that open a location (grep, diagnostics, `gr`, `gd`).
 
 The `:sh` output popup (`src/ui/shell_output.rs`) is a layer too; see [ex.md](ex.md#sh-cmd-the-output-popup).
 

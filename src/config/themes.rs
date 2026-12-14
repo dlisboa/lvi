@@ -137,6 +137,7 @@ pub fn from_palette(p: &Palette) -> Theme {
         tilde: Style::new().fg(shade(0.25)),
         popup: Style::new().fg(rgb(p.fg)).bg(popup_bg),
         popup_border: Style::new().fg(rgb(p.blue)).bg(popup_bg),
+        popup_cursorline: Style::new().bg(shade(0.17)),
         popup_selected: Style::new().fg(rgb(p.fg)).bg(mix(p.bg, p.blue, 0.3)).bold(),
         which_key_key: Style::new().fg(rgb(p.orange)).bg(popup_bg).bold(),
         diagnostic_error: Style::new().fg(rgb(p.red)),
