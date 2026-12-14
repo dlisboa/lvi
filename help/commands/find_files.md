@@ -11,6 +11,20 @@ to move, `<CR>` to open, `<C-s>` to split, `<C-v>` for a vertical split,
 The right pane shows the file with line numbers, and underlines the
 line of the entry.
 
+The list loads in the background, so the picker opens at once in a
+large tree. The files show as they arrive, and you can type, move and
+open a file while the list loads. A `+` after the count (`12/3400+`)
+tells that the list still loads. `<C-c>` stops the listing: the files
+that are loaded stay, and typing filters only them. `<Esc>` also stops
+it.
+
+The list comes from `rg --files` if `rg` is installed (it skips hidden
+files and the files that `.gitignore` names), else from `git ls-files`
+in a git repository, else from a walk that skips hidden directories.
+All skip `node_modules`, `target`, `Library`, `.Trash` and `.cache`.
+The listing stops at 100000 files. The filter sees all loaded files,
+but the picker keeps and shows only the best 200 matches.
+
 The project root is the nearest directory above the file that lvi
 started with that holds `.git`, or whose parent is a `.config`
 directory (`~/.config/nvim/lua/x.lua` gives `~/.config/nvim`). Without

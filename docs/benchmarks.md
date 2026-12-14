@@ -43,7 +43,9 @@ query.
 | peak RSS, 10 MB file | 35.0 MB | < 40 MB |
 
 All Phase 3 targets pass. Incremental fuzzy filtering over 100,000 items runs in under 16 ms in
-release (`tests/pickers.rs::picker_100k_items_under_16ms`).
+release (`tests/pickers.rs::picker_100k_items_under_16ms`). The picker keeps only the best 200
+rows (`select_nth_unstable_by`, then a sort of 200), so the filter no longer sorts all matches.
+The file list and grep run on a worker thread, so their time does not count against a frame.
 
 ## Find where startup time goes
 

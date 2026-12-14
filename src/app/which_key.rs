@@ -30,20 +30,25 @@ impl<B: Backend> App<B> {
         busy.then(|| self.spinner_since + Duration::from_millis(crate::ui::statusline::SPINNER_MS))
     }
 
-    /// The next time that `tick` has work: the which-key popup or the
-    /// spinner.
+    /// The next time that `tick` has work: the which-key popup, the
+    /// spinner, or a layer (the debounce of live grep).
     pub fn next_deadline(&self) -> Option<Instant> {
-        match (self.which_key_deadline(), self.spinner_deadline()) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (a, b) => a.or(b),
-        }
+        [
+            self.which_key_deadline(),
+            self.spinner_deadline(),
+            self.layers.deadline(),
+        ]
+        .into_iter()
+        .flatten()
+        .min()
     }
 
     fn which_key_delay(&self) -> Duration {
         Duration::from_millis(self.editor.config.options.which_key_delay_ms)
     }
 
-    /// Open the which-key popup if its time has come. The event loop calls
+    /// Open the which-key popup if its time has come, and poll the layers
+    /// (a debounced search may be due). The event loop calls
     /// this when it wakes up without an event; tests call it through
     /// `Harness::tick`.
     pub fn tick(&mut self) {
@@ -59,6 +64,7 @@ impl<B: Backend> App<B> {
         if due && let Some(popup) = self.which_key_content() {
             self.layers.push(Box::new(popup));
         }
+        self.layers.poll(now);
     }
 
     /// The popup for what the pending keys wait for.

@@ -101,17 +101,43 @@ impl Harness {
         self
     }
 
-    /// Send the keys in `notation`, then draw a frame.
+    /// Send the keys in `notation`, then draw a frame. After each key,
+    /// wait for the background jobs of the pickers and run their
+    /// deadlines (`App::settle`): the fake clock jumps over the debounce
+    /// of live grep.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `notation` is not valid key notation, or if a job still
+    /// runs after 5 seconds.
+    pub fn keys(&mut self, notation: &str) -> &mut Self {
+        for key in parse_keys(notation).expect("valid key notation") {
+            self.app.handle_event(Event::Key(key));
+            self.settle();
+        }
+        self.settle();
+        self.app.render().expect("the test backend does not fail");
+        self
+    }
+
+    /// As `keys`, but do not wait for the jobs of the pickers. The layers
+    /// still take the items that have arrived.
     ///
     /// # Panics
     ///
     /// Panics if `notation` is not valid key notation.
-    pub fn keys(&mut self, notation: &str) -> &mut Self {
+    pub fn keys_nowait(&mut self, notation: &str) -> &mut Self {
         for key in parse_keys(notation).expect("valid key notation") {
             self.app.handle_event(Event::Key(key));
         }
+        self.app.layers.poll(self.app.clock.now());
         self.app.render().expect("the test backend does not fail");
         self
+    }
+
+    fn settle(&mut self) {
+        let settled = self.app.settle(std::time::Duration::from_secs(5));
+        assert!(settled, "a picker job still runs after 5 s");
     }
 
     /// Move the fake clock forward by `ms` milliseconds, run the timers

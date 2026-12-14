@@ -11,6 +11,8 @@ pub mod hover;
 pub mod markdown;
 pub mod menu;
 pub mod picker;
+mod picker_matches;
+mod picker_source;
 pub mod popup;
 pub mod render;
 pub mod start_screen;

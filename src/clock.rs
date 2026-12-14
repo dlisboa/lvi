@@ -32,6 +32,15 @@ impl Clock {
         }
     }
 
+    /// Wait until `at`: a fake clock moves to `at`, a system clock
+    /// sleeps until then.
+    pub fn wait_until(&self, at: Instant) {
+        match self {
+            Clock::System => std::thread::sleep(at.saturating_duration_since(Instant::now())),
+            Clock::Fake(time) => time.set(time.get().max(at)),
+        }
+    }
+
     /// Move a fake clock forward. A system clock does not change.
     pub fn advance(&self, by: Duration) {
         if let Clock::Fake(time) = self {

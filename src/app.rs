@@ -12,6 +12,7 @@
 //! key through all of it.
 
 mod ex_requests;
+pub mod file_list;
 pub mod lsp;
 mod lsp_edits;
 mod lsp_features;
@@ -20,8 +21,8 @@ mod repeat;
 mod which_key;
 
 use std::io::{self, Write};
-use std::sync::mpsc::{self, Receiver};
-use std::time::Duration;
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::time::{Duration, Instant};
 
 use crate::clock::Clock;
 use crate::commands::{self, Operator, cmdline, insert, replace, search, surround, visual};
@@ -91,6 +92,11 @@ pub struct App<B: Backend> {
     last_cursor: Option<(u16, u16)>,
     /// `<C-x>` in insert mode: the next key picks a completion.
     insert_ctrl_x: bool,
+    /// The event channel, for the worker threads of the pickers. Without
+    /// it (the harness, `--headless`), `settle` polls the jobs.
+    events: Option<Sender<Event>>,
+    /// Lists the files for the file picker. Tests put a fake here.
+    pub file_lister: file_list::FileLister,
 }
 
 impl<B: Backend> App<B> {
@@ -119,6 +125,36 @@ impl<B: Backend> App<B> {
             deferred_lsp: None,
             last_cursor: None,
             insert_ctrl_x: false,
+            events: None,
+            file_lister: file_list::FileLister::default(),
+        }
+    }
+
+    /// Give the app the event channel. The worker threads of the pickers
+    /// send `Event::Picker` on it.
+    pub fn set_event_sender(&mut self, events: Sender<Event>) {
+        self.events = Some(events);
+    }
+
+    /// Wait until no layer has a background job that runs, and run each
+    /// layer deadline (the debounce of live grep) on the way. A fake clock
+    /// moves to each deadline; the system clock sleeps. Return false if
+    /// the jobs still run after `timeout` of real time.
+    pub fn settle(&mut self, timeout: Duration) -> bool {
+        let end = Instant::now() + timeout;
+        loop {
+            self.layers.poll(self.clock.now());
+            if let Some(at) = self.layers.deadline() {
+                self.clock.wait_until(at);
+                continue;
+            }
+            if !self.layers.is_loading() {
+                return true;
+            }
+            if Instant::now() >= end {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(1));
         }
     }
 
@@ -153,6 +189,7 @@ impl<B: Backend> App<B> {
         self.editor.sync_views();
         self.sync_lsp();
         self.layers.prune(&self.editor);
+        self.layers.poll(self.clock.now());
     }
 
     fn dispatch(&mut self, event: Event) {
@@ -167,7 +204,8 @@ impl<B: Backend> App<B> {
                     doc.refresh_git_branch();
                 }
             }
-            Event::Paste(_) | Event::Resize | Event::Focus(false) => {}
+            // `handle_event` polls the layers after each event.
+            Event::Paste(_) | Event::Resize | Event::Focus(false) | Event::Picker => {}
         }
     }
 
@@ -461,6 +499,9 @@ impl<B: Backend> App<B> {
     }
 }
 
+/// How long `run_headless` waits for the jobs of the pickers after a key.
+const HEADLESS_SETTLE: Duration = Duration::from_secs(10);
+
 /// Run `editor` in the real terminal until the user quits.
 ///
 /// Start-up order: check for a terminal, install the panic hook, raw mode,
@@ -497,6 +538,7 @@ pub fn run_in_terminal(mut editor: Editor) -> io::Result<()> {
     let backend =
         TerminalBackend::new(io::stdout(), size).with_truecolor(crate::term::probe::truecolor());
     let mut app = App::new(editor, backend);
+    app.set_event_sender(tx.clone());
     crate::startup::mark("app: created");
     app.defer_lsp(lsp_config, crate::lsp::client::process_spawner(), tx);
     let result = app.run(&rx, TerminalBackend::refresh_size);
@@ -509,7 +551,8 @@ pub fn run_in_terminal(mut editor: Editor) -> io::Result<()> {
 
 /// Run `editor` without a terminal: send `keys` (Vim notation), stop
 /// early on a quit command, and draw the final frame. `lvi --headless`
-/// uses this.
+/// uses this. After each key, wait for the jobs of the pickers
+/// (`App::settle`), so the result does not depend on their speed.
 ///
 /// # Errors
 ///
@@ -528,6 +571,7 @@ pub fn run_headless(
         if app.editor.should_quit {
             break;
         }
+        app.settle(HEADLESS_SETTLE);
     }
     app.render().map_err(|e| e.to_string())?;
     Ok(app)

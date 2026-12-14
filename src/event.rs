@@ -49,6 +49,9 @@ pub enum Event {
     Focus(bool),
     /// A message from a language server, or its exit (`lsp::client`).
     Lsp(ServerId, LspEvent),
+    /// A background job of a picker has new items, or has ended (`job`).
+    /// The app polls the layers after each event.
+    Picker,
 }
 
 impl From<DecodedInput> for Event {

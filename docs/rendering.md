@@ -117,6 +117,27 @@ base      editor view       ui::render
 - A key goes to the layers first, top first (`Compositor::handle_key`). A layer returns `Consumed`
   (it keeps the key), `Ignored` (the key goes down) or `Close { pass_on }` (the layer closes, and the
   key goes on if `pass_on`). Only a key that no layer keeps reaches the modes.
+- A layer can have background work. `App` calls `Component::poll(now)` after each event and from
+  `tick`, and adds `Component::deadline` to `next_deadline`. The picker uses this to take the
+  items of its job and to start a debounced search (`src/ui/picker_source.rs`).
+
+### The picker
+
+Code: `src/ui/picker.rs`, `src/ui/picker_matches.rs`, `src/ui/picker_source.rs`,
+`src/app/pickers.rs`, `src/app/file_list.rs`, `src/job.rs`.
+
+- **Rows.** `Matches` keeps the indices of all matching items, and the best `MAX_ROWS` (200) rows
+  with their scores and matched chars. Only these rows are drawn. A narrower query scores again all
+  matching indices, so a match outside the 200 rows is not lost. A new batch is scored alone and
+  merged into the rows; the selected item stays selected.
+- **Listing.** `Picker::with_job` (the file picker) takes the job that lists the files. The query
+  filters the loaded items. `<C-c>` cancels the job; the loaded items stay, and a change of the query
+  does not list again.
+- **Live search.** `Picker::live` (grep) starts a job per query. A change of the query cancels the
+  job at once and starts the next one `DEBOUNCE` (150 ms) after the last change. The first query of
+  `:grep text` starts at once. `<C-c>` cancels the job and the waiting search; the next change of the
+  query starts a new one.
+- The prompt shows `matches/items`, with a `+` while the job runs.
 
 `popup::place` finds a rect near an anchor (the bottom right, above the command line, the cursor,
 or the center) and clamps it into the screen above the status line. `popup::draw_box` draws the

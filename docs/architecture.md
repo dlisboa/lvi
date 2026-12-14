@@ -74,5 +74,11 @@ There is one main thread. It owns the `Editor`. Other threads only produce event
 - Each language server has a reader thread and a writer thread (`lsp::client`). The reader sends
   `Event::Lsp`. The main thread sends messages through a channel to the writer, so it never waits
   for a server.
+- The file picker and live grep run a job on a worker thread (`src/job.rs`). The worker puts items
+  in the queue of its job, in batches, and sends `Event::Picker` when the queue was empty. After
+  each event, `App::handle_event` calls `Compositor::poll`, and the picker takes the items. A job
+  that runs `rg` or `git` registers the child process. Dropping the `Job` (the picker closes, the
+  query changes, `<C-c>`) sets the cancel flag, kills the child and reaps it. The main thread never
+  joins a worker.
 
 The main thread never blocks on I/O, except to save a file.

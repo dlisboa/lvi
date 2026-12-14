@@ -1,13 +1,19 @@
 //! Build and open `Picker` layers for `Editor::picker_request`.
+//!
+//! The file picker and live grep get their items from a job on a worker
+//! thread (`job`, `file_list`). The other pickers build their items at
+//! once.
 
 use std::borrow::Cow;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::mpsc::Sender;
 
 use regex::RegexBuilder;
 
 use super::App;
+use super::file_list::{file_job, list_paths};
 use crate::commands::cmdline;
 use crate::commands::ex::EX_COMMANDS;
 use crate::core::cursor::Cursors;
@@ -16,8 +22,13 @@ use crate::editor::document::DocId;
 use crate::editor::layout::Dir;
 use crate::editor::lsp_state::Severity;
 use crate::editor::{Editor, PickerRequest};
+use crate::event::Event;
+use crate::job::{self, Job, Sink};
 use crate::term::backend::Backend;
-use crate::ui::picker::{Open, Picker, PickerItem, PreviewTarget};
+use crate::ui::picker::{MAX_ROWS, Open, Picker, PickerItem, PreviewTarget};
+
+/// The most matches of the workspace symbol scan.
+const SYMBOL_LIMIT: usize = 500;
 
 /// Action performed when a picker entry is accepted.
 #[derive(Debug, Clone)]
@@ -56,15 +67,7 @@ impl PickerItem for Entry {
     }
 
     fn on_accept(&self, ed: &mut Editor, how: Open) {
-        match how {
-            Open::Current => {}
-            Open::Split => {
-                ed.split(Dir::Horizontal, None);
-            }
-            Open::VSplit => {
-                ed.split(Dir::Vertical, None);
-            }
-        }
+        split_for(ed, how);
         match &self.action {
             EntryAction::OpenFile { path, line, col } => {
                 if let Err(err) = ed.open_path(path) {
@@ -90,7 +93,21 @@ impl PickerItem for Entry {
     }
 }
 
-fn jump_to_line_col(ed: &mut Editor, line: usize, col: usize) {
+/// Split the window first if `how` asks for a split.
+pub(super) fn split_for(ed: &mut Editor, how: Open) {
+    match how {
+        Open::Current => {}
+        Open::Split => {
+            ed.split(Dir::Horizontal, None);
+        }
+        Open::VSplit => {
+            ed.split(Dir::Vertical, None);
+        }
+    }
+}
+
+/// Put the cursor on 0-based `line` and `col`, clamped to the text.
+pub(super) fn jump_to_line_col(ed: &mut Editor, line: usize, col: usize) {
     let (view, doc) = ed.current_mut();
     let max_line = doc.text.len_lines().saturating_sub(1);
     let target_line = line.min(max_line);
@@ -106,16 +123,22 @@ impl<B: Backend> App<B> {
         };
         // The project root, not the working directory: see `editor::root`.
         let cwd = self.editor.root.clone();
+        let wake = self.events.clone();
         if let PickerRequest::Grep(pattern) = request {
             // Live grep: the picker searches again for each change of its query.
-            let search = move |query: &str| grep_entries(&cwd, query);
+            let search = move |query: &str| grep_job(&cwd, query, wake.clone());
             self.layers.remove("picker");
             self.layers
                 .push(Box::new(Picker::live("grep", &pattern, search)));
             return;
         }
+        if request == PickerRequest::Files {
+            let job = file_job(&self.file_lister, &cwd, wake);
+            self.layers.remove("picker");
+            self.layers.push(Box::new(Picker::with_job("files", job)));
+            return;
+        }
         let (title, items) = match request {
-            PickerRequest::Files => ("files", file_entries(&cwd)),
             PickerRequest::Buffers => ("buffers", buffer_entries(&self.editor)),
             PickerRequest::Diagnostics => ("diagnostics", diagnostic_entries(&self.editor)),
             PickerRequest::ExCommands => ("commands", command_entries()),
@@ -124,7 +147,7 @@ impl<B: Backend> App<B> {
             PickerRequest::WorkspaceSymbols => {
                 ("workspace symbols", workspace_symbol_entries(&cwd))
             }
-            PickerRequest::Grep(_) => return,
+            PickerRequest::Grep(_) | PickerRequest::Files => return,
         };
         if items.is_empty() {
             self.editor.set_info(format!("No {title} found"));
@@ -133,68 +156,6 @@ impl<B: Backend> App<B> {
         self.layers.remove("picker");
         self.layers.push(Box::new(Picker::new(title, items)));
     }
-}
-
-/// Workspace files via `git ls-files`, falling back to a directory walk.
-fn file_entries(cwd: &Path) -> Vec<Entry> {
-    let paths = git_ls_files(cwd).unwrap_or_else(|| walk_files(cwd, cwd));
-    paths
-        .into_iter()
-        .map(|rel| {
-            let full = cwd.join(&rel);
-            Entry {
-                severity: None,
-                label: rel.display().to_string(),
-                preview: Some(PreviewTarget::File {
-                    path: full.clone(),
-                    line: 0,
-                }),
-                action: EntryAction::OpenFile {
-                    path: full,
-                    line: 0,
-                    col: 0,
-                },
-            }
-        })
-        .collect()
-}
-
-fn git_ls_files(cwd: &Path) -> Option<Vec<PathBuf>> {
-    let out = Command::new("git")
-        .args(["ls-files", "-co", "--exclude-standard"])
-        .current_dir(cwd)
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    let list: Vec<PathBuf> = String::from_utf8_lossy(&out.stdout)
-        .lines()
-        .filter(|l| !l.is_empty())
-        .map(PathBuf::from)
-        .collect();
-    (!list.is_empty()).then_some(list)
-}
-
-fn walk_files(root: &Path, dir: &Path) -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    let Ok(entries) = fs::read_dir(dir) else {
-        return out;
-    };
-    for entry in entries.flatten() {
-        let name = entry.file_name();
-        if matches!(name.to_str(), Some(".git" | "target" | "node_modules")) {
-            continue;
-        }
-        let path = entry.path();
-        if path.is_dir() {
-            out.extend(walk_files(root, &path));
-        } else if let Ok(rel) = path.strip_prefix(root) {
-            out.push(rel.to_path_buf());
-        }
-    }
-    out.sort();
-    out
 }
 
 fn buffer_entries(editor: &Editor) -> Vec<Entry> {
@@ -341,44 +302,39 @@ fn doc_symbol_entries(editor: &Editor) -> Vec<Entry> {
     out
 }
 
-/// Scan workspace files for top-level symbols using tree-sitter (fallback when
-/// no workspace/symbol LSP query is active).
+/// Scan workspace files for top-level symbols with a regex (the fallback
+/// when no workspace/symbol LSP query is active).
 fn workspace_symbol_entries(cwd: &Path) -> Vec<Entry> {
-    grep_entries(
-        cwd,
-        r"^\s*(pub\s+)?(fn|struct|enum|trait|class|def|func)\s+\w+",
-    )
+    let pattern = r"^\s*(pub\s+)?(fn|struct|enum|trait|class|def|func)\s+\w+";
+    job::collect(SYMBOL_LIMIT, |sink| grep_into(cwd, pattern, sink))
 }
 
-/// Grep workspace files via `rg --vimgrep`, falling back to an in-process regex scan.
-fn grep_entries(cwd: &Path, pattern: &str) -> Vec<Entry> {
-    if let Some(entries) = rg_grep(cwd, pattern) {
-        return entries;
-    }
-    regex_grep(cwd, pattern)
+/// Start live grep for `pattern` on a worker thread. It keeps at most
+/// `MAX_ROWS` matches.
+fn grep_job(cwd: &Path, pattern: &str, wake: Option<Sender<Event>>) -> Job<Entry> {
+    let (cwd, pattern) = (cwd.to_path_buf(), pattern.to_string());
+    job::spawn(wake, MAX_ROWS, move |sink| grep_into(&cwd, &pattern, sink))
 }
 
-fn rg_grep(cwd: &Path, pattern: &str) -> Option<Vec<Entry>> {
-    let out = Command::new("rg")
-        .args([
-            "--vimgrep",
-            "--smart-case",
-            "--max-count=200",
-            "--",
-            pattern,
-        ])
-        .current_dir(cwd)
-        .output()
-        .ok()?;
-    if !out.status.success() && out.stdout.is_empty() {
-        return Some(Vec::new());
+/// Grep the files under `cwd` with `rg --vimgrep`, or with an in-process
+/// regex scan if `rg` is not installed. Stop when `sink` is full or
+/// cancelled.
+fn grep_into(cwd: &Path, pattern: &str, sink: &Sink<Entry>) {
+    let mut rg = Command::new("rg");
+    rg.args([
+        "--vimgrep",
+        "--smart-case",
+        "--max-count=200",
+        "--",
+        pattern,
+    ])
+    .current_dir(cwd);
+    let found = sink.lines(&mut rg, |line| {
+        parse_vimgrep(cwd, line).is_none_or(|entry| sink.add(entry))
+    });
+    if found.is_err() {
+        regex_grep(cwd, pattern, sink);
     }
-    let entries = String::from_utf8_lossy(&out.stdout)
-        .lines()
-        .take(500)
-        .filter_map(|line| parse_vimgrep(cwd, line))
-        .collect();
-    Some(entries)
 }
 
 fn parse_vimgrep(cwd: &Path, line: &str) -> Option<Entry> {
@@ -405,25 +361,23 @@ fn parse_vimgrep(cwd: &Path, line: &str) -> Option<Entry> {
     })
 }
 
-fn regex_grep(cwd: &Path, pattern: &str) -> Vec<Entry> {
+fn regex_grep(cwd: &Path, pattern: &str, sink: &Sink<Entry>) {
     let smart_ci = !pattern.chars().any(char::is_uppercase);
     let Ok(re) = RegexBuilder::new(pattern)
         .case_insensitive(smart_ci)
         .build()
     else {
-        return Vec::new();
+        return;
     };
-    let paths = git_ls_files(cwd).unwrap_or_else(|| walk_files(cwd, cwd));
-    let mut out = Vec::new();
-    for rel in paths {
+    list_paths(cwd, sink, false, &mut |rel| {
         let full = cwd.join(&rel);
         let Ok(content) = fs::read_to_string(&full) else {
-            continue;
+            return !sink.is_cancelled();
         };
         for (i, line) in content.lines().enumerate() {
             if let Some(m) = re.find(line) {
                 let col = line[..m.start()].chars().count();
-                out.push(Entry {
+                let entry = Entry {
                     severity: None,
                     label: format!("{}:{}:{} {}", rel.display(), i + 1, col + 1, line.trim()),
                     preview: Some(PreviewTarget::File {
@@ -435,12 +389,12 @@ fn regex_grep(cwd: &Path, pattern: &str) -> Vec<Entry> {
                         line: i,
                         col,
                     },
-                });
-                if out.len() >= 500 {
-                    return out;
+                };
+                if !sink.add(entry) {
+                    return false;
                 }
             }
         }
-    }
-    out
+        true
+    });
 }

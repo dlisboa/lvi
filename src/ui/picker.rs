@@ -7,16 +7,26 @@
 //! - `<CR>`: accept in current window
 //! - `<C-s>`: accept in a horizontal split
 //! - `<C-v>`: accept in a vertical split
-//! - `<Esc>`: close
+//! - `<C-c>`: stop the background job (listing or search)
+//! - `<Esc>`: close (dropping the picker cancels its job)
+//!
+//! The picker keeps and draws at most `MAX_ROWS` rows (`picker_matches`).
+//! Items can arrive from a background job (`picker_source`, `job`): the
+//! app calls `Component::poll`, and the picker merges each batch.
 
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 use ropey::Rope;
 
 use super::compositor::{Component, EventResult};
+pub use super::picker_matches::MAX_ROWS;
+use super::picker_matches::Matches;
+pub use super::picker_source::DEBOUNCE;
+use super::picker_source::{Polled, Source};
 use super::popup::{Anchor, draw_box, pad_x, place};
 use super::style::{Modifiers, Style};
 use super::surface::Surface;
@@ -25,8 +35,8 @@ use crate::core::rect::Rect;
 use crate::editor::Editor;
 use crate::editor::language::language_for;
 use crate::editor::lsp_state::Severity;
-use crate::fuzzy::score;
 use crate::input::key::{KeyCode, KeyEvent, Mods};
+use crate::job::Job;
 use crate::syntax::Syntax;
 
 /// How an accepted picker item should open.
@@ -84,26 +94,13 @@ struct CachedFile {
     syntax: Option<Syntax>,
 }
 
-/// Where a live picker gets its items: a search that runs again for each
-/// change of the query.
-struct LiveSource<T>(SearchFn<T>);
-
-/// A search for a live picker: the query in, the items out.
-type SearchFn<T> = Box<dyn Fn(&str) -> Vec<T>>;
-
-impl<T> std::fmt::Debug for LiveSource<T> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("LiveSource")
-    }
-}
-
 /// Fuzzy picker modal component.
 #[derive(Debug)]
 pub struct Picker<T: PickerItem> {
     title: String,
     items: Vec<T>,
     query: String,
-    matches: Vec<(usize, i32, Vec<usize>)>,
+    matches: Matches,
     selected: usize,
     scroll: usize,
     /// Columns that the list is scrolled to the right (`<Right>`).
@@ -112,15 +109,15 @@ pub struct Picker<T: PickerItem> {
     list_width: Cell<u16>,
     preview: bool,
     cache: RefCell<Option<CachedFile>>,
-    /// For a live picker (live grep): the search. The items are its
-    /// results, and the query is not a fuzzy filter.
-    live: Option<LiveSource<T>>,
+    /// The background job that sends items: a listing, or the search of
+    /// a live picker (live grep), whose query is not a fuzzy filter.
+    source: Option<Source<T>>,
 }
 
 impl<T: PickerItem> Picker<T> {
     /// Create a picker with `title` and `items`.
     pub fn new(title: impl Into<String>, items: Vec<T>) -> Self {
-        let matches = (0..items.len()).map(|i| (i, 0, Vec::new())).collect();
+        let matches = Matches::new(&items, "");
         Self {
             title: title.into(),
             items,
@@ -132,23 +129,31 @@ impl<T: PickerItem> Picker<T> {
             list_width: Cell::new(0),
             preview: true,
             cache: RefCell::new(None),
-            live: None,
+            source: None,
         }
     }
 
-    /// A live picker, as for grep. `search` runs for each change of the
-    /// query, and its results are the items, in its order: the picker does
-    /// not filter them any more. The query starts as `query`, and the first
-    /// search runs now.
+    /// A picker whose items come from `job`, a listing that runs in the
+    /// background. The query filters the items that have arrived.
+    pub fn with_job(title: impl Into<String>, job: Job<T>) -> Self {
+        let mut picker = Self::new(title, Vec::new());
+        picker.source = Some(Source::listing(job));
+        picker
+    }
+
+    /// A live picker, as for grep. `search` starts a job for a query; its
+    /// items are the rows, in its order: the picker does not filter them.
+    /// A change of the query cancels the job, and the next search starts
+    /// `DEBOUNCE` after the last change. The query starts as `query`; if
+    /// it is not empty, the first search starts at the first poll.
     pub fn live(
         title: impl Into<String>,
         query: &str,
-        search: impl Fn(&str) -> Vec<T> + 'static,
+        search: impl FnMut(&str) -> Job<T> + 'static,
     ) -> Self {
         let mut picker = Self::new(title, Vec::new());
-        picker.live = Some(LiveSource(Box::new(search)));
+        picker.source = Some(Source::live(Box::new(search), query));
         picker.query = query.to_string();
-        picker.refilter(false);
         picker
     }
 
@@ -164,28 +169,51 @@ impl<T: PickerItem> Picker<T> {
         &self.query
     }
 
-    /// Recompute `matches`. When `incremental` is true, only re-score the
-    /// items already present in `self.matches`.
-    fn refilter(&mut self, incremental: bool) {
-        if let Some(live) = &self.live {
-            self.items = if self.query.is_empty() {
-                Vec::new()
-            } else {
-                (live.0)(&self.query)
-            };
-            self.matches = (0..self.items.len()).map(|i| (i, 0, Vec::new())).collect();
-        } else if self.query.is_empty() {
-            self.matches = (0..self.items.len()).map(|i| (i, 0, Vec::new())).collect();
-        } else if incremental {
-            let prev: Vec<usize> = self.matches.iter().map(|(i, _, _)| *i).collect();
-            self.matches = score_indices(&self.items, &prev, &self.query);
-        } else {
-            let all: Vec<usize> = (0..self.items.len()).collect();
-            self.matches = score_indices(&self.items, &all, &self.query);
+    /// The number of items that have arrived.
+    pub fn item_count(&self) -> usize {
+        self.items.len()
+    }
+
+    /// True for a live picker: the query is a search, not a filter.
+    fn is_live(&self) -> bool {
+        self.source.as_ref().is_some_and(Source::is_live)
+    }
+
+    /// The query changed. A live picker starts a new search (after the
+    /// debounce). Else recompute `matches`: when `incremental` is true,
+    /// only score again the items that match now.
+    fn query_changed(&mut self, incremental: bool) {
+        if let Some(source) = self.source.as_mut().filter(|s| s.is_live()) {
+            source.query_changed();
+            return;
         }
+        self.matches = if incremental {
+            self.matches.narrow(&self.items, &self.query)
+        } else {
+            Matches::new(&self.items, &self.query)
+        };
+        self.reset_view();
+    }
+
+    fn reset_view(&mut self) {
         self.selected = 0;
         self.scroll = 0;
         self.hscroll = 0;
+    }
+
+    /// Add a batch of items from the job. The selected item stays
+    /// selected if it is still in the rows.
+    fn add_items(&mut self, batch: Vec<T>) {
+        let selected = self.matches.rows().get(self.selected).map(|r| r.0);
+        let start = self.items.len();
+        self.items.extend(batch);
+        let query = if self.is_live() { "" } else { &self.query };
+        self.matches
+            .extend(&self.items, query, start..self.items.len());
+        let rows = self.matches.rows();
+        self.selected = selected
+            .and_then(|s| rows.iter().position(|r| r.0 == s))
+            .unwrap_or_else(|| self.selected.min(rows.len().saturating_sub(1)));
     }
 
     /// Scroll the list `delta` columns to the right (left if negative).
@@ -193,6 +221,7 @@ impl<T: PickerItem> Picker<T> {
     fn scroll_x(&mut self, delta: isize) {
         let longest = self
             .matches
+            .rows()
             .iter()
             .map(|&(i, _, _)| self.items[i].text().chars().count())
             .max()
@@ -207,7 +236,7 @@ impl<T: PickerItem> Picker<T> {
     }
 
     fn step(&mut self, forward: bool) {
-        let n = self.matches.len();
+        let n = self.matches.rows().len();
         if n == 0 {
             return;
         }
@@ -219,7 +248,7 @@ impl<T: PickerItem> Picker<T> {
     }
 
     fn accept(&self, editor: &mut Editor, how: Open) -> EventResult {
-        if let Some(&(idx, _, _)) = self.matches.get(self.selected)
+        if let Some(&(idx, _, _)) = self.matches.rows().get(self.selected)
             && let Some(item) = self.items.get(idx)
         {
             item.on_accept(editor, how);
@@ -229,7 +258,9 @@ impl<T: PickerItem> Picker<T> {
 
     fn draw_prompt(&self, surface: &mut Surface, inner: Rect, theme: &Theme) {
         let prompt_row = pad_x(Rect::new(inner.x, inner.y, inner.w, 1), 1);
-        let count = format!("{}/{}", self.matches.len(), self.items.len());
+        // `+`: the job still sends items.
+        let loading = if self.is_loading() { "+" } else { "" };
+        let count = format!("{}/{}{loading}", self.matches.count(), self.items.len());
         let count_w = u16::try_from(count.chars().count()).unwrap_or(0);
         let text_max = prompt_row.right().saturating_sub(count_w + 1);
         let x = surface.set_str(
@@ -257,8 +288,9 @@ impl<T: PickerItem> Picker<T> {
         if vis == 0 {
             return;
         }
-        let scroll = keep_visible(self.scroll, self.selected, self.matches.len(), vis);
-        let has_bar = self.matches.len() > vis && area.w > 2;
+        let rows = self.matches.rows();
+        let scroll = keep_visible(self.scroll, self.selected, rows.len(), vis);
+        let has_bar = rows.len() > vis && area.w > 2;
         let list_w = area.w - u16::from(has_bar);
         self.list_width.set(list_w);
         let padded = pad_x(Rect::new(area.x, area.y, list_w, area.h), 1);
@@ -268,7 +300,7 @@ impl<T: PickerItem> Picker<T> {
         }
         .bold();
         for row in 0..vis {
-            let Some(&(idx, _, ref matched)) = self.matches.get(scroll + row) else {
+            let Some(&(idx, _, ref matched)) = rows.get(scroll + row) else {
                 break;
             };
             let y = area.y + u16::try_from(row).unwrap_or(0);
@@ -297,18 +329,12 @@ impl<T: PickerItem> Picker<T> {
             );
         }
         if has_bar {
-            draw_scrollbar(
-                surface,
-                area,
-                scroll,
-                self.matches.len(),
-                theme.popup_border,
-            );
+            draw_scrollbar(surface, area, scroll, rows.len(), theme.popup_border);
         }
     }
 
     fn draw_preview(&self, surface: &mut Surface, area: Rect, theme: &Theme) {
-        let Some(&(idx, _, _)) = self.matches.get(self.selected) else {
+        let Some(&(idx, _, _)) = self.matches.rows().get(self.selected) else {
             return;
         };
         let Some(target) = self.items.get(idx).and_then(PickerItem::preview) else {
@@ -442,6 +468,12 @@ impl<T: PickerItem> Component for Picker<T> {
     fn handle_key(&mut self, key: KeyEvent, editor: &mut Editor) -> EventResult {
         match (key.code, key.mods) {
             (KeyCode::Esc, _) => EventResult::Close { pass_on: false },
+            (KeyCode::Char('c'), Mods::CTRL) => {
+                if let Some(source) = &mut self.source {
+                    source.stop();
+                }
+                EventResult::Consumed
+            }
             (KeyCode::Enter, _) => self.accept(editor, Open::Current),
             (KeyCode::Char('s'), Mods::CTRL) => self.accept(editor, Open::Split),
             (KeyCode::Char('v'), Mods::CTRL) => self.accept(editor, Open::VSplit),
@@ -463,21 +495,21 @@ impl<T: PickerItem> Component for Picker<T> {
             }
             (KeyCode::Backspace, _) => {
                 if self.query.pop().is_some() {
-                    self.refilter(false);
+                    self.query_changed(false);
                 }
                 EventResult::Consumed
             }
             (KeyCode::Char('u'), Mods::CTRL) => {
                 if !self.query.is_empty() {
                     self.query.clear();
-                    self.refilter(false);
+                    self.query_changed(false);
                 }
                 EventResult::Consumed
             }
             _ => {
                 if let Some(c) = key.plain_char() {
                     self.query.push(c);
-                    self.refilter(true);
+                    self.query_changed(true);
                 }
                 EventResult::Consumed
             }
@@ -487,23 +519,31 @@ impl<T: PickerItem> Component for Picker<T> {
     fn name(&self) -> &'static str {
         "picker"
     }
-}
 
-fn score_indices<T: PickerItem>(
-    items: &[T],
-    indices: &[usize],
-    query: &str,
-) -> Vec<(usize, i32, Vec<usize>)> {
-    let mut out: Vec<(usize, i32, Vec<usize>)> = indices
-        .iter()
-        .filter_map(|&i| {
-            let text = items[i].text();
-            let (s, hits) = score(query, &text)?;
-            Some((i, s, hits))
-        })
-        .collect();
-    out.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-    out
+    fn poll(&mut self, now: Instant) {
+        let Some(source) = &mut self.source else {
+            return;
+        };
+        match source.poll(now, &self.query) {
+            Polled::Idle => {}
+            Polled::Restarted => {
+                self.items.clear();
+                self.matches = Matches::default();
+                self.reset_view();
+                // The new job may have items already.
+                self.poll(now);
+            }
+            Polled::Items(batch) => self.add_items(batch),
+        }
+    }
+
+    fn deadline(&self) -> Option<Instant> {
+        self.source.as_ref().and_then(Source::deadline)
+    }
+
+    fn is_loading(&self) -> bool {
+        self.source.as_ref().is_some_and(Source::is_loading)
+    }
 }
 
 fn keep_visible(scroll: usize, selected: usize, total: usize, vis: usize) -> usize {

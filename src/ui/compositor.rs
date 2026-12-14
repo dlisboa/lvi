@@ -11,6 +11,8 @@
 //! below and to the editor (`Ignored`), or close itself (`Close`, with or
 //! without passing the key on).
 
+use std::time::Instant;
+
 use super::surface::Surface;
 use crate::core::rect::Rect;
 use crate::editor::Editor;
@@ -46,6 +48,20 @@ pub trait Component: std::fmt::Debug {
     fn is_stale(&self, _editor: &Editor) -> bool {
         false
     }
+
+    /// Take the work of a background job, and start the work that is due
+    /// at `now`. The app calls this after each event and from `tick`.
+    fn poll(&mut self, _now: Instant) {}
+
+    /// When `poll` has work that is due, for example a debounced search.
+    fn deadline(&self) -> Option<Instant> {
+        None
+    }
+
+    /// True while a background job of the layer runs.
+    fn is_loading(&self) -> bool {
+        false
+    }
 }
 
 /// The stack of layers.
@@ -78,6 +94,23 @@ impl Compositor {
     /// True if no layer is open.
     pub fn is_empty(&self) -> bool {
         self.layers.is_empty()
+    }
+
+    /// Poll each layer (`Component::poll`).
+    pub fn poll(&mut self, now: Instant) {
+        for layer in &mut self.layers {
+            layer.poll(now);
+        }
+    }
+
+    /// The first deadline of the layers.
+    pub fn deadline(&self) -> Option<Instant> {
+        self.layers.iter().filter_map(|l| l.deadline()).min()
+    }
+
+    /// True while a layer has a background job that runs.
+    pub fn is_loading(&self) -> bool {
+        self.layers.iter().any(|l| l.is_loading())
     }
 
     /// Draw all layers, bottom first.

@@ -36,7 +36,10 @@ case("fo|o\n\nbar", W, None, "foo\n|\nbar");   // w from the second o stops at t
 ## 2. The headless harness
 
 `testing::harness::Harness` runs the real `App` with a `TestBackend`. There is no terminal and no
-thread. `keys` sends keys in Vim notation as events, then draws one frame.
+thread of its own. `keys` sends keys in Vim notation as events, then draws one frame. After each key,
+`keys` waits for the background jobs of the pickers (`App::settle`); the fake clock jumps over the
+debounce of live grep. `keys_nowait` does not wait, for a test that types while a job runs.
+`tick(ms)` moves the fake clock and runs the timers.
 
 ```rust
 let mut h = Harness::new("foo |bar baz");
@@ -54,7 +57,9 @@ assert_eq!(h.mode(), Mode::Normal);
 | `assert_screen(name)` | compares the frame with a snapshot |
 
 Integration tests that use the harness: `tests/normal_keys.rs`, `operators.rs`, `insert.rs`,
-`search.rs`, `scroll.rs`, `ex.rs`, `screens.rs`. Tests that write files use a new directory under
+`search.rs`, `scroll.rs`, `ex.rs`, `screens.rs`, `picker_async.rs` (a fake file lister in
+`App::file_lister`, a gate that holds the listing, and a `sh -c 'sleep 30'` child that must die when
+the picker closes). Tests that write files use a new directory under
 `target/test-tmp/<test name>/`.
 
 ### Snapshots
