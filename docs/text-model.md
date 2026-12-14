@@ -6,7 +6,7 @@ The text of a document is a `ropey::Rope`. A position is a **char index**: the n
 before that position, from the start of the document. `core` and `editor` use char indices only.
 The code converts to other units only at the edges:
 
-| Unit | Where lvi uses it | Module |
+| Unit | Where vibi uses it | Module |
 |---|---|---|
 | char index | all positions in `core` and `editor` | — |
 | grapheme cluster | `h`, `l`, `x`, `clamp_normal`, display width and rendering (ADR 0010) | `core::grapheme` |

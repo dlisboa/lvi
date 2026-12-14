@@ -1,4 +1,4 @@
-//! The argument list: the files of the command line (`lvi a b c`) or of
+//! The argument list: the files of the command line (`vibi a b c`) or of
 //! the last `:args {file ...}`.
 //!
 //! `Editor::open_args` loads each file as a buffer, in the given order, so

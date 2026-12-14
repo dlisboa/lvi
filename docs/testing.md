@@ -1,6 +1,6 @@
 # Testing
 
-lvi has three test layers. Each layer runs more of the real program than the layer before it.
+vibi has three test layers. Each layer runs more of the real program than the layer before it.
 
 ```mermaid
 flowchart LR
@@ -75,10 +75,10 @@ Each snapshot also writes `target/shots/<name>.svg`, a picture of the frame.
 
 ## 3. The real binary in a pty
 
-`tests/e2e_pty.rs` starts the compiled `lvi` on a pseudo-terminal (`testing::pty::Pty`), types keys,
+`tests/e2e_pty.rs` starts the compiled `vibi` on a pseudo-terminal (`testing::pty::Pty`), types keys,
 and replays the output with `testing::vt::Screen`.
 
-- `Pty::spawn` uses `openpty`, `setsid` and `TIOCSCTTY`, so lvi has a real controlling terminal of
+- `Pty::spawn` uses `openpty`, `setsid` and `TIOCSCTTY`, so vibi has a real controlling terminal of
   a known size. `resize` sends `SIGWINCH`.
 - `write_keys` encodes Vim notation as terminal bytes (`encode_key`). After `<Esc>` it waits 60 ms,
   longer than the 25 ms Esc timeout, so the next key is not read as an Alt key.
@@ -86,18 +86,18 @@ and replays the output with `testing::vt::Screen`.
   `Screen::unsupported`, and the test `only_documented_escapes` fails.
 
 The pty tests check what the harness cannot: raw mode, the alternate screen, the resize signal, the
-restore after a panic (`LVI_DEBUG_PANIC=1`), and the exact bytes on the wire.
+restore after a panic (`VIBI_DEBUG_PANIC=1`), and the exact bytes on the wire.
 
-### `lvi --headless`
+### `vibi --headless`
 
 For a quick check by hand or from a script, without a terminal:
 
 ```sh
-lvi --headless --size 60x10 --keys 'dd:w<CR>' --print-screen --print-text notes.txt
+vibi --headless --size 60x10 --keys 'dd:w<CR>' --print-screen --print-text notes.txt
 ```
 
 The exit status is 1 if the final message is an error. `--headless` takes several files and `-O` or
-`-o`, as `lvi` does: `lvi --headless -O a.rs b.rs --print-screen` prints two windows.
+`-o`, as `vibi` does: `vibi --headless -O a.rs b.rs --print-screen` prints two windows.
 
 ## Pictures
 

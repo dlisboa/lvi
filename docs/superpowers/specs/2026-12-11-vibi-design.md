@@ -1,4 +1,4 @@
-# lvi — Design Spec
+# vibi — Design Spec
 
 > A terminal editor that **moves like vi** and **feels like Helix**.
 > Written in Rust, for macOS only, configured by editing Rust source and recompiling.
@@ -9,7 +9,7 @@ Date: 2026-12-11 · Status: draft for review
 
 ## 1. Vision in one paragraph
 
-`lvi` keeps vi's grammar (`[count][operator][count]motion`, modes, `.`, registers, ex commands with
+`vibi` keeps vi's grammar (`[count][operator][count]motion`, modes, `.`, registers, ex commands with
 the usual abbreviations like `:w`, `:vsp`, `:s`, `:!`) and Neovim's window model. From Helix it takes
 the parts that need no setup: native LSP, native surround, a which-key popup, native multiple cursors,
 syntax-aware widening and narrowing of selections (Alt-o / Alt-i), readable long command names, and a
@@ -167,7 +167,7 @@ Phase 2 adds a Helix-style `Compositor` (a stack of `Component`s) for popups.
 - The server table lives in `user_config.rs`. "Just works" means the defaults list the usual
   servers (rust-analyzer, typescript-language-server, gopls, pyright/basedpyright,
   clangd, lua-language-server, marksman, taplo, json/css/html servers from vscode-langservers) and
-  start whichever is on `PATH`. `lvi --health` prints which ones were found, like `hx --health`.
+  start whichever is on `PATH`. `vibi --health` prints which ones were found, like `hx --health`.
 - Position encoding: we ask for `utf-32` (which is char indices), else fall back to `utf-16` with
   conversion in `lsp::position`.
 
@@ -198,14 +198,14 @@ There are three layers, and each phase's definition of done includes all three:
    `h.keys("ciwfoo<Esc>")`, then checks text, cursors, mode, messages and the **rendered screen**
    against golden files in `tests/snapshots/*.txt` (refresh them with `UPDATE_SNAPSHOTS=1`). Every
    screen snapshot also writes an SVG.
-3. **The real binary in a pty.** `tests/e2e_pty.rs` and `cargo xtask shot` start the compiled `lvi`
+3. **The real binary in a pty.** `tests/e2e_pty.rs` and `cargo xtask shot` start the compiled `vibi`
    in a pseudo-terminal, type keys, and parse the output with a small VT parser into the same
    `Surface`. From that they can assert on the screen or export **SVG and PNG pictures** of the
    real running editor. `cargo xtask shot --window` also captures actual pixels from a Terminal.app
    window with `screencapture`. `cargo xtask gallery` regenerates `docs/screenshots/` from the
    scripts in `shots/*.keys`.
 
-`lvi --headless --size 100x30 --keys 'ihello<Esc>' --print-screen` prints the final screen as text,
+`vibi --headless --size 100x30 --keys 'ihello<Esc>' --print-screen` prints the final screen as text,
 which is handy for quick checks by hand or by an agent.
 
 ### 5.10 Understandability rules (enforced in review)
@@ -224,7 +224,7 @@ which is handy for quick checks by hand or by an agent.
 ### 5.11 Writing rules (docs, comments, commits)
 
 - Use **Simplified Technical English (ASD-STE100)**: short sentences, active voice, the imperative for procedures, one term for one meaning (the glossary term), no idioms.
-- The reader is an expert developer. Do not explain general Rust, terminals or vi. Explain in depth what is specific to lvi: the rope and changesets (`docs/rope.md`, with SVG diagrams of the tree, lookups and inserts), and the common code paths (`docs/walkthroughs/`):
+- The reader is an expert developer. Do not explain general Rust, terminals or vi. Explain in depth what is specific to vibi: the rope and changesets (`docs/rope.md`, with SVG diagrams of the tree, lookups and inserts), and the common code paths (`docs/walkthroughs/`):
   - a movement key (`w`): stdin → decoder → pending keys → motion → cursor → render diff → bytes;
   - an edit key (`x`, `ciwfoo<Esc>`): … → changeset → rope → history → redraw;
   - a save (`:w`): cmdline → ex parser → atomic write → rename on disk.
@@ -235,7 +235,7 @@ which is handy for quick checks by hand or by an agent.
 ## 6. Feature sets per phase
 
 ### Phase 1: usable minimal editor
-Open/edit/save one file at a time (`lvi file`, `:e`). Normal, Insert, Command-line modes. Motions
+Open/edit/save one file at a time (`vibi file`, `:e`). Normal, Insert, Command-line modes. Motions
 `h j k l w b e W B E 0 ^ $ gg G {count}G f F t T ; , %`. Operators `d c y` with motions, `dd cc yy`,
 `D C Y`, `x X s r`, `p P`, `J`, `u` / `Ctrl-r`, `.` is **not** yet. Insert entries `i a I A o O`.
 Insert keys: text, Enter (keep indentation), Backspace, Tab, arrows, `Ctrl-w`, `Ctrl-u`. Search
@@ -275,7 +275,7 @@ cursor shape per mode. The headless harness, snapshots, the pty e2e test and `xt
   shown as a message and a minimal gutter sign), `gd gD gy gi gr` (goto definition, declaration, type,
   implementation, references; one result jumps, several fill the quickfix list), `K` hover (plain
   popup), `<Space>r` rename, `<Space>a` code actions (numbered list), formatting `:format` /
-  `gq` fallback, completion via `Ctrl-x Ctrl-o` and auto-trigger (plain list), `lvi --health`.
+  `gq` fallback, completion via `Ctrl-x Ctrl-o` and auto-trigger (plain list), `vibi --health`.
 
 ### Phase 3: UI that looks good with zero config
 Truecolor theme system with two built-in themes (dark and light, following macOS appearance), tree-sitter highlighting

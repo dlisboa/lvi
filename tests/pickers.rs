@@ -4,11 +4,11 @@ use std::borrow::Cow;
 use std::path::PathBuf;
 use std::time::Instant;
 
-use lvi::editor::Editor;
-use lvi::editor::lsp_state::{Diagnostic, Severity};
-use lvi::testing::harness::Harness;
-use lvi::ui::compositor::Component;
-use lvi::ui::picker::{Open, Picker, PickerItem, PreviewTarget};
+use vibi::editor::Editor;
+use vibi::editor::lsp_state::{Diagnostic, Severity};
+use vibi::testing::harness::Harness;
+use vibi::ui::compositor::Component;
+use vibi::ui::picker::{Open, Picker, PickerItem, PreviewTarget};
 
 #[derive(Debug, Clone)]
 struct TestItem {
@@ -33,11 +33,11 @@ impl PickerItem for TestItem {
             let _ = match how {
                 Open::Current => ed.open_path(path),
                 Open::Split => {
-                    ed.split(lvi::editor::layout::Dir::Horizontal, None);
+                    ed.split(vibi::editor::layout::Dir::Horizontal, None);
                     ed.open_path(path)
                 }
                 Open::VSplit => {
-                    ed.split(lvi::editor::layout::Dir::Vertical, None);
+                    ed.split(vibi::editor::layout::Dir::Vertical, None);
                     ed.open_path(path)
                 }
             };
@@ -121,13 +121,13 @@ fn picker_100k_items_under_16ms() {
         })
         .collect();
     let mut picker = Picker::new("files", items);
-    let mut editor = Editor::with_text(lvi::config::Config::default(), "a\n");
+    let mut editor = Editor::with_text(vibi::config::Config::default(), "a\n");
     for ch in "mod_42 comp".chars() {
-        let key = lvi::input::key::KeyEvent::char(ch);
+        let key = vibi::input::key::KeyEvent::char(ch);
         picker.handle_key(key, &mut editor);
     }
     let start = Instant::now();
-    picker.handle_key(lvi::input::key::KeyEvent::char('5'), &mut editor);
+    picker.handle_key(vibi::input::key::KeyEvent::char('5'), &mut editor);
     let elapsed = start.elapsed();
     assert!(
         elapsed.as_millis() < 16,
@@ -196,7 +196,7 @@ fn find_text(h: &Harness, text: &str) -> (u16, u16) {
 
 #[test]
 fn preview_marks_the_target_line_with_a_visible_background() {
-    use lvi::ui::style::Modifiers;
+    use vibi::ui::style::Modifiers;
     let mut h = Harness::with_size("|a\n", 100, 24);
     let items = vec![LocationItem {
         label: "sample.rs:3:1 text".into(),
@@ -225,7 +225,7 @@ fn preview_marks_the_target_line_with_a_visible_background() {
 
 #[test]
 fn the_location_of_a_row_is_muted_but_the_text_is_not() {
-    use lvi::ui::style::Modifiers;
+    use vibi::ui::style::Modifiers;
     let mut h = Harness::with_size("|a\n", 100, 24);
     let row = |label: &str| LocationItem {
         label: label.into(),
@@ -360,7 +360,7 @@ fn space_slash_opens_a_live_grep_that_is_not_filtered() {
     let mut h = Harness::with_size("|a\n", 100, 24);
     h.keys("<Space>/");
     assert!(h.app.layers.has("picker"), "the grep picker opens at once");
-    assert_eq!(h.app.editor.mode, lvi::editor::mode::Mode::Normal);
+    assert_eq!(h.app.editor.mode, vibi::editor::mode::Mode::Normal);
     h.keys("word_counts");
     let screen = h.screen();
     assert!(screen.contains("sample.rs"), "{screen}");

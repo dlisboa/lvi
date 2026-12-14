@@ -1,6 +1,6 @@
-//! The escape sequences that lvi writes to the terminal.
+//! The escape sequences that vibi writes to the terminal.
 //!
-//! Each sequence that lvi writes is listed here and in `docs/terminal.md`.
+//! Each sequence that vibi writes is listed here and in `docs/terminal.md`.
 //! The VT parser in the tests (Task 1.12) accepts only these sequences, so
 //! an undocumented sequence fails a test.
 //!

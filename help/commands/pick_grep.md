@@ -2,7 +2,7 @@
 
 `<Space>/`, `<Space>g`, |:grep|
 
-Open the grep picker. Type the text to search for: lvi searches the
+Open the grep picker. Type the text to search for: vibi searches the
 project root of the focused file (see |<Space>f|) for it and lists the
 matches with their file and line, and a preview of the file. The list
 is the result of the search. It is not filtered again, so type more

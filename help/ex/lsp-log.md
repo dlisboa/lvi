@@ -3,7 +3,7 @@
 `:lsp-log`
 
 Open the log of the language server of this buffer: its stderr, in
-`~/Library/Logs/lvi/lsp-<language>.log`. Look here when a server exits or
+`~/Library/Logs/vibi/lsp-<language>.log`. Look here when a server exits or
 does not work.
 
 See also: |lsp| |--health|

@@ -1,9 +1,9 @@
 //! The built-in themes, made from palettes.
 //!
 //! A theme does not paint the text background or foreground: text uses
-//! the terminal's colors, so lvi fits any terminal theme. The other
+//! the terminal's colors, so vibi fits any terminal theme. The other
 //! backgrounds (cursor line, status line, popups, selection) are shades
-//! between the background and the foreground. When the terminal tells lvi
+//! between the background and the foreground. When the terminal tells vibi
 //! its background color (`term::probe`), the shades start from that color.
 //!
 //! ```text

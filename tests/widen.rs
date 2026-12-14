@@ -1,8 +1,8 @@
 //! Widen and narrow the selection (`<C-9>`, `<C-0>`), and the `<Space>`
 //! leader.
 
-use lvi::editor::mode::{Mode, VisualKind};
-use lvi::testing::harness::Harness;
+use vibi::editor::mode::{Mode, VisualKind};
+use vibi::testing::harness::Harness;
 
 #[track_caller]
 fn text_after(before: &str, keys: &str) -> String {

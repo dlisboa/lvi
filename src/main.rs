@@ -1,15 +1,15 @@
-//! The `lvi` binary: parse the command line and start the editor.
+//! The `vibi` binary: parse the command line and start the editor.
 //!
 //! ```text
-//! lvi [FILE ...]                edit each FILE as a buffer, show the first
+//! vibi [FILE ...]                edit each FILE as a buffer, show the first
 //!                               (a missing file opens as a new buffer)
-//! lvi -O FILE ...               one window per FILE, side by side
-//! lvi -o FILE ...               one window per FILE, one above the other
-//! lvi --version                 print the version
-//! lvi --keytest                 print each decoded key (see term::keytest)
-//! lvi --health                  list the language servers and whether they are on PATH
-//! lvi --startuptime FILE ...    write the startup log to FILE (any other mode, any place)
-//! lvi --headless [OPTIONS] [-O | -o] [FILE ...]
+//! vibi -O FILE ...               one window per FILE, side by side
+//! vibi -o FILE ...               one window per FILE, one above the other
+//! vibi --version                 print the version
+//! vibi --keytest                 print each decoded key (see term::keytest)
+//! vibi --health                  list the language servers and whether they are on PATH
+//! vibi --startuptime FILE ...    write the startup log to FILE (any other mode, any place)
+//! vibi --headless [OPTIONS] [-O | -o] [FILE ...]
 //!     --size WxH                screen size (default 80x24)
 //!     --keys NOTATION           keys to send, in Vim notation
 //!     --print-screen            print the final screen
@@ -18,7 +18,7 @@
 //!
 //! `--headless` runs without a terminal and exits with status 1 if the
 //! final message is an error. Use it for quick checks by hand or by a
-//! script. `LVI_DEBUG_PANIC=1` makes the terminal mode panic after the
+//! script. `VIBI_DEBUG_PANIC=1` makes the terminal mode panic after the
 //! first frame, for the panic test.
 //!
 //! The files become the argument list (`:args`). `Editor::open_args`
@@ -27,27 +27,27 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use lvi::config::Config;
-use lvi::editor::Editor;
-use lvi::editor::layout::Dir;
-use lvi::editor::message::Level;
+use vibi::config::Config;
+use vibi::editor::Editor;
+use vibi::editor::layout::Dir;
+use vibi::editor::message::Level;
 
-const USAGE: &str = "usage: lvi [--startuptime FILE] [-O | -o] [FILE ...] | --version | --keytest | --health | --headless [--size WxH] [--keys K] [--print-screen] [--print-text] [-O | -o] [FILE ...]";
+const USAGE: &str = "usage: vibi [--startuptime FILE] [-O | -o] [FILE ...] | --version | --keytest | --health | --headless [--size WxH] [--keys K] [--print-screen] [--print-text] [-O | -o] [FILE ...]";
 
 fn main() -> ExitCode {
     let args = match take_startuptime(std::env::args().skip(1).collect()) {
         Ok(args) => args,
         Err(message) => {
-            eprintln!("lvi: {message}");
+            eprintln!("vibi: {message}");
             return ExitCode::from(2);
         }
     };
     let result = match args.first().map(String::as_str) {
         Some("--version") if args.len() == 1 => {
-            println!("lvi {}", lvi::VERSION);
+            println!("vibi {}", vibi::VERSION);
             Ok(true)
         }
-        Some("--keytest") if args.len() == 1 => lvi::term::keytest::run()
+        Some("--keytest") if args.len() == 1 => vibi::term::keytest::run()
             .map(|()| true)
             .map_err(|e| e.to_string()),
         Some("--headless") => headless(&args[1..]),
@@ -57,12 +57,12 @@ fn main() -> ExitCode {
             .and_then(|files| edit(&files))
             .map(|()| true),
     };
-    lvi::startup::write();
+    vibi::startup::write();
     match result {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(message) => {
-            eprintln!("lvi: {message}");
+            eprintln!("vibi: {message}");
             ExitCode::from(2)
         }
     }
@@ -76,7 +76,7 @@ fn take_startuptime(mut args: Vec<String>) -> Result<Vec<String>, String> {
         }
         let path = args.remove(i + 1);
         args.remove(i);
-        lvi::startup::start(path.into());
+        vibi::startup::start(path.into());
     }
     Ok(args)
 }
@@ -120,7 +120,7 @@ fn editor_with(files: &Files) -> Editor {
     let mut editor = Editor::new(Config::load());
     if files.paths.is_empty() {
         editor.show_start_screen = true;
-        editor.recent_files = lvi::editor::recent::load();
+        editor.recent_files = vibi::editor::recent::load();
         return editor;
     }
     match editor.open_args(&files.paths, files.split) {
@@ -132,16 +132,16 @@ fn editor_with(files: &Files) -> Editor {
 
 /// Start the editor in the terminal.
 fn edit(files: &Files) -> Result<(), String> {
-    lvi::app::run_in_terminal(editor_with(files)).map_err(|e| e.to_string())
+    vibi::app::run_in_terminal(editor_with(files)).map_err(|e| e.to_string())
 }
 
-/// `lvi --health`: print the language servers and their roots for the
+/// `vibi --health`: print the language servers and their roots for the
 /// working directory.
 fn health() -> Result<bool, String> {
     let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
-    let root = lvi::editor::root::project_root(None, &cwd);
+    let root = vibi::editor::root::project_root(None, &cwd);
     let config = Config::load().lsp;
-    print!("{}", lvi::lsp::registry::health(&config, &cwd, &root));
+    print!("{}", vibi::lsp::registry::health(&config, &cwd, &root));
     Ok(true)
 }
 
@@ -155,11 +155,11 @@ struct Headless {
     files: Files,
 }
 
-/// `lvi --headless`. Return `Ok(false)` if the final message is an error.
+/// `vibi --headless`. Return `Ok(false)` if the final message is an error.
 fn headless(args: &[String]) -> Result<bool, String> {
     let opts = parse_headless(args)?;
     let editor = editor_with(&opts.files);
-    let app = lvi::app::run_headless(editor, opts.size.unwrap_or((80, 24)), &opts.keys)?;
+    let app = vibi::app::run_headless(editor, opts.size.unwrap_or((80, 24)), &opts.keys)?;
     if opts.print_screen {
         println!("{}", app.backend().screen.to_text());
     }

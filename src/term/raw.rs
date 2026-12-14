@@ -45,7 +45,7 @@ impl Drop for RawMode {
     }
 }
 
-/// The sequences that undo everything lvi changes on the screen.
+/// The sequences that undo everything vibi changes on the screen.
 fn restore_sequence() -> String {
     [
         escape::RESET_STYLE,

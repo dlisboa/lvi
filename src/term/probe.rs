@@ -5,16 +5,16 @@
 //! stdin, before the input thread starts:
 //!
 //! ```text
-//! lvi:       ESC ] 11 ; ? ESC \
+//! vibi:       ESC ] 11 ; ? ESC \
 //! terminal:  ESC ] 11 ; rgb:1e1e/1e1e/2e2e ESC \      (or BEL at the end)
 //! ```
 //!
-//! A terminal that does not know OSC 11 does not answer; lvi waits
-//! `TIMEOUT_MS` at most. To keep the wait short, lvi sends a Device
+//! A terminal that does not know OSC 11 does not answer; vibi waits
+//! `TIMEOUT_MS` at most. To keep the wait short, vibi sends a Device
 //! Attributes query (`ESC [ c`) after OSC 11. Every terminal answers
 //! that one, so its reply ends the wait early when no OSC 11 reply comes.
 //!
-//! `LVI_BACKGROUND=1e1e2e` skips the query, for a terminal that cannot
+//! `VIBI_BACKGROUND=1e1e2e` skips the query, for a terminal that cannot
 //! answer (tmux without passthrough) and for the screenshots.
 
 use std::io::{self, Write};
@@ -29,7 +29,7 @@ const TIMEOUT_MS: u64 = 150;
 /// Ask the terminal for its background color. Run this in raw mode, before
 /// the input thread reads stdin. `None` if the terminal does not answer.
 pub fn query_background() -> Option<Rgb> {
-    if let Ok(hex) = std::env::var("LVI_BACKGROUND") {
+    if let Ok(hex) = std::env::var("VIBI_BACKGROUND") {
         return parse_hex(&hex);
     }
     let mut out = io::stdout();
@@ -75,7 +75,7 @@ fn has_device_attributes(bytes: &[u8]) -> bool {
 }
 
 /// The color in an OSC 11 reply, anywhere in `bytes`. Each channel has 1
-/// to 4 hex digits; lvi takes the high byte.
+/// to 4 hex digits; vibi takes the high byte.
 pub fn parse_background_reply(bytes: &[u8]) -> Option<Rgb> {
     let text = String::from_utf8_lossy(bytes);
     let start = text.find("]11;rgb:")? + "]11;rgb:".len();

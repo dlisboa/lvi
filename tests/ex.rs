@@ -4,8 +4,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use lvi::commands::ex::{find, parser::parse};
-use lvi::testing::harness::Harness;
+use vibi::commands::ex::{find, parser::parse};
+use vibi::testing::harness::Harness;
 
 /// A new, empty directory for one test.
 fn tmp(name: &str) -> PathBuf {
@@ -125,7 +125,7 @@ fn write_keeps_permissions() {
     open(&path).keys("x:w<CR>");
     let mode = fs::metadata(&path).expect("stat").permissions().mode() & 0o777;
     assert_eq!(mode, 0o755);
-    assert!(!dir.join("run.sh.lvi-tmp").exists(), "no temp file stays");
+    assert!(!dir.join("run.sh.vibi-tmp").exists(), "no temp file stays");
 }
 
 #[test]
@@ -174,11 +174,11 @@ fn hidden_xit_writes_only_when_modified() {
         .expect("mtime");
     std::thread::sleep(Duration::from_millis(20));
     let mut h = open(&path);
-    let xit = lvi::commands::ex::hidden_commands()
+    let xit = vibi::commands::ex::hidden_commands()
         .into_iter()
         .find(|c| c.name == "xit")
         .expect("xit stays in the code");
-    let args = lvi::commands::ex::ExArgs {
+    let args = vibi::commands::ex::ExArgs {
         bang: false,
         args: String::new(),
         range: None,
@@ -320,7 +320,7 @@ const HIDDEN: [&str; 4] = ["xit", "copen", "cnext", "cprevious"];
 
 #[test]
 fn hidden_commands_are_not_found_by_any_name() {
-    use lvi::commands::ex::{ALL_COMMANDS, EX_COMMANDS, HIDDEN as LIST, hidden_commands};
+    use vibi::commands::ex::{ALL_COMMANDS, EX_COMMANDS, HIDDEN as LIST, hidden_commands};
     assert_eq!(LIST, HIDDEN);
     for name in [
         "xit",
@@ -394,7 +394,7 @@ fn hidden_commands_are_not_offered_or_documented() {
 
 #[test]
 fn set_alone_lists_the_on_off_options() {
-    use lvi::commands::ex::set::{OPTION_SPECS, OptionKind};
+    use vibi::commands::ex::set::{OPTION_SPECS, OptionKind};
 
     let mut h = Harness::new("|a\n");
     h.keys(":set nowrap noautopairs<CR>");

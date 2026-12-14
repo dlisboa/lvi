@@ -99,10 +99,10 @@ pub fn find_program(program: &str) -> Option<std::path::PathBuf> {
 }
 
 /// The log file of the server for `language`:
-/// `~/Library/Logs/lvi/lsp-<language>.log`.
+/// `~/Library/Logs/vibi/lsp-<language>.log`.
 pub fn log_path(language: &str) -> Option<std::path::PathBuf> {
     let home = std::env::var_os("HOME")?;
-    Some(Path::new(&home).join(format!("Library/Logs/lvi/lsp-{language}.log")))
+    Some(Path::new(&home).join(format!("Library/Logs/vibi/lsp-{language}.log")))
 }
 
 fn log_file(language: &str) -> io::Result<std::fs::File> {

@@ -167,7 +167,7 @@ and sends `Done` with `truncated`.
 
 The popup is modal, like `less`: it follows the end of the output, `j` `k` `<C-d>` `<C-u>` `g` `G`
 scroll, and `<Esc>` `q` `<CR>` `<C-c>` close it. Closing drops the `Job`, which kills the shell.
-A grandchild process that the shell started can survive the kill; lvi does not use process groups.
+A grandchild process that the shell started can survive the kill; vibi does not use process groups.
 `Options::shell_popup` puts the popup in the middle (`Center`) or above the command line
 (`AboveCmdline`, full width, at most a third of the screen high).
 

@@ -1,8 +1,8 @@
 //! Operators and simple edits, as table tests through the harness:
 //! text with a `|` cursor, keys, and the expected text and cursor.
 
-use lvi::editor::mode::Mode;
-use lvi::testing::harness::Harness;
+use vibi::editor::mode::Mode;
+use vibi::testing::harness::Harness;
 
 #[track_caller]
 fn case(before: &str, keys: &str, after: &str) {

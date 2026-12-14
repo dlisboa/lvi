@@ -57,7 +57,7 @@ pub struct Server {
 pub enum Incoming {
     /// The handshake is done. The app opens the documents now.
     Initialized,
-    /// A reply to a request of lvi.
+    /// A reply to a request of vibi.
     Response {
         /// The request id.
         id: u64,
@@ -277,7 +277,7 @@ impl Server {
     }
 }
 
-/// The answer to a request from the server. lvi has no settings for
+/// The answer to a request from the server. vibi has no settings for
 /// servers, so `workspace/configuration` gets `null` for each item.
 fn server_request_result(method: &str, params: Option<&Json>) -> Json {
     match method {
@@ -318,7 +318,7 @@ pub fn server_root(markers: &[&str], path: &Path, project_root: &Path) -> PathBu
     }
 }
 
-/// The `lvi --health` report: each server, whether its program is on
+/// The `vibi --health` report: each server, whether its program is on
 /// `PATH`, and its root for `cwd`, whose project root is `project_root`.
 pub fn health(config: &LspConfig, cwd: &Path, project_root: &Path) -> String {
     let mut out = format!("Language servers (cwd {}):\n", cwd.display());

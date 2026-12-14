@@ -1,6 +1,6 @@
 # Buffers
 
-A buffer is a file in memory. lvi keeps each opened file loaded until you
+A buffer is a file in memory. vibi keeps each opened file loaded until you
 delete its buffer, so a window can show it again at once.
 
 |:ls|          list the buffers

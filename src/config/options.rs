@@ -160,7 +160,7 @@ pub struct Options {
     pub gutters: Vec<GutterKind>,
 }
 
-/// Which theme lvi uses.
+/// Which theme vibi uses.
 #[derive(Debug, Clone, Copy, Default)]
 pub enum ThemeChoice {
     /// Dark or light, from the terminal background (or the macOS

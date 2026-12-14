@@ -1,4 +1,4 @@
-//! Recent files list stored at `~/Library/Application Support/lvi/recent`.
+//! Recent files list stored at `~/Library/Application Support/vibi/recent`.
 //!
 //! Keeps up to `MAX_RECENT` unique paths, most recently opened first. Errors
 //! reading or writing the file are ignored so read-only environments work.
@@ -13,7 +13,7 @@ const MAX_RECENT: usize = 20;
 /// The path to the recent-files list on macOS.
 fn store_path() -> Option<PathBuf> {
     let home = std::env::var_os("HOME")?;
-    Some(PathBuf::from(home).join("Library/Application Support/lvi/recent"))
+    Some(PathBuf::from(home).join("Library/Application Support/vibi/recent"))
 }
 
 /// Load the saved recent files (at most `MAX_RECENT`).

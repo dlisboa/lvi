@@ -8,11 +8,11 @@
 
 use std::fs;
 
-use lvi::commands::ex::set::{OPTION_SPECS, OptionKind};
-use lvi::commands::ex::{EX_COMMANDS, hidden_commands};
-use lvi::config::options::Options;
-use lvi::input::default_keys::default_keymaps;
-use lvi::input::keymap::Keymap;
+use vibi::commands::ex::set::{OPTION_SPECS, OptionKind};
+use vibi::commands::ex::{EX_COMMANDS, hidden_commands};
+use vibi::config::options::Options;
+use vibi::input::default_keys::default_keymaps;
+use vibi::input::keymap::Keymap;
 
 use crate::root;
 

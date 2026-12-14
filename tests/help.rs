@@ -3,12 +3,12 @@
 
 use std::collections::BTreeMap;
 
-use lvi::commands::ALL;
-use lvi::commands::ex::{EX_COMMANDS, set::OPTION_SPECS};
-use lvi::commands::help::{action_path, ex_path, lookup, tags};
-use lvi::config::Config;
-use lvi::help::{file, files};
-use lvi::testing::harness::Harness;
+use vibi::commands::ALL;
+use vibi::commands::ex::{EX_COMMANDS, set::OPTION_SPECS};
+use vibi::commands::help::{action_path, ex_path, lookup, tags};
+use vibi::config::Config;
+use vibi::help::{file, files};
+use vibi::testing::harness::Harness;
 
 /// Each missing file, with what needs it.
 fn missing() -> BTreeMap<String, Vec<String>> {
@@ -120,7 +120,7 @@ fn help_opens_the_index_in_a_split() {
     let mut h = Harness::new("hello");
     h.keys(":help<CR>");
     assert_eq!(h.app.editor.views.len(), 2);
-    assert!(h.text().starts_with("# lvi help"));
+    assert!(h.text().starts_with("# vibi help"));
     assert!(h.screen().contains("[help]"));
     h.keys(":help bd<CR>");
     assert_eq!(h.app.editor.views.len(), 2, "the help window is reused");
@@ -193,7 +193,7 @@ fn every_line_fits_the_help_window() {
 }
 
 /// The style of the first cell of `needle` on the help screen.
-fn style_of(h: &Harness, needle: &str) -> lvi::ui::style::Style {
+fn style_of(h: &Harness, needle: &str) -> vibi::ui::style::Style {
     let screen = h.screen();
     let (y, line) = screen
         .lines()
@@ -213,12 +213,12 @@ fn help_text_is_highlighted() {
     h.keys(":help<CR>");
     let theme = h.app.editor.config.theme.clone();
     let heading = theme.get("markup.heading");
-    let title = style_of(&h, "lvi help");
+    let title = style_of(&h, "vibi help");
     assert_eq!((title.fg, title.mods), (heading.fg, heading.mods));
     assert_eq!(style_of(&h, "terminal editor").fg, None, "plain prose");
     assert_eq!(style_of(&h, "help bd").fg, theme.get("markup.raw").fg);
     let link = style_of(&h, "|:help|");
     assert_eq!(link.fg, theme.get("markup.link").fg);
     assert!(link.fg.is_some(), "a link has a color");
-    assert!(link.mods.contains(lvi::ui::style::Modifiers::UNDERLINE));
+    assert!(link.mods.contains(vibi::ui::style::Modifiers::UNDERLINE));
 }

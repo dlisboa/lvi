@@ -5,21 +5,21 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use lvi::lsp::json::Json;
-use lvi::obj;
-use lvi::testing::fake_lsp::FakeLsp;
-use lvi::testing::harness::Harness;
-use lvi::ui::style::Style;
+use vibi::lsp::json::Json;
+use vibi::obj;
+use vibi::testing::fake_lsp::FakeLsp;
+use vibi::testing::harness::Harness;
+use vibi::ui::style::Style;
 
 const MAIN: &str = "fn main() {\n    let x = 1;\n}\n";
 const LIB: &str = "pub fn x() {}\n";
 
 /// A new Cargo project with `.git`, `src/main.rs` and `src/lib.rs`
 /// under the temp directory. It has its own `.git`, so its project root
-/// is not the repository of lvi.
+/// is not the repository of vibi.
 fn project(name: &str) -> PathBuf {
     let base = fs::canonicalize(std::env::temp_dir()).expect("the temp directory");
-    let dir = base.join(format!("lvi-lsp-features-{}-{name}", std::process::id()));
+    let dir = base.join(format!("vibi-lsp-features-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("src")).expect("create the project");
     fs::create_dir_all(dir.join(".git")).expect("create .git");
@@ -194,7 +194,7 @@ fn gr_opens_a_picker_and_fills_quickfix() {
 }
 
 /// A hover reply in the shape that rust-analyzer sends.
-const RA_HOVER: &str = "```rust\nlvi::config\n```\n\n```rust\npub struct Config {\n    pub options: Options,\n    pub theme: Theme,\n    pub keys: Keymaps,\n    pub lsp: LspConfig,\n}\n```\n\n---\n\nAll configuration.";
+const RA_HOVER: &str = "```rust\nvibi::config\n```\n\n```rust\npub struct Config {\n    pub options: Options,\n    pub theme: Theme,\n    pub keys: Keymaps,\n    pub lsp: LspConfig,\n}\n```\n\n---\n\nAll configuration.";
 
 /// A harness that shows the `RA_HOVER` popup.
 fn ra_hover(name: &str) -> Harness {
@@ -242,10 +242,10 @@ fn hover_highlights_code_and_keeps_its_indent() {
     assert_eq!(cell(&h, x + 4, y).1.fg, theme.get("keyword").fg, "`struct`");
     let (fy, fx) = find(&h, "pub options");
     assert_eq!((fy, fx), (y + 1, x + 4), "the field keeps its indent");
-    let (py, px) = find(&h, "lvi::config");
+    let (py, px) = find(&h, "vibi::config");
     assert!(py < y && px == x, "the path line is above the code");
     // The editor colors `::` in a path but not the module names.
-    let sep = cell(&h, px + 3, py);
+    let sep = cell(&h, px + 4, py);
     assert_eq!(sep.0, ":");
     assert_ne!(sep.1.fg, theme.popup.fg, "the path is highlighted as Rust");
 }
@@ -340,7 +340,7 @@ fn rename_applies_workspace_edit_two_files() {
         lib_doc.map(|d| d.text.to_string()),
         Some("pub fn count() {}\n".into())
     );
-    assert!(lib_doc.is_some_and(lvi::editor::document::Document::is_modified));
+    assert!(lib_doc.is_some_and(vibi::editor::document::Document::is_modified));
 }
 
 #[test]

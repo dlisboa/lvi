@@ -19,9 +19,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-use lvi::testing::pty::Pty;
-use lvi::testing::svg::{SvgColors, surface_to_svg};
-use lvi::testing::vt::Screen;
+use vibi::testing::pty::Pty;
+use vibi::testing::svg::{SvgColors, surface_to_svg};
+use vibi::testing::vt::Screen;
 
 use crate::{cargo, root};
 
@@ -62,14 +62,14 @@ pub fn gallery() -> Result<(), String> {
 }
 
 fn build_release() -> Result<(), String> {
-    cargo(&["build", "--release", "--quiet", "-p", "lvi"])
+    cargo(&["build", "--release", "--quiet", "-p", "vibi"])
 }
 
 /// The header line of a script: `# size WxH file=PATH bg=RRGGBB`.
 struct Header {
     size: (u16, u16),
     file: Option<String>,
-    /// The terminal background. lvi gets it in `LVI_BACKGROUND`, and the
+    /// The terminal background. vibi gets it in `VIBI_BACKGROUND`, and the
     /// SVG uses it for cells without a background. Dark by default.
     bg: (u8, u8, u8),
 }
@@ -103,7 +103,7 @@ fn parse_header(line: &str) -> Result<Header, String> {
 /// The SVG colors for a terminal with background `bg`: a light or dark
 /// default text color, as a terminal theme would have.
 fn svg_colors(bg: (u8, u8, u8)) -> SvgColors {
-    let fg = if lvi::ui::theme::is_dark(bg) {
+    let fg = if vibi::ui::theme::is_dark(bg) {
         (0xc0, 0xca, 0xf5)
     } else {
         (0x34, 0x3b, 0x58)
@@ -117,11 +117,11 @@ fn run_script(script: &Path, out: &Path) -> Result<Vec<PathBuf>, String> {
     let mut lines = text.lines();
     let header = parse_header(lines.next().unwrap_or(""))?;
     let size = header.size;
-    let binary = root().join("target/release/lvi");
+    let binary = root().join("target/release/vibi");
     let args: Vec<&str> = header.file.iter().map(String::as_str).collect();
     let (r, g, b) = header.bg;
     let bg = format!("{r:02x}{g:02x}{b:02x}");
-    let env = [("LVI_BACKGROUND", bg.as_str()), ("COLORTERM", "truecolor")];
+    let env = [("VIBI_BACKGROUND", bg.as_str()), ("COLORTERM", "truecolor")];
     let mut pty = Pty::spawn(&binary, &args, size, &env).map_err(|e| e.to_string())?;
     let mut screen = Screen::new(size.0, size.1);
     screen.feed(

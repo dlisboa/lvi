@@ -4,7 +4,7 @@
 
 Run {cmd} with `$SHELL -c` in the project root of the buffer, and show its
 output in a popup. The command runs in the background: you can see the
-lines as they come, and lvi does not wait for it. The popup shows stdout
+lines as they come, and vibi does not wait for it. The popup shows stdout
 and stderr in the order the command wrote them. The title shows `running`,
 then `exit {code}`, and the command.
 
@@ -21,7 +21,7 @@ is. The popup takes all keys until you close it:
 A command that writes more than 10000 lines is stopped. A second `:sh`
 replaces the popup and stops the first command.
 
-Variables in {cmd}. lvi replaces them before the shell runs:
+Variables in {cmd}. vibi replaces them before the shell runs:
 
     {filepath}   absolute path of the current file
     {filedir}    the directory of the file

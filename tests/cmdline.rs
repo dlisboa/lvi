@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 fn line(h: &Harness) -> String {
     h.app.editor.cmdline.text.clone()

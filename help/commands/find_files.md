@@ -30,7 +30,7 @@ the file in the focused window. The root is the nearest directory
 above the file that holds `.git`, or whose parent is a `.config`
 directory (`~/.config/nvim/after/ftplugin/c.vim` gives
 `~/.config/nvim`). Without a match, it is the working directory at the
-time the file opened. lvi finds the root once, when it opens the file.
+time the file opened. vibi finds the root once, when it opens the file.
 |:cd| changes the working directory only, not the root of a file. A
 buffer with no file uses the same walk from the working directory.
 The list shows paths from the root.

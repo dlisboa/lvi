@@ -1,11 +1,11 @@
-//! A VT parser for exactly the escape sequences that lvi writes.
+//! A VT parser for exactly the escape sequences that vibi writes.
 //!
-//! The pty tests and `cargo xtask shot` feed lvi's output to `Screen`,
+//! The pty tests and `cargo xtask shot` feed vibi's output to `Screen`,
 //! which rebuilds the frame as a `Surface`. Then tests can read the
 //! screen as text, and `xtask` can export it as SVG and PNG.
 //!
 //! The parser accepts only the sequences in `docs/terminal.md`. Any other
-//! sequence goes to `unsupported`, so a test can fail when lvi writes an
+//! sequence goes to `unsupported`, so a test can fail when vibi writes an
 //! undocumented sequence.
 
 use crate::core::rect::Rect;
@@ -13,7 +13,7 @@ use crate::ui::cursor::CursorShape;
 use crate::ui::style::{Color, Modifiers, Style};
 use crate::ui::surface::Surface;
 
-/// The terminal state that lvi's output builds.
+/// The terminal state that vibi's output builds.
 #[derive(Debug, Clone)]
 pub struct Screen {
     /// The cells.

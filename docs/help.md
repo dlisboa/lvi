@@ -97,10 +97,10 @@ See also: |D| |x| |operators|
 - Put the file at the path of what it explains (the table in `:help help`). One file per command,
   key action, ex command, option and topic.
 - Start with a `# ` title: the window's status line shows it.
-- Keep lines at 76 chars or fewer: the window has a gutter, and lvi does not wrap lines.
+- Keep lines at 76 chars or fewer: the window has a gutter, and vibi does not wrap lines.
 - `|tag|` is a link. Write the key `<bar>` for a literal vertical line outside a table.
 - Do not list the keys or the ex forms: `render` adds them.
 
-`tests/help.rs` fails when a command, ex command, option, key binding or flag of `lvi` has no page,
+`tests/help.rs` fails when a command, ex command, option, key binding or flag of `vibi` has no page,
 when a link does not resolve, when a page has no title, or when a line is too long. Its message
 lists each missing file with the keys and docs that need it.

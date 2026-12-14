@@ -1,6 +1,6 @@
 //! Native surround: `s`, `ss`, `S`, `ys`, `ds`, `cs` and visual `S`.
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 #[track_caller]
 fn text_after(before: &str, keys: &str) -> String {

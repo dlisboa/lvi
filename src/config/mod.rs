@@ -2,7 +2,7 @@
 //!
 //! `Config::default()` holds the defaults. `Config::load()` takes the
 //! defaults and then runs `user_config::user_config`, which you edit to
-//! change them. Rebuild lvi after an edit. See `docs/configuration.md`.
+//! change them. Rebuild vibi after an edit. See `docs/configuration.md`.
 //!
 //! Tests use `Config::default()`, so a change in `user_config.rs` does not
 //! change test results.

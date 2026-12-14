@@ -1,11 +1,11 @@
 //! Popups, which-key, reusable `Menu<T>` and cmdline completion.
 
-use lvi::config::themes;
-use lvi::core::rect::Rect;
-use lvi::testing::harness::Harness;
-use lvi::ui::menu::{Line, Menu, MenuItem};
-use lvi::ui::popup::{Anchor, draw_box, place};
-use lvi::ui::surface::Surface;
+use vibi::config::themes;
+use vibi::core::rect::Rect;
+use vibi::testing::harness::Harness;
+use vibi::ui::menu::{Line, Menu, MenuItem};
+use vibi::ui::popup::{Anchor, draw_box, place};
+use vibi::ui::surface::Surface;
 
 #[derive(Debug)]
 struct Item {

@@ -26,4 +26,4 @@ task that removes it.
 | `dw` on an empty line deletes nothing. Vim deletes the line break. | open |
 | A text object in visual mode replaces the selection; it does not extend a selection that is already larger. | open |
 | Alt keys need "Use Option as Meta key" in the terminal settings. | — (terminal setting) |
-| The VT parser in the tests understands only CSI sequences and UTF-8 text, because lvi writes nothing else. | — (by design) |
+| The VT parser in the tests understands only CSI sequences and UTF-8 text, because vibi writes nothing else. | — (by design) |

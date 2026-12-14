@@ -1,6 +1,6 @@
 //! :s with ranges, flags, special replacements, confirm, and repeat.
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 fn text_after(before: &str, keys: &str) -> String {
     let mut h = Harness::new(before);

@@ -18,7 +18,7 @@ tags: ys yss o_s
 | `]` `r`, `[` | `[text]`, `[ text ]` |
 | `}` `B`, `{` | `{text}`, `{ text }` |
 | `>` `a`, `<lt>` | `<lt>text>`, `<lt> text >` |
-| `t` | a tag: lvi asks for it, `div class="x"` |
+| `t` | a tag: vibi asks for it, `div class="x"` |
 | other | the char on each side: `"text"` |
 
 Examples: `saw)` on `foo` gives `(foo)`; `cs"'` on `"hi"` gives `'hi'`;

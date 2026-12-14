@@ -31,7 +31,7 @@ ADR 0006 records the trimmed feature set. The spec sets no size limit for Phase 
 | peak RSS, 10 MB file | 34.8 MB | < 40 MB |
 
 The start-up measure now opens `tests/fixtures/sample.rs`, so it includes the parser and the
-highlight query. It sets `LVI_BACKGROUND`, because the test terminal does not answer the background
+highlight query. It sets `VIBI_BACKGROUND`, because the test terminal does not answer the background
 query.
 
 ## Phase 3, final (`v0.3.0`, 2026-12-11)
@@ -49,6 +49,6 @@ The file list and grep run on a worker thread, so their time does not count agai
 
 ## Find where startup time goes
 
-Run `lvi --startuptime startup.out FILE`. The file lists each step of the startup with its time
-(see `:help lvi`). The time is "loaded" when the first frame shows the file with its syntax colors
-and lvi takes keys. The code is `src/startup.rs`; add a step with `startup::mark("what")`.
+Run `vibi --startuptime startup.out FILE`. The file lists each step of the startup with its time
+(see `:help vibi`). The time is "loaded" when the first frame shows the file with its syntax colors
+and vibi takes keys. The code is `src/startup.rs`; add a step with `startup::mark("what")`.

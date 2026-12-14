@@ -1,9 +1,9 @@
 //! Statusline segments, gutter kinds, and editor decorations (Task 3.5).
 
-use lvi::config::options::{GutterKind, StatusLayout, StatusSegment};
-use lvi::editor::git::{DiffKind, parse_unified_diff};
-use lvi::editor::lsp_state::{Diagnostic, Severity};
-use lvi::testing::harness::Harness;
+use vibi::config::options::{GutterKind, StatusLayout, StatusSegment};
+use vibi::editor::git::{DiffKind, parse_unified_diff};
+use vibi::editor::lsp_state::{Diagnostic, Severity};
+use vibi::testing::harness::Harness;
 
 #[test]
 fn p3_statusline_normal_snapshot() {

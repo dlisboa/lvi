@@ -3,22 +3,22 @@
 //! project root, the nearest marker above the file wins.
 //!
 //! Each tree is under the temp directory and has its own `.git`, so the
-//! `.git` and `Cargo.toml` of lvi itself are not found.
+//! `.git` and `Cargo.toml` of vibi itself are not found.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use lvi::lsp::client::Spawner;
-use lvi::lsp::json::Json;
-use lvi::lsp::registry::server_root;
-use lvi::testing::fake_lsp::FakeLsp;
-use lvi::testing::harness::Harness;
+use vibi::lsp::client::Spawner;
+use vibi::lsp::json::Json;
+use vibi::lsp::registry::server_root;
+use vibi::testing::fake_lsp::FakeLsp;
+use vibi::testing::harness::Harness;
 
 /// A new, empty directory under the temp directory for one test.
 fn temp(name: &str) -> PathBuf {
     let base = fs::canonicalize(std::env::temp_dir()).expect("the temp directory");
-    let dir = base.join(format!("lvi-lsp-root-{}-{name}", std::process::id()));
+    let dir = base.join(format!("vibi-lsp-root-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join(".git")).expect("create .git");
     dir

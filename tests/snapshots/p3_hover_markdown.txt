@@ -1,7 +1,7 @@
 cursor: Some((4, 0)) Block
   1 fn main() {
   2 ╭───────────────────────────╮
-  3 │ lvi::config               │
+  3 │ vibi::config              │
 ~   │                           │
 ~   │ pub struct Config {       │
 ~   │     pub options: Options, │

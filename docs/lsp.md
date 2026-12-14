@@ -1,6 +1,6 @@
 # The language server client
 
-lvi talks to language servers with its own JSON code and std threads. There is no `serde` and no
+vibi talks to language servers with its own JSON code and std threads. There is no `serde` and no
 async runtime (spec §4).
 
 ## 1. JSON
@@ -46,7 +46,7 @@ Code: `src/lsp/client.rs`.
 ```text
              Registry / Client::send ──mpsc──▶ writer thread ──stdin──▶ server
 App::run ◀──Event::Lsp(id, Message)── reader thread ◀──stdout── server
-                                                   server stderr ──▶ ~/Library/Logs/lvi/lsp-<lang>.log
+                                                   server stderr ──▶ ~/Library/Logs/vibi/lsp-<lang>.log
 ```
 
 Each server has a writer thread and a reader thread. They hold no editor state. The main thread
@@ -188,7 +188,7 @@ because the document maps them in the same place as its marks.
 
 | Command | Action |
 |---|---|
-| `lvi --health` | Each server: found on `PATH` or not, its languages, and its root for the current directory (the `server_root` rule, with the project root of the current directory). |
+| `vibi --health` | Each server: found on `PATH` or not, its languages, and its root for the current directory (the `server_root` rule, with the project root of the current directory). |
 | `:lsp-log` | Open the log of the server of this buffer (its stderr). |
 | `:lsp-stop` | Stop the server (`shutdown`, `exit`). It stays stopped for its buffers. |
 | `:lsp-start` | Start the server of this buffer, if none runs. Clears the earlier failures first. |

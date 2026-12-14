@@ -461,7 +461,7 @@ impl<B: Backend> App<B> {
     ///
     /// # Panics
     ///
-    /// Panics after the first frame if `LVI_DEBUG_PANIC` is set. The panic
+    /// Panics after the first frame if `VIBI_DEBUG_PANIC` is set. The panic
     /// test uses this to check the terminal restore.
     pub fn run(
         &mut self,
@@ -485,8 +485,8 @@ impl<B: Backend> App<B> {
             self.render()?;
         }
         assert!(
-            std::env::var_os("LVI_DEBUG_PANIC").is_none(),
-            "LVI_DEBUG_PANIC is set: panic after the first frame"
+            std::env::var_os("VIBI_DEBUG_PANIC").is_none(),
+            "VIBI_DEBUG_PANIC is set: panic after the first frame"
         );
         loop {
             match self.next_event(events) {
@@ -547,7 +547,9 @@ const HEADLESS_SETTLE: Duration = Duration::from_secs(10);
 /// Fails if stdin or stdout is not a terminal, or if a terminal call fails.
 pub fn run_in_terminal(mut editor: Editor) -> io::Result<()> {
     if !sys::is_tty(0) || !sys::is_tty(1) {
-        return Err(io::Error::other("lvi needs a terminal on stdin and stdout"));
+        return Err(io::Error::other(
+            "vibi needs a terminal on stdin and stdout",
+        ));
     }
     raw::install_panic_hook();
     let raw_mode = RawMode::enable()?;
@@ -587,7 +589,7 @@ pub fn run_in_terminal(mut editor: Editor) -> io::Result<()> {
 }
 
 /// Run `editor` without a terminal: send `keys` (Vim notation), stop
-/// early on a quit command, and draw the final frame. `lvi --headless`
+/// early on a quit command, and draw the final frame. `vibi --headless`
 /// uses this. After each key, wait for the jobs of the pickers
 /// (`App::settle`), so the result does not depend on their speed.
 ///

@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 const SRC: &str =
     "fn add(a: i32, b: i32) -> i32 {\n    let s = a + b * 2;\n    s\n}\n\nfn two() {}\n";
@@ -113,7 +113,7 @@ fn object_queries_compile() {
         "go",
         "c",
     ] {
-        let config = lvi::syntax::languages::for_id(id).expect("a grammar");
+        let config = vibi::syntax::languages::for_id(id).expect("a grammar");
         assert!(
             config.objects().is_some(),
             "the text object query of {id} compiles"

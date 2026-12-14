@@ -1,5 +1,5 @@
 /target
 /.remember
 .DS_Store
-*.lvi-tmp
+*.vibi-tmp
 *.out

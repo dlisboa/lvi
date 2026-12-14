@@ -7,7 +7,7 @@
 //! editor_view ──▶ Syntax::highlights(text, visible lines) ──▶ Theme::get(scope)
 //! ```
 //!
-//! Positions in lvi are char indices; tree-sitter uses bytes. `update`
+//! Positions in vibi are char indices; tree-sitter uses bytes. `update`
 //! converts each edit of the changeset with the old and new rope. The
 //! parser reads the rope chunk by chunk, so no `String` copy is made.
 //!
@@ -164,7 +164,7 @@ impl Syntax {
     }
 
     /// The scope name of a capture: `keyword`, `function.method`. The
-    /// names of Neovim (`text.title`) become the names of lvi
+    /// names of Neovim (`text.title`) become the names of vibi
     /// (`markup.heading`).
     pub fn scope(&self, capture: u32) -> &'static str {
         let main = self.main_names();
@@ -241,7 +241,7 @@ fn is_hint(name: &str) -> bool {
     matches!(name, "spell" | "nospell")
 }
 
-/// The lvi scope for a capture name. The Markdown queries of the grammar
+/// The vibi scope for a capture name. The Markdown queries of the grammar
 /// crate use the names of Neovim.
 pub fn canonical_scope(name: &'static str) -> &'static str {
     match name {

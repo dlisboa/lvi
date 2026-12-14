@@ -19,7 +19,7 @@ use crate::lsp::protocol::{text_edits, uri_to_path};
 /// # Errors
 ///
 /// A file that cannot be read, or a resource operation (create, rename,
-/// delete a file), which lvi does not support.
+/// delete a file), which vibi does not support.
 pub fn apply_workspace_edit(
     editor: &mut Editor,
     edit: &Json,
@@ -41,7 +41,7 @@ pub fn apply_workspace_edit(
         let uri = change.path(&["textDocument", "uri"]).and_then(Json::as_str);
         let (Some(uri), Some(edits)) = (uri, change.get("edits")) else {
             return Err(
-                "lvi cannot create, rename or delete files from the language server".into(),
+                "vibi cannot create, rename or delete files from the language server".into(),
             );
         };
         files.push((uri.to_string(), edits.clone()));

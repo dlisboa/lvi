@@ -1,20 +1,20 @@
 # The terminal layer
 
-Code: `src/term/`. lvi does not use `crossterm` or `termion` (ADR
+Code: `src/term/`. vibi does not use `crossterm` or `termion` (ADR
 [0002](adr/0002-hand-written-terminal-layer.md)). It supports only macOS, so the layer is small:
 
 | File | Job |
 |---|---|
 | `sys.rs` | FFI to libc: `tcgetattr`, `tcsetattr`, `cfmakeraw`, `ioctl`, `poll`, `read`, `signal`, `isatty`. The only `unsafe` code in `term`. |
 | `raw.rs` | `RawMode` guard, `restore_terminal`, the panic hook. |
-| `escape.rs` | Each escape sequence that lvi writes. |
+| `escape.rs` | Each escape sequence that vibi writes. |
 | `decode.rs` | `Decoder`: stdin bytes → `KeyEvent`, `Paste`, focus events. |
-| `keytest.rs` | `lvi --keytest`: print each decoded key. |
+| `keytest.rs` | `vibi --keytest`: print each decoded key. |
 | `backend.rs` | `Backend`: write one frame (Task 1.6). |
 
 ## Start-up and exit
 
-`app::run_in_terminal` starts the editor in the terminal. `main.rs` calls it for `lvi [-O | -o] [FILE ...]`.
+`app::run_in_terminal` starts the editor in the terminal. `main.rs` calls it for `vibi [-O | -o] [FILE ...]`.
 
 1. Check that stdin and stdout are terminals (`sys::is_tty`). If not, exit with an error.
 2. `raw::install_panic_hook`.
@@ -29,8 +29,8 @@ Code: `src/term/`. lvi does not use `crossterm` or `termion` (ADR
 ## Raw mode
 
 `RawMode::enable` saves the termios settings of stdin and applies `cfmakeraw`, with `VMIN = 1` and
-`VTIME = 0`. lvi then gets each byte at once, with no echo and no line editing. `Ctrl-C`,
-`Ctrl-Z` and `Ctrl-S` arrive as keys, not as signals. Output processing is off, so lvi writes `\r\n`
+`VTIME = 0`. vibi then gets each byte at once, with no echo and no line editing. `Ctrl-C`,
+`Ctrl-Z` and `Ctrl-S` arrive as keys, not as signals. Output processing is off, so vibi writes `\r\n`
 itself where it needs a line break.
 
 ### Restore on exit and on panic
@@ -100,7 +100,7 @@ gives `<Esc>` and then `[`.
 | `ESC [ 200 ~` … `ESC [ 201 ~` | bracketed paste: one `Paste(text)`, with `\r\n` and `\r` converted to `\n` |
 | any other CSI sequence | ignored |
 
-lvi does not yet ask the terminal to turn on the kitty keyboard protocol, but it can decode the
+vibi does not yet ask the terminal to turn on the kitty keyboard protocol, but it can decode the
 `CSI u` form. Phase 3 can turn it on, to tell `<Tab>` from `<C-i>`. Until then, both arrive as
 `<Tab>`, and both are bound to `jump_forward`.
 
@@ -115,9 +115,9 @@ lvi does not yet ask the terminal to turn on the kitty keyboard protocol, but it
 `input::notation` parses and prints Vim notation: `"ihello<Esc>"`, `"<C-w>v"`, `"<A-o>"`, `"<lt>"`.
 An unknown name in `<…>` is an error, so a typo in a key binding fails at start-up.
 
-## Output: the escape sequences that lvi writes
+## Output: the escape sequences that vibi writes
 
-The VT parser in the tests (Task 1.12) accepts only the sequences in this table. If lvi writes a
+The VT parser in the tests (Task 1.12) accepts only the sequences in this table. If vibi writes a
 sequence that is not here, a test fails. Add each new sequence here and in `escape.rs`.
 
 | Constant or function | Sequence | Job |
@@ -153,7 +153,7 @@ The restore sequence (`raw::restore_terminal`) is: `RESET_STYLE`, `DISABLE_BRACK
 
 `Options::mouse` (default on) makes the backend send `ENABLE_MOUSE`. The decoder turns each SGR
 report into `Event::Mouse` (`input::mouse::MouseEvent::from_sgr`). Coordinates start at 1 on the
-wire and at 0 in lvi. Other buttons, and events with Shift, Alt or Ctrl, are dropped. With
+wire and at 0 in vibi. Other buttons, and events with Shift, Alt or Ctrl, are dropped. With
 reporting on, the terminal keeps its own text selection for Shift+drag.
 
 `app::mouse` handles the events. It ignores them while a popup, the command line or a confirm
@@ -176,14 +176,14 @@ and a cell below the text gives the last line.
 
 The theme shades (cursor line, status line, popups) start from the terminal background, which
 `term::probe` reads once at start-up. When the user switches between dark and light, the terminal
-changes its colors, but the shades stay. To fix this, lvi sends `QUERY_BACKGROUND` on each
+changes its colors, but the shades stay. To fix this, vibi sends `QUERY_BACKGROUND` on each
 `FocusGained` event and on each `ESC [ ? 997 ; n n` report. The decoder turns the OSC 11 reply into
 `Event::Background`, and `App::on_background` builds the theme again with `config::themes::resolve`.
-`LVI_BACKGROUND` disables the query.
+`VIBI_BACKGROUND` disables the query.
 
-## Debugging: `lvi --keytest`
+## Debugging: `vibi --keytest`
 
-Run `lvi --keytest` and press keys. Each decoded event is shown in Vim notation and in debug form.
+Run `vibi --keytest` and press keys. Each decoded event is shown in Vim notation and in debug form.
 Press `q` to quit. Use it to see what a terminal sends for Alt, the arrow keys and paste. In
 macOS Terminal, set "Use Option as Meta key" for Alt keys. Ghostty, kitty, WezTerm and iTerm2 have
 equivalent settings.

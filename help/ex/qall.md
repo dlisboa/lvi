@@ -2,7 +2,7 @@
 
 `:qa`, `:qa!`
 
-End lvi. `:qa` refuses if any buffer has unsaved changes; `:qa!` drops
+End vibi. `:qa` refuses if any buffer has unsaved changes; `:qa!` drops
 them.
 
 See also: |:quit| |:wqall|

@@ -1,6 +1,6 @@
 # Architecture
 
-lvi is one crate: a library and a thin binary. A second crate, `xtask`, holds developer tasks.
+vibi is one crate: a library and a thin binary. A second crate, `xtask`, holds developer tasks.
 The library has six layers. Each layer imports only the layers below it.
 
 ```mermaid

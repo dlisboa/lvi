@@ -1,6 +1,6 @@
-# lvi help
+# vibi help
 
-lvi is a terminal editor that moves like vi and feels like Helix. This is
+vibi is a terminal editor that moves like vi and feels like Helix. This is
 its help. Move as in any buffer; `:q` closes it.
 
     :help {tag}      show the help for a tag (|:help|)
@@ -44,11 +44,11 @@ Examples: `:help bd`, `:help dd`, `:help <C-w>s`, `:help v_S`,
 |lsp|            goto, hover, rename, completion, diagnostics
 |quickfix|       the list of locations from `gr`
 
-## lvi itself
+## vibi itself
 
 |leader|         the `<Space>` keys
 |modes|          the modes
-|cli|            the command-line flags of `lvi`
+|cli|            the command-line flags of `vibi`
 |config|         change the defaults in `user_config.rs`
 |which-key|      the popup of the next keys
 |help|           how this help works, and how to write it

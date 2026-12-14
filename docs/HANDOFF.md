@@ -1,11 +1,11 @@
-# Handoff: the state of lvi and how to continue
+# Handoff: the state of vibi and how to continue
 
 For the next agent or model. Read this, then `CLAUDE.md` (the rules), then `docs/README.md`.
 
 ## Where the work is
 
 - Phase 1, Phase 2 (`v0.2.0`), the help system (`:help`), and Phase 3 (`v0.3.0`) are done.
-- The plan is `docs/superpowers/plans/2026-12-11-lvi.md` (see "After Phase 3" for backlog items).
+- The plan is `docs/superpowers/plans/2026-12-11-vibi.md` (see "After Phase 3" for backlog items).
 
 | Task | State |
 |---|---|
@@ -30,7 +30,7 @@ uses the terminal's own colors (`Theme::text` is empty); shades come from the te
   `-D warnings`, all tests, generated docs up to date). The pattern used so far:
 
   ```sh
-  LOG=$TMPDIR/lvi-check.log
+  LOG=$TMPDIR/vibi-check.log
   if cargo xtask check > $LOG 2>&1; then git add -A && git commit -q -F - <<'MSG'
   type(scope): subject
   
@@ -67,7 +67,7 @@ uses the terminal's own colors (`Theme::text` is empty); shades come from the te
   single-char bindings in bulk, `assert_eq!(x.len(), 0)` instead of `assert!(x.is_empty())` in
   some tests.
 - The real-terminal start-up (`app::run_in_terminal`) queries the terminal (OSC 11). The test VT
-  (`testing/vt.rs`) does not answer; lvi then waits up to 150 ms.
+  (`testing/vt.rs`) does not answer; vibi then waits up to 150 ms.
 - `tests/lsp_real.rs` is ignored; run it with `-- --ignored` when rust-analyzer and ruby-lsp
   are installed.
 
@@ -76,5 +76,5 @@ uses the terminal's own colors (`Theme::text` is empty); shades come from the te
 Phase 3 is complete and tagged `v0.3.0`. Keep the theme rule in future UI work: `Theme::text` stays
 empty and shades derive from the terminal background. Binary size is 10.19 MB (limit 15 MB),
 start-up is 20.4 ms (limit 40 ms), and peak RSS on a 10 MB file is 35.0 MB (limit 40 MB). See
-"After Phase 3" in `docs/superpowers/plans/2026-12-11-lvi.md` and `docs/known-issues.md` for
+"After Phase 3" in `docs/superpowers/plans/2026-12-11-vibi.md` and `docs/known-issues.md` for
 backlog items.

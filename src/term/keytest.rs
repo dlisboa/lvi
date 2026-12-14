@@ -1,6 +1,6 @@
-//! `lvi --keytest`: print each decoded key, for debugging the decoder.
+//! `vibi --keytest`: print each decoded key, for debugging the decoder.
 //!
-//! Press keys to see how lvi decodes them. Press `q` to quit. Use this to
+//! Press keys to see how vibi decodes them. Press `q` to quit. Use this to
 //! check what a terminal sends for Alt, arrows and paste.
 
 use std::io::{self, Write};
@@ -20,14 +20,14 @@ use crate::input::key::KeyEvent;
 /// Fails if stdin is not a terminal or a read fails.
 pub fn run() -> io::Result<()> {
     if !sys::is_tty(0) {
-        return Err(io::Error::other("lvi --keytest needs a terminal"));
+        return Err(io::Error::other("vibi --keytest needs a terminal"));
     }
     install_panic_hook();
     let _raw = RawMode::enable()?;
     let mut out = io::stdout();
     write!(
         out,
-        "{ENABLE_BRACKETED_PASTE}{ENABLE_KEY_REPORTING}Press keys to see how lvi decodes them. Press q to quit.\r\n"
+        "{ENABLE_BRACKETED_PASTE}{ENABLE_KEY_REPORTING}Press keys to see how vibi decodes them. Press q to quit.\r\n"
     )?;
     out.flush()?;
     let result = key_loop(&mut out);

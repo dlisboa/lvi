@@ -5,7 +5,7 @@
 //!
 //! - a tab: it moves to the next tab stop (1 to `tab_width` cells);
 //! - a wide char (CJK, most emoji): 2 cells;
-//! - a control char: 2 cells, because lvi shows it as `^X`;
+//! - a control char: 2 cells, because vibi shows it as `^X`;
 //! - a combining char: 0 cells (Phase 3 groups it with its base char).
 //!
 //! `j` and `k` keep a display column, not a char column. Then the cursor

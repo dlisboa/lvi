@@ -1,4 +1,4 @@
-//! The startup log: `lvi --startuptime FILE`.
+//! The startup log: `vibi --startuptime FILE`.
 //!
 //! Code calls [`mark`] after each step of the startup. While the log is
 //! off, `mark` does almost nothing. While it is on, each mark stores the
@@ -44,7 +44,7 @@ pub fn start(path: PathBuf) {
             path,
             marks: vec![Mark {
                 at: 0,
-                what: "lvi starts".to_string(),
+                what: "vibi starts".to_string(),
             }],
             ready: None,
         });
@@ -67,8 +67,8 @@ pub fn mark(what: &str) {
     });
 }
 
-/// Record that lvi is loaded: the first frame is on the screen, with the
-/// file and its syntax colors, and lvi takes keys. The header of the log
+/// Record that vibi is loaded: the first frame is on the screen, with the
+/// file and its syntax colors, and vibi takes keys. The header of the log
 /// shows this time. Only the first call counts.
 pub fn ready(what: &str) {
     with_log(|log| {
@@ -83,7 +83,7 @@ pub fn ready(what: &str) {
 
 /// The text of the log: one line for each mark.
 fn render(log: &Log) -> String {
-    let mut out = String::from("# lvi startup log\n# times are in milliseconds\n");
+    let mut out = String::from("# vibi startup log\n# times are in milliseconds\n");
     match log.ready {
         Some(at) => {
             let _ = writeln!(
@@ -119,7 +119,7 @@ pub fn write() {
         return;
     };
     if let Err(e) = std::fs::write(&path, text) {
-        eprintln!("lvi: cannot write {}: {e}", path.display());
+        eprintln!("vibi: cannot write {}: {e}", path.display());
     }
 }
 
@@ -136,7 +136,7 @@ mod tests {
             marks: vec![
                 Mark {
                     at: 0,
-                    what: "lvi starts".into(),
+                    what: "vibi starts".into(),
                 },
                 Mark {
                     at: 1500,

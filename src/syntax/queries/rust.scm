@@ -1,4 +1,4 @@
-; Text objects for Rust. Written for lvi; the capture names follow
+; Text objects for Rust. Written for vibi; the capture names follow
 ; nvim-treesitter-textobjects.
 (function_item body: (block) @function.inner) @function.outer
 (closure_expression body: (_) @function.inner) @function.outer

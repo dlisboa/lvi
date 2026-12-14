@@ -1,6 +1,6 @@
 //! Errors show in a box above the command line (`ui::error_box`).
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 fn rows(h: &Harness) -> Vec<String> {
     h.screen().lines().map(str::to_string).collect()

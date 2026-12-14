@@ -1,8 +1,8 @@
 //! The rest of the normal-mode commands: paragraph and sentence motions,
 //! H M L, case and indent operators, replace mode, <C-a>, marks, jumps.
 
-use lvi::editor::mode::Mode;
-use lvi::testing::harness::Harness;
+use vibi::editor::mode::Mode;
+use vibi::testing::harness::Harness;
 
 #[track_caller]
 fn case(before: &str, keys: &str, after: &str) {

@@ -1,6 +1,6 @@
 # Configuration
 
-lvi has no configuration file. The configuration is Rust code (ADR
+vibi has no configuration file. The configuration is Rust code (ADR
 [0004](adr/0004-config-as-rust-code.md)). To change it, edit one file and rebuild.
 
 ## How to change a setting
@@ -22,7 +22,7 @@ lvi has no configuration file. The configuration is Rust code (ADR
    cargo install --path .
    ```
 
-A wrong field name or a wrong type is a compile error. You see the error before lvi starts.
+A wrong field name or a wrong type is a compile error. You see the error before vibi starts.
 
 ## How it works
 
@@ -65,7 +65,7 @@ flowchart LR
 
 ## Theme
 
-lvi picks a dark or light theme from the terminal background, and does not paint the text
+vibi picks a dark or light theme from the terminal background, and does not paint the text
 background. `cfg.options.theme` forces a choice: `ThemeChoice::Dark`, `ThemeChoice::Light` or
 `ThemeChoice::Custom(fn)`. To change one color, change the palette:
 
@@ -80,8 +80,8 @@ cfg.options.theme = ThemeChoice::Dark;
 
 ## Language servers
 
-`cfg.lsp.servers` is a list of `config::lsp::ServerSpec`, in order of preference. For a file, lvi
-uses the first spec for its language whose program is on `PATH`. `lvi --health` shows which
+`cfg.lsp.servers` is a list of `config::lsp::ServerSpec`, in order of preference. For a file, vibi
+uses the first spec for its language whose program is on `PATH`. `vibi --health` shows which
 servers it finds.
 
 ```rust

@@ -1,7 +1,7 @@
 # Walkthrough: a movement key (`w`)
 
 This walkthrough follows one press of `w` in normal mode, from the byte on stdin to the bytes that
-lvi writes back. `w` is a motion: it moves the cursor and does not change the text. Thus there is
+vibi writes back. `w` is a motion: it moves the cursor and does not change the text. Thus there is
 no changeset and no history entry. [edit-key.md](edit-key.md) follows a key that changes text.
 
 The start state: the text `hello world`, the cursor on the `h`, a screen of 32 × 5 cells.

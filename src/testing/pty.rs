@@ -1,4 +1,4 @@
-//! A pseudo-terminal for end-to-end tests: run the real `lvi` binary,
+//! A pseudo-terminal for end-to-end tests: run the real `vibi` binary,
 //! type keys into it, and read what it writes.
 //!
 //! This is one of the two files where `unsafe` is permitted (with
@@ -6,8 +6,8 @@
 //! child a controlling terminal of a known size.
 //!
 //! ```text
-//! test ──write_keys──▶ master fd ══ pty ══ slave fd ──▶ lvi (stdin)
-//! test ◀─read_until_quiet── master fd ◀═══════════════ lvi (stdout)
+//! test ──write_keys──▶ master fd ══ pty ══ slave fd ──▶ vibi (stdin)
+//! test ◀─read_until_quiet── master fd ◀═══════════════ vibi (stdout)
 //! ```
 
 use std::ffi::{c_char, c_int, c_ulong, c_void};

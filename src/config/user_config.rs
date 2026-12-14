@@ -1,4 +1,4 @@
-//! Your configuration. Edit this file, then rebuild lvi:
+//! Your configuration. Edit this file, then rebuild vibi:
 //!
 //! ```sh
 //! cargo install --path .

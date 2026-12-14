@@ -1,8 +1,8 @@
 //! Insert mode: entering, typing, special keys, counts and undo.
 
-use lvi::editor::mode::Mode;
-use lvi::event::Event;
-use lvi::testing::harness::Harness;
+use vibi::editor::mode::Mode;
+use vibi::event::Event;
+use vibi::testing::harness::Harness;
 
 #[track_caller]
 fn case(before: &str, keys: &str, after: &str) {

@@ -4,7 +4,7 @@
 //! applies a changeset, records it in the history and maps the cursors.
 //!
 //! `open` reads a file and `save` writes it. `docs/walkthroughs/save-to-disk.md`
-//! follows a save step by step. A save is atomic: lvi writes a temporary
+//! follows a save step by step. A save is atomic: vibi writes a temporary
 //! file next to the target, calls `fsync`, and renames it over the target.
 //! A crash during a save never leaves a half-written file.
 
@@ -357,12 +357,12 @@ fn modified_time(path: &Path) -> Option<SystemTime> {
     fs::metadata(path).and_then(|m| m.modified()).ok()
 }
 
-/// Write `bytes` to `path` atomically: write `path.lvi-tmp` in the same
+/// Write `bytes` to `path` atomically: write `path.vibi-tmp` in the same
 /// directory, `fsync` it, copy the permissions of the old file, then
 /// rename it over `path`. On an error, remove the temporary file.
 fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut tmp_name = path.as_os_str().to_owned();
-    tmp_name.push(".lvi-tmp");
+    tmp_name.push(".vibi-tmp");
     let tmp = PathBuf::from(tmp_name);
     let result = (|| {
         let mut file = fs::File::create(&tmp)?;

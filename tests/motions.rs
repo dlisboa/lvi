@@ -1,10 +1,10 @@
 //! Table tests for `core::motion`. Each case: text with a `|` cursor, a
 //! motion, a count, and the expected text with the `|` at the new place.
 
-use lvi::core::cursor::Cursor;
-use lvi::core::motion::{CharSearch, Motion, MotionCtx, MotionKind, MotionResult, apply_motion};
-use lvi::testing::markup;
 use ropey::Rope;
+use vibi::core::cursor::Cursor;
+use vibi::core::motion::{CharSearch, Motion, MotionCtx, MotionKind, MotionResult, apply_motion};
+use vibi::testing::markup;
 
 fn run(
     before: &str,

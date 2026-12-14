@@ -3,7 +3,7 @@
 ## Context
 
 `:help` must explain every command. The text must be easy to read and to write, so it does not go
-into Rust string literals. lvi is one binary: it must not depend on files next to it at run time.
+into Rust string literals. vibi is one binary: it must not depend on files next to it at run time.
 
 Compression keeps the binary small. A crate such as `miniz_oxide` would do it, but spec §4 allows
 no new crate without an ADR and the owner's approval, and lists compression nowhere.

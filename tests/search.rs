@@ -1,7 +1,7 @@
 //! Literal search with `/`, `?`, `n` and `N`, and the command line.
 
-use lvi::editor::mode::Mode;
-use lvi::testing::harness::Harness;
+use vibi::editor::mode::Mode;
+use vibi::testing::harness::Harness;
 
 #[track_caller]
 fn case(before: &str, keys: &str, after: &str) {

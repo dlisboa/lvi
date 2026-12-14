@@ -1,7 +1,7 @@
 //! Windows: :sp, :vsp, <C-w> commands, and several views of one document.
 
-use lvi::core::rect::Rect;
-use lvi::testing::harness::Harness;
+use vibi::core::rect::Rect;
+use vibi::testing::harness::Harness;
 
 fn areas(h: &Harness) -> Vec<Rect> {
     let editor = &h.app.editor;
@@ -180,8 +180,8 @@ fn splits_screen() {
 
 #[test]
 fn headless_lays_out_before_the_keys() {
-    let editor = lvi::editor::Editor::new(lvi::config::Config::default());
-    let app = lvi::app::run_headless(editor, (80, 24), ":sp<CR><C-w>_").expect("valid keys");
+    let editor = vibi::editor::Editor::new(vibi::config::Config::default());
+    let app = vibi::app::run_headless(editor, (80, 24), ":sp<CR><C-w>_").expect("valid keys");
     assert_eq!(app.editor.current().0.area.h, 21);
 }
 

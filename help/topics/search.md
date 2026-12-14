@@ -15,7 +15,7 @@ crate (as Vim's "very magic"), one line at a time:
 
     .  *  +  ?  |  ( )  [abc]  ^  $  \d  \w  \s  \b  {2,4}
 
-Write `\(` for a literal `(`. lvi adds from vi:
+Write `\(` for a literal `(`. vibi adds from vi:
 
     \< \>    the start and end of a word
     \c       ignore case            \C   match case

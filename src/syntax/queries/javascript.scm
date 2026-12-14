@@ -1,4 +1,4 @@
-; Text objects for JavaScript, TypeScript and TSX. Written for lvi.
+; Text objects for JavaScript, TypeScript and TSX. Written for vibi.
 (function_declaration body: (statement_block) @function.inner) @function.outer
 (function_expression body: (statement_block) @function.inner) @function.outer
 (method_definition body: (statement_block) @function.inner) @function.outer

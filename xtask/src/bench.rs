@@ -10,7 +10,7 @@ use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-use lvi::testing::pty::Pty;
+use vibi::testing::pty::Pty;
 
 use crate::{cargo, root};
 
@@ -18,11 +18,11 @@ const RUNS: usize = 20;
 
 /// Build the release binary and print the table.
 pub fn run() -> Result<(), String> {
-    cargo(&["build", "--release", "--quiet", "-p", "lvi"])?;
-    let binary = root().join("target/release/lvi");
+    cargo(&["build", "--release", "--quiet", "-p", "vibi"])?;
+    let binary = root().join("target/release/vibi");
     let size = fs::metadata(&binary).map_err(|e| e.to_string())?.len();
     // A Rust file, so that the time includes the parser and the highlight
-    // query. LVI_BACKGROUND skips the terminal query, which the test
+    // query. VIBI_BACKGROUND skips the terminal query, which the test
     // terminal does not answer.
     let small = root().join("tests/fixtures/sample.rs");
     let startup = median_startup(&binary, &small)?;
@@ -53,7 +53,7 @@ fn median_startup(binary: &Path, file: &Path) -> Result<Duration, String> {
             binary,
             &[file.to_str().unwrap_or("")],
             (80, 24),
-            &[("LVI_BACKGROUND", "1a1b26")],
+            &[("VIBI_BACKGROUND", "1a1b26")],
         )
         .map_err(|e| e.to_string())?;
         let mut out = Vec::new();
@@ -94,7 +94,7 @@ fn big_file() -> Result<std::path::PathBuf, String> {
     Ok(path)
 }
 
-/// The peak RSS in bytes of `lvi --headless` on `file`.
+/// The peak RSS in bytes of `vibi --headless` on `file`.
 fn peak_rss(binary: &Path, file: &Path) -> Result<u64, String> {
     let out = Command::new("/usr/bin/time")
         .arg("-l")

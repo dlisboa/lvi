@@ -3,7 +3,7 @@
 ## Simplified Technical English (ASD-STE100)
 
 Use STE for docs, code comments and commit messages. The reader is an expert developer. Do not
-explain general Rust, terminals or vi. Explain the parts that are specific to lvi in depth.
+explain general Rust, terminals or vi. Explain the parts that are specific to vibi in depth.
 
 ### Checklist
 
@@ -14,7 +14,7 @@ explain general Rust, terminals or vi. Explain the parts that are specific to lv
 5. Use one word for one meaning. Use the term from [glossary.md](glossary.md) each time. Do not use synonyms ("position" and "offset" for the same thing).
 6. Do not use idioms or slang: "basically", "just", "kind of", "under the hood", "a bit".
 7. Do not use "-ing" forms as nouns where a verb is possible. Write "To find the line, …", not "Finding the line is done by …".
-8. Put the condition first: "If the file is missing, lvi opens an empty buffer."
+8. Put the condition first: "If the file is missing, vibi opens an empty buffer."
 9. Write a list for steps or for three or more items.
 10. Use a table to compare things.
 11. In comments, say *why*. The code already says *what*.
@@ -22,7 +22,7 @@ explain general Rust, terminals or vi. Explain the parts that are specific to lv
 ### Depth
 
 - General knowledge: one line or nothing. For example, do not explain what raw mode is.
-- lvi-specific knowledge: explain in depth, with a diagram. Examples are the rope, changesets, the pending-key machine, motion kinds and the render diff.
+- vibi-specific knowledge: explain in depth, with a diagram. Examples are the rope, changesets, the pending-key machine, motion kinds and the render diff.
 - Common code paths: follow them step by step in `docs/walkthroughs/`, with a `file.rs:function` reference at each step.
 
 ### Diagrams

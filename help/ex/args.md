@@ -2,7 +2,7 @@
 
 `:args`, `:args {file ...}`
 
-The argument list holds the files of the command line (`lvi a.rs b.rs`,
+The argument list holds the files of the command line (`vibi a.rs b.rs`,
 |cli|) or of the last `:args {file ...}`.
 
 With files, make them the argument list. Open each file as a buffer

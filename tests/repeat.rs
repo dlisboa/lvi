@@ -1,6 +1,6 @@
 //! Dot repeat and macros.
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 #[track_caller]
 fn case(before: &str, keys: &str, after: &str) {

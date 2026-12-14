@@ -55,7 +55,7 @@ its name (`Gemfile`, `Dockerfile.dev`) or its `#!` line (`editor::language`).
 
 ## Incremental updates
 
-Positions in lvi are chars; tree-sitter uses bytes and (row, byte column) points. `input_edits`
+Positions in vibi are chars; tree-sitter uses bytes and (row, byte column) points. `input_edits`
 turns a changeset into `InputEdit`s:
 
 1. Walk the ops and collect the changed spans: `(start, old end, inserted text)`, in chars of the
@@ -93,7 +93,7 @@ Code: `src/syntax/objects.rs`, `src/syntax/queries/*.scm`, `src/commands/objects
   strictly contains the selection (`b` → `b * 2` → `a + b * 2` → the statement → the block → the
   function). Without a tree it uses the text-object ladder (`docs/widen.md`).
 - **Text objects** `af if ac ic aa ia a/ i/` come from the text object query of the language
-  (`queries/<lang>.scm`, written for lvi: Rust, Python, JavaScript/TypeScript/TSX, Go, C). The
+  (`queries/<lang>.scm`, written for vibi: Rust, Python, JavaScript/TypeScript/TSX, Go, C). The
   captures are `@function.outer`, `@function.inner`, `@class.outer`, `@class.inner`,
   `@parameter.inner` and `@comment.outer`. An inner `{ }` body loses its braces, and `aa` adds the
   comma after the parameter (or before the last one) in code, because a plain query cannot.

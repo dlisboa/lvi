@@ -1,6 +1,6 @@
 <div align="center">
 
-# lvi
+# vibi
 
 **A terminal editor that moves like vi and feels like Helix.**
 
@@ -11,17 +11,20 @@ Written in Rust · for macOS · configured by editing Rust
 ![platform](https://img.shields.io/badge/platform-macOS%2027%2B-lightgrey)
 ![rust](https://img.shields.io/badge/Rust-2024-b7410e)
 
-<img src="docs/screenshots/readme-editing.png" alt="lvi editing src/main.rs: Rust syntax colors, a search match, a linewise visual selection and the status line" width="860">
+<img src="docs/screenshots/readme-editing.png" alt="vibi editing src/main.rs: Rust syntax colors, a search match, a linewise visual selection and the status line" width="860">
 
-<sub>lvi editing its own <code>src/main.rs</code>: tree-sitter colors, a search match, a visual selection, git branch and LSP in the status line.</sub>
+<sub>vibi editing its own <code>src/main.rs</code>: tree-sitter colors, a search match, a visual selection, git branch and LSP in the status line.</sub>
 
 </div>
 
 ---
 
+> **A note on the name.** vibi was briefly called `lvi`. You may still see the old name in old
+> commits and in the URL of the repository.
+
 ## Read this first
 
-> **lvi is a fully vibe-coded, experimental editor, tailored to my own preferences.**
+> **vibi is a fully vibe-coded, experimental editor, tailored to my own preferences.**
 
 I did not write it line by line. I described what I wanted, an AI wrote the code, and I steered:
 a spec, a plan, tests first, review, repeat. It is a playground for seeing how far that way of
@@ -40,7 +43,7 @@ If you like the idea, fork it and make it yours. That is exactly how it is meant
 
 ## What it is
 
-lvi keeps **vi's grammar**: `[count][operator][count]motion`, modes, registers, `.`, macros, marks
+vibi keeps **vi's grammar**: `[count][operator][count]motion`, modes, registers, `.`, macros, marks
 and ex commands (`:w`, `:s`, `:g`, `:vsp`, `:!`), with the Neovim window model on top. From
 **Helix** it takes the parts that need no setup: a language server client, surround, a which-key
 popup, multiple cursors, syntax-aware selection widening, and a good-looking default UI.
@@ -49,7 +52,7 @@ popup, multiple cursors, syntax-aware selection widening, and a good-looking def
 |---|---|
 | **vi, for real** | Operators and motions, text objects, visual modes (`v`, `V`, `<C-v>`), registers, macros, dot repeat, marks, the jump list. |
 | **Windows** | `:sp`, `:vsp`, `<C-w>`, or `<Space>w`: several views of one buffer. |
-| **LSP built in** | Definition, references, hover, rename, code actions, completion, diagnostics, formatting. It starts the server if it is on your `PATH` (`rust-analyzer`, `gopls`, `typescript-language-server`, `pyright`, `clangd`, `ruby-lsp` and more). `lvi --health` lists them. |
+| **LSP built in** | Definition, references, hover, rename, code actions, completion, diagnostics, formatting. It starts the server if it is on your `PATH` (`rust-analyzer`, `gopls`, `typescript-language-server`, `pyright`, `clangd`, `ruby-lsp` and more). `vibi --health` lists them. |
 | **Syntax colors** | tree-sitter for Rust, TOML, Markdown, JSON, Python, JavaScript, TypeScript, Go, Bash, Fish, C, Lua, HTML, CSS, YAML, Ruby and Dockerfile. |
 | **Surround** | `ys`, `ds`, `cs` and visual `S`, without a plugin. |
 | **Multiple cursors** | `<C-n>` picks the next match, `<A-n>` picks them all, `<A-j>` adds a cursor below. |
@@ -69,12 +72,12 @@ You need a Rust toolchain and the Xcode command-line tools.
 
 ```sh
 git clone https://github.com/dlisboa/lvi
-cd lvi
+cd vibi
 cargo build --release
-./target/release/lvi src/main.rs
+./target/release/vibi src/main.rs
 ```
 
-To install it as `lvi` on your `PATH`:
+To install it as `vibi` on your `PATH`:
 
 ```sh
 cargo install --path .
@@ -106,8 +109,8 @@ Rebuild with `cargo install --path .`. See [docs/configuration.md](docs/configur
 The way it is made is part of the experiment:
 
 - **Spec first.** The design is in
-  [`docs/superpowers/specs/`](docs/superpowers/specs/2026-12-11-lvi-design.md), and each phase has
-  a [plan](docs/superpowers/plans/2026-12-11-lvi.md) with checkboxes.
+  [`docs/superpowers/specs/`](docs/superpowers/specs/2026-12-11-vibi-design.md), and each phase has
+  a [plan](docs/superpowers/plans/2026-12-11-vibi.md) with checkboxes.
 - **Tests first.** A pure core with table tests, a headless harness that runs the real app, and a
   real binary in a pty. Screenshots come from the real binary too (`cargo xtask gallery`).
 - **Written down.** Every decision has an [ADR](docs/adr/), and the docs are in plain, simple
@@ -128,4 +131,4 @@ are in [docs/known-issues.md](docs/known-issues.md), and the numbers are in
 ## Thanks
 
 To **vi** and **Neovim** for the grammar, and to **Helix** for showing how good an editor can feel
-with nothing to set up. lvi is a love letter to both, written by a machine.
+with nothing to set up. vibi is a love letter to both, written by a machine.

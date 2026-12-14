@@ -1,10 +1,10 @@
 # Language servers
 
-lvi starts a language server for a file when one is installed for its
+vibi starts a language server for a file when one is installed for its
 language: rust-analyzer, typescript-language-server, gopls, basedpyright or
 pyright, clangd, lua-language-server, marksman, taplo, the vscode json,
 css and html servers, bash-language-server, ruby-lsp or solargraph.
-`lvi --health` shows which ones it finds (|--health|).
+`vibi --health` shows which ones it finds (|--health|).
 
 ruby-lsp needs a `Gemfile.lock` next to the `Gemfile` of the project.
 

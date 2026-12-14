@@ -1,5 +1,5 @@
-//! LSP messages: builders for what lvi sends, and readers for what it
-//! gets. Only the fields that lvi uses are here.
+//! LSP messages: builders for what vibi sends, and readers for what it
+//! gets. Only the fields that vibi uses are here.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -80,7 +80,7 @@ pub fn initialize_params(root: &Path, init_options: Option<&Json>) -> Json {
     let folder = obj! { "uri" => path_to_uri(root), "name" => name };
     obj! {
         "processId" => std::process::id(),
-        "clientInfo" => obj! { "name" => "lvi", "version" => crate::VERSION },
+        "clientInfo" => obj! { "name" => "vibi", "version" => crate::VERSION },
         "rootUri" => path_to_uri(root),
         "workspaceFolders" => vec![folder],
         "capabilities" => capabilities,
@@ -272,7 +272,7 @@ mod tests {
 
     #[test]
     fn hover_text_keeps_code_fences() {
-        let value = "```rust\nlvi::config\n```\n\n---\n\nAll configuration.";
+        let value = "```rust\nvibi::config\n```\n\n---\n\nAll configuration.";
         let reply = obj! { "contents" => obj! { "kind" => "markdown", "value" => value } };
         assert_eq!(hover_text(&reply), value);
     }

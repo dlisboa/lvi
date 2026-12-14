@@ -85,7 +85,7 @@ current file and refuses to drop unsaved changes, unless `:e!`.
 
 Code: `src/editor/arglist.rs`, `src/main.rs`.
 
-`lvi a b c` and `:args a b c` call `Editor::open_args`. It sets `Editor::arglist` and opens the files
+`vibi a b c` and `:args a b c` call `Editor::open_args`. It sets `Editor::arglist` and opens the files
 in list order, so the buffer numbers follow the list. The first file that opens shows in the focused
 window (`open_path`); the others are loaded with `load_doc`. A file that does not exist opens as a
 new buffer. An error does not stop the other files; `open_args` returns the first error.

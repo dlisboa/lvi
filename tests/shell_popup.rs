@@ -1,8 +1,8 @@
 //! `:sh {cmd}`: run a command in the background and show its output in a
 //! popup, in the middle of the screen or above the command line.
 
-use lvi::config::options::ShellPopup;
-use lvi::testing::harness::Harness;
+use vibi::config::options::ShellPopup;
+use vibi::testing::harness::Harness;
 
 /// The screen row (0-based) that holds `needle`.
 fn row_of(h: &Harness, needle: &str) -> usize {
@@ -158,7 +158,7 @@ fn shell_is_not_a_command_any_more() {
 #[test]
 fn a_command_that_does_not_exist_shows_the_shell_error() {
     let mut h = Harness::with_size("|a\n", 60, 20);
-    h.keys(":sh lvi-no-such-command<CR>");
+    h.keys(":sh vibi-no-such-command<CR>");
     assert!(h.screen().contains("exit 127"), "{}", h.screen());
 }
 

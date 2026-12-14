@@ -10,15 +10,15 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
-use lvi::app::file_list::{FileItem, FileLister, MAX_FILES, file_job, walk_paths};
-use lvi::clock::Clock;
-use lvi::config::Config;
-use lvi::editor::Editor;
-use lvi::input::key::{KeyCode, KeyEvent, Mods};
-use lvi::job::{self, Job};
-use lvi::testing::harness::Harness;
-use lvi::ui::compositor::Component;
-use lvi::ui::picker::{DEBOUNCE, MAX_ROWS, Open, Picker, PickerItem};
+use vibi::app::file_list::{FileItem, FileLister, MAX_FILES, file_job, walk_paths};
+use vibi::clock::Clock;
+use vibi::config::Config;
+use vibi::editor::Editor;
+use vibi::input::key::{KeyCode, KeyEvent, Mods};
+use vibi::job::{self, Job};
+use vibi::testing::harness::Harness;
+use vibi::ui::compositor::Component;
+use vibi::ui::picker::{DEBOUNCE, MAX_ROWS, Open, Picker, PickerItem};
 
 #[derive(Debug, Clone)]
 struct Item(String);
@@ -234,7 +234,7 @@ fn ctrl_c_on_the_file_list_keeps_the_files_and_typing_only_filters() {
 
 /// A new, empty directory under the temp directory for one test.
 fn temp(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("lvi-picker-async-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vibi-picker-async-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("create temp dir");
     dir
@@ -357,7 +357,7 @@ fn the_walk_skips_hidden_and_heavy_directories() {
         ".git/config",
         ".cache/x",
         "node_modules/m/index.js",
-        "target/debug/lvi",
+        "target/debug/vibi",
         "Library/Caches/c",
         ".Trash/old",
         "a/node_modules/n",

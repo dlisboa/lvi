@@ -1,4 +1,4 @@
-//! End-to-end tests: the real `lvi` binary in a pseudo-terminal.
+//! End-to-end tests: the real `vibi` binary in a pseudo-terminal.
 //!
 //! Each test starts the binary on a pty, types keys, and replays the
 //! output with `testing::vt::Screen`. The VT parser accepts only the
@@ -8,13 +8,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use lvi::testing::pty::Pty;
-use lvi::testing::vt::Screen;
+use vibi::testing::pty::Pty;
+use vibi::testing::vt::Screen;
 
 const QUIET: Duration = Duration::from_millis(250);
 
 fn binary() -> &'static Path {
-    Path::new(env!("CARGO_BIN_EXE_lvi"))
+    Path::new(env!("CARGO_BIN_EXE_vibi"))
 }
 
 fn tmp_copy(name: &str) -> PathBuf {
@@ -28,11 +28,11 @@ fn tmp_copy(name: &str) -> PathBuf {
     path
 }
 
-/// Start lvi on `file`, wait for the first frame, and return the pty and
+/// Start vibi on `file`, wait for the first frame, and return the pty and
 /// the screen.
 fn start(file: &Path, size: (u16, u16)) -> (Pty, Screen) {
     let mut pty =
-        Pty::spawn(binary(), &[file.to_str().expect("utf-8 path")], size, &[]).expect("spawn lvi");
+        Pty::spawn(binary(), &[file.to_str().expect("utf-8 path")], size, &[]).expect("spawn vibi");
     let mut screen = Screen::new(size.0, size.1);
     screen.feed(
         &pty.read_until_quiet(Duration::from_millis(600))
@@ -56,7 +56,7 @@ fn opens_file_and_quits() {
     let (mut pty, mut screen) = start(&path, (40, 8));
     assert!(screen.alt_screen);
     let rows = rows(&screen);
-    assert_eq!(rows[0], "  1 hello from lvi");
+    assert_eq!(rows[0], "  1 hello from vibi");
     assert!(
         rows[6].contains("NOR") && rows[6].contains("hello.txt"),
         "{rows:?}"
@@ -65,7 +65,7 @@ fn opens_file_and_quits() {
     pty.write_keys(":q<CR>").expect("keys");
     screen.feed(&pty.read_until_quiet(QUIET).expect("read"));
     assert!(pty.wait(Duration::from_secs(2)).expect("wait").success());
-    assert!(!screen.alt_screen, "lvi leaves the alternate screen");
+    assert!(!screen.alt_screen, "vibi leaves the alternate screen");
     assert!(screen.cursor_visible);
 }
 
@@ -87,7 +87,7 @@ fn big_o_shows_two_windows_side_by_side() {
     let b = a.with_file_name("other.txt");
     fs::write(&b, "other file\n").expect("write");
     let args = ["-O", a.to_str().expect("utf-8"), b.to_str().expect("utf-8")];
-    let mut pty = Pty::spawn(binary(), &args, (60, 8), &[]).expect("spawn lvi");
+    let mut pty = Pty::spawn(binary(), &args, (60, 8), &[]).expect("spawn vibi");
     let mut screen = Screen::new(60, 8);
     screen.feed(
         &pty.read_until_quiet(Duration::from_millis(600))
@@ -95,7 +95,7 @@ fn big_o_shows_two_windows_side_by_side() {
     );
     let rows = rows(&screen);
     assert!(
-        rows[0].starts_with("  1 hello from lvi") && rows[0].contains("│  1 other file"),
+        rows[0].starts_with("  1 hello from vibi") && rows[0].contains("│  1 other file"),
         "{rows:?}"
     );
     assert!(
@@ -133,7 +133,7 @@ fn panic_restores_terminal() {
         binary(),
         &[path.to_str().expect("utf-8")],
         (40, 8),
-        &[("LVI_DEBUG_PANIC", "1")],
+        &[("VIBI_DEBUG_PANIC", "1")],
     )
     .expect("spawn");
     let out = pty
@@ -146,7 +146,7 @@ fn panic_restores_terminal() {
         .rfind("\x1b[?1049l")
         .expect("leaves the alternate screen");
     let message_at = text
-        .find("LVI_DEBUG_PANIC")
+        .find("VIBI_DEBUG_PANIC")
         .expect("the panic message is printed");
     assert!(
         restore_at < message_at,
@@ -188,7 +188,7 @@ fn headless_prints_screen_and_text() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("  1 second line"), "{stdout}");
     assert!(
-        stdout.ends_with("second line\nhello from lvi\nthird line\n"),
+        stdout.ends_with("second line\nhello from vibi\nthird line\n"),
         "{stdout}"
     );
 }
@@ -206,14 +206,14 @@ fn headless_error_exit_status() {
 fn bang_command_suspends_and_resumes() {
     let path = tmp_copy("bang");
     let (mut pty, _) = start(&path, (40, 8));
-    pty.write_keys(":!echo lvi-shell-test<CR>").expect("keys");
+    pty.write_keys(":!echo vibi-shell-test<CR>").expect("keys");
     let out = String::from_utf8_lossy(&pty.read_until_quiet(QUIET).expect("read")).into_owned();
     assert!(
         out.contains("\x1b[?1049l"),
         "leaves the alternate screen for the command"
     );
     assert!(
-        out.contains("lvi-shell-test"),
+        out.contains("vibi-shell-test"),
         "the command output is visible: {out:?}"
     );
     assert!(out.contains("Press ENTER"));
@@ -222,7 +222,7 @@ fn bang_command_suspends_and_resumes() {
     screen.feed(&pty.read_until_quiet(QUIET).expect("read"));
     assert!(screen.alt_screen, "back on the alternate screen");
     assert!(
-        rows(&screen)[0].contains("hello from lvi"),
+        rows(&screen)[0].contains("hello from vibi"),
         "the editor redraws everything"
     );
     pty.write_keys(":q<CR>").expect("keys");
@@ -239,7 +239,7 @@ fn startuptime_writes_the_log_at_the_first_frame_and_at_exit() {
         log.to_str().expect("utf-8 path"),
         path.to_str().expect("utf-8 path"),
     ];
-    let mut pty = Pty::spawn(binary(), &args, size, &[]).expect("spawn lvi");
+    let mut pty = Pty::spawn(binary(), &args, size, &[]).expect("spawn vibi");
     pty.read_until_quiet(Duration::from_millis(600))
         .expect("read");
     let first = fs::read_to_string(&log).expect("log after the first frame");
@@ -264,7 +264,7 @@ fn startuptime_shows_the_language_server_starting_after_the_first_frame() {
         log.to_str().expect("utf-8 path"),
         path.to_str().expect("utf-8 path"),
     ];
-    let mut pty = Pty::spawn(binary(), &args, (40, 8), &[]).expect("spawn lvi");
+    let mut pty = Pty::spawn(binary(), &args, (40, 8), &[]).expect("spawn vibi");
     pty.read_until_quiet(Duration::from_millis(600))
         .expect("read");
     pty.write_keys(":q<CR>").expect("keys");

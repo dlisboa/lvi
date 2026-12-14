@@ -8,7 +8,7 @@
 //! | `utf-32` | chars | none: it is the char offset in the line |
 //! | `utf-16` | UTF-16 code units | a char above U+FFFF counts 2 |
 //!
-//! lvi offers `utf-32` first. Servers that do not support it use `utf-16`,
+//! vibi offers `utf-32` first. Servers that do not support it use `utf-16`,
 //! the LSP default. A position past the end of a line or the text is
 //! clamped, as the LSP spec asks.
 

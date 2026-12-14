@@ -1,9 +1,12 @@
-# lvi: notes for agents
+# vibi: notes for agents
 
-lvi is a terminal editor in Rust. It moves like vi and feels like Helix. It runs on macOS 27+ only.
+vibi is a terminal editor in Rust. It moves like vi and feels like Helix. It runs on macOS 27+ only.
 
-- Design: `docs/superpowers/specs/2026-12-11-lvi-design.md`
-- Plan: `docs/superpowers/plans/2026-12-11-lvi.md` (tasks with checkboxes)
+vibi was previously called **lvi**. Old commits, branches, pull requests and the GitHub repository
+(`dlisboa/lvi`) still use that name. Use `vibi` in all new code, docs and commit messages.
+
+- Design: `docs/superpowers/specs/2026-12-11-vibi-design.md`
+- Plan: `docs/superpowers/plans/2026-12-11-vibi.md` (tasks with checkboxes)
 - Docs index: `docs/README.md`
 
 ## Commands
@@ -34,7 +37,7 @@ Rust is in `~/.cargo/bin`. Add it to `PATH` if `cargo` is not found.
 
 Use STE for docs, code comments and commit messages. The full checklist is in `docs/style.md`.
 The reader is an expert developer. Do not explain general Rust, terminals or vi. Explain the parts
-that are specific to lvi in depth.
+that are specific to vibi in depth.
 
 | Not this | This |
 |---|---|

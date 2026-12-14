@@ -1,6 +1,6 @@
 # Options
 
-Change an option with |:set| until lvi ends, or in `user_config.rs` for
+Change an option with |:set| until vibi ends, or in `user_config.rs` for
 good (|config|).
 
 |'tabstop'|         `ts`   the width of a tab stop

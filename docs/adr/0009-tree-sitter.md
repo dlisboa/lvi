@@ -14,9 +14,9 @@ lists `tree-sitter` and the grammar crates as Phase 3 dependencies. Regex-based 
 - Each grammar is a default-on cargo feature `lang-<name>`. `cargo build --no-default-features
   --features lang-rust` builds a small binary with one language.
 - Use the highlight queries that the grammar crates ship (`HIGHLIGHTS_QUERY`). No query files are
-  copied into lvi, so there is no license text to keep. The grammar crates are MIT licensed.
+  copied into vibi, so there is no license text to keep. The grammar crates are MIT licensed.
 - Do the highlighting with `tree_sitter::Query` and `QueryCursor` on the visible lines. Do not use
-  `tree-sitter-highlight`: lvi needs only the captures in a byte range, not its event stream.
+  `tree-sitter-highlight`: vibi needs only the captures in a byte range, not its event stream.
 - Parse on the main thread. Compile each query on first use of its language.
 
 ## Consequences

@@ -3,13 +3,13 @@
 
 use std::fs;
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 #[test]
 fn cd_changes_the_working_directory_but_not_a_document_root() {
     let before = std::env::current_dir().expect("a working directory");
     let base = fs::canonicalize(std::env::temp_dir()).expect("the temp directory");
-    let dir = base.join(format!("lvi-project-root-cd-{}", std::process::id()));
+    let dir = base.join(format!("vibi-project-root-cd-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("proj/.git")).expect("create .git");
     fs::write(dir.join("proj/in_proj.txt"), "x\n").expect("write file");

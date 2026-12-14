@@ -1,6 +1,6 @@
 //! The which-key popup: after a prefix key and a delay, the next keys.
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 #[test]
 fn which_key_appears_after_delay() {

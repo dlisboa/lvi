@@ -1,6 +1,6 @@
 # Configuration
 
-lvi has no config file. Change `src/config/user_config.rs` and build lvi
+vibi has no config file. Change `src/config/user_config.rs` and build vibi
 again. A wrong command name is then a compile error, not a surprise at
 start-up.
 

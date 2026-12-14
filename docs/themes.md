@@ -7,7 +7,7 @@ Code: `src/ui/theme.rs` (`Theme`, `Palette`, scopes), `src/config/themes.rs` (th
 ## The rule: text uses the terminal's colors
 
 The theme does not paint the text background or the text color. `Theme::text` is the empty style,
-so a cell without other styles gets the terminal's default colors. lvi thus fits the terminal theme,
+so a cell without other styles gets the terminal's default colors. vibi thus fits the terminal theme,
 dark or light, with no seam at the edge of the window.
 
 All other backgrounds (cursor line, status line, popups, selection, search matches) are **shades**:
@@ -21,9 +21,9 @@ terminal background ──▶ resolve ──▶ palette (dark or light, bg = ter
 
 At start-up, `app::run_in_terminal` asks the terminal for its background (`probe::query_background`):
 
-1. `LVI_BACKGROUND=1e1e2e` in the environment wins. Use it when the terminal cannot answer, for
+1. `VIBI_BACKGROUND=1e1e2e` in the environment wins. Use it when the terminal cannot answer, for
    example tmux without passthrough. `xtask shot` sets it from the `bg=` of the script header.
-2. Else lvi sends `OSC 11 ; ?` and a Device Attributes query (`CSI c`), and reads the replies for
+2. Else vibi sends `OSC 11 ; ?` and a Device Attributes query (`CSI c`), and reads the replies for
    at most 150 ms. Every terminal answers the DA query, so a terminal without OSC 11 costs one round
    trip, not the timeout.
 3. `themes::resolve` picks the palette. With `ThemeChoice::Auto` (the default), a background with

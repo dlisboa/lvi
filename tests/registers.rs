@@ -1,7 +1,7 @@
 //! Registers: unnamed, 0, 1-9, -, a-z, A-Z (append), _, and the read-only
 //! registers.
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 #[track_caller]
 fn case(before: &str, keys: &str, after: &str) {
@@ -88,7 +88,7 @@ fn paste_from_named() {
 #[test]
 #[ignore = "touches the real macOS clipboard"]
 fn clipboard_roundtrip() {
-    let mut h = Harness::new("|lvi-clipboard-test");
+    let mut h = Harness::new("|vibi-clipboard-test");
     h.keys("\"+yiw\"+P");
-    assert_eq!(h.text(), "lvi-clipboard-testlvi-clipboard-test");
+    assert_eq!(h.text(), "vibi-clipboard-testvibi-clipboard-test");
 }

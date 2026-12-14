@@ -1,7 +1,7 @@
 //! Text objects with operators (`diw`, `ci(`) and in visual mode (`vi"`).
 
-use lvi::editor::mode::{Mode, VisualKind};
-use lvi::testing::harness::Harness;
+use vibi::editor::mode::{Mode, VisualKind};
+use vibi::testing::harness::Harness;
 
 #[track_caller]
 fn case(before: &str, keys: &str, after: &str) {

@@ -1,7 +1,7 @@
 # The help
 
 `:help {tag}` shows a page (|:help|). The pages are Markdown files in the
-directory `help/` of the lvi repository, packed into the binary when lvi
+directory `help/` of the vibi repository, packed into the binary when vibi
 is built.
 
 ## Write a page

@@ -5,22 +5,22 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use lvi::config::Config;
-use lvi::lsp::client::Spawner;
-use lvi::lsp::json::Json;
-use lvi::lsp::registry::health;
-use lvi::obj;
-use lvi::testing::fake_lsp::FakeLsp;
-use lvi::testing::harness::Harness;
+use vibi::config::Config;
+use vibi::lsp::client::Spawner;
+use vibi::lsp::json::Json;
+use vibi::lsp::registry::health;
+use vibi::obj;
+use vibi::testing::fake_lsp::FakeLsp;
+use vibi::testing::harness::Harness;
 
 const MAIN: &str = "fn main() {\n    let x = 1;\n}\n";
 
 /// A new Cargo project with `.git` and `src/main.rs` under the temp
 /// directory. It has its own `.git`, so its project root is not the
-/// repository of lvi.
+/// repository of vibi.
 fn project(name: &str) -> PathBuf {
     let base = fs::canonicalize(std::env::temp_dir()).expect("the temp directory");
-    let dir = base.join(format!("lvi-lsp-{}-{name}", std::process::id()));
+    let dir = base.join(format!("vibi-lsp-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("src")).expect("create the project");
     fs::create_dir_all(dir.join(".git")).expect("create .git");

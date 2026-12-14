@@ -2,17 +2,17 @@
 //! with kind icons and docs, undercurl escape sequences, inline diagnostics
 //! and LSP progress spinner.
 
-use lvi::config::options::InlineDiagnostics;
-use lvi::config::themes;
-use lvi::editor::lsp_state::{Diagnostic, Severity};
-use lvi::term::backend::{Backend, TerminalBackend};
-use lvi::testing::harness::Harness;
-use lvi::testing::vt::Screen;
-use lvi::ui::markdown::{MdLine, render_lines};
-use lvi::ui::menu::Line;
-use lvi::ui::menu::{ActionMenu, CompletionEntry};
-use lvi::ui::style::Modifiers;
-use lvi::ui::surface::Surface;
+use vibi::config::options::InlineDiagnostics;
+use vibi::config::themes;
+use vibi::editor::lsp_state::{Diagnostic, Severity};
+use vibi::term::backend::{Backend, TerminalBackend};
+use vibi::testing::harness::Harness;
+use vibi::testing::vt::Screen;
+use vibi::ui::markdown::{MdLine, render_lines};
+use vibi::ui::menu::Line;
+use vibi::ui::menu::{ActionMenu, CompletionEntry};
+use vibi::ui::style::Modifiers;
+use vibi::ui::surface::Surface;
 
 #[test]
 fn markdown_render_code_block() {

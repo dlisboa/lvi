@@ -1,6 +1,6 @@
 //! Cursors: points in the text, with an optional visual-mode anchor.
 //!
-//! In lvi, as in vi, a cursor is a point, not a selection (ADR 0003). A
+//! In vibi, as in vi, a cursor is a point, not a selection (ADR 0003). A
 //! motion moves the point. A selection exists only in the visual modes:
 //! then `anchor` holds the fixed end, and `pos` is the end that moves.
 //!

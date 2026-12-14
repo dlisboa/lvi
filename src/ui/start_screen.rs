@@ -1,4 +1,4 @@
-//! The start screen shown when lvi starts with no file.
+//! The start screen shown when vibi starts with no file.
 //!
 //! Draws a centered title and a few key hints using the
 //! terminal's own background (`Theme::text`). It is drawn over the empty buffer, which keeps its
@@ -14,13 +14,13 @@ const HINTS: [(&str, &str); 4] = [
     ("<Space>f", "Find files"),
     ("<Space>/", "Search across files"),
     (":help   ", "Open documentation"),
-    (":q      ", "Quit lvi"),
+    (":q      ", "Quit vibi"),
 ];
 
 /// Draw the centered start screen inside `area` (above the status line).
 pub fn render(editor: &Editor, area: Rect, surface: &mut Surface) {
     let theme = &editor.config.theme;
-    let title = format!("lvi {}", crate::VERSION);
+    let title = format!("vibi {}", crate::VERSION);
     let total_h = u16::try_from(2 + HINTS.len()).unwrap_or(area.h);
     let mut y = area.y + area.h.saturating_sub(total_h) / 2;
 

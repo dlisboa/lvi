@@ -2,7 +2,7 @@
 //! picker search from the root of the focused document.
 //!
 //! Each test builds a directory tree under the temp directory, outside
-//! the repository, so no `.git` of lvi itself is found. The tests that
+//! the repository, so no `.git` of vibi itself is found. The tests that
 //! need a given working directory run the binary in it, because the
 //! working directory is global to the test process.
 
@@ -10,13 +10,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 /// A new, empty directory under the temp directory for one test. The
 /// path has no symlinks, so it is equal to what `:pwd` prints.
 fn temp(name: &str) -> PathBuf {
     let base = fs::canonicalize(std::env::temp_dir()).expect("the temp directory");
-    let dir = base.join(format!("lvi-project-root-{}-{name}", std::process::id()));
+    let dir = base.join(format!("vibi-project-root-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("create temp dir");
     dir
@@ -27,7 +27,7 @@ fn write(path: &Path, text: &str) {
     fs::write(path, text).expect("write file");
 }
 
-/// A harness that started with `file`, as `lvi FILE` does.
+/// A harness that started with `file`, as `vibi FILE` does.
 fn start_with(file: &Path) -> Harness {
     let mut h = Harness::with_size("", 100, 24);
     let opened = h.app.editor.open_path(file);
@@ -35,16 +35,16 @@ fn start_with(file: &Path) -> Harness {
     h
 }
 
-/// The screen of `lvi --headless` with `keys` and `files`, run in `cwd`.
+/// The screen of `vibi --headless` with `keys` and `files`, run in `cwd`.
 /// The screen is wide, so the message line shows a long path in full.
 fn run_in(cwd: &Path, keys: &str, files: &[&Path]) -> String {
-    let out = Command::new(env!("CARGO_BIN_EXE_lvi"))
+    let out = Command::new(env!("CARGO_BIN_EXE_vibi"))
         .current_dir(cwd)
         .arg("--headless")
         .args(["--size", "240x24", "--keys", keys, "--print-screen"])
         .args(files)
         .output()
-        .expect("run lvi");
+        .expect("run vibi");
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 

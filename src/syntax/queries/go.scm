@@ -1,4 +1,4 @@
-; Text objects for Go. Written for lvi.
+; Text objects for Go. Written for vibi.
 (function_declaration body: (block) @function.inner) @function.outer
 (method_declaration body: (block) @function.inner) @function.outer
 (func_literal body: (block) @function.inner) @function.outer

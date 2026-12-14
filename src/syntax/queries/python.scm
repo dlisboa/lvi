@@ -1,4 +1,4 @@
-; Text objects for Python. Written for lvi.
+; Text objects for Python. Written for vibi.
 (function_definition body: (block) @function.inner) @function.outer
 (class_definition body: (block) @class.inner) @class.outer
 (parameters (_) @parameter.inner)

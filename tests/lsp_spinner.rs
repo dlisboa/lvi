@@ -3,17 +3,17 @@
 
 use std::fs;
 
-use lvi::lsp::json::Json;
-use lvi::obj;
-use lvi::testing::fake_lsp::FakeLsp;
-use lvi::testing::harness::Harness;
-use lvi::ui::statusline::{SPINNER, SPINNER_MS};
+use vibi::lsp::json::Json;
+use vibi::obj;
+use vibi::testing::fake_lsp::FakeLsp;
+use vibi::testing::harness::Harness;
+use vibi::ui::statusline::{SPINNER, SPINNER_MS};
 
 fn start(name: &str, fake: &FakeLsp) -> Harness {
     // Under the temp directory with its own `.git`, so the project root
-    // is not the repository of lvi.
+    // is not the repository of vibi.
     let base = fs::canonicalize(std::env::temp_dir()).expect("the temp directory");
-    let dir = base.join(format!("lvi-lsp-spinner-{}-{name}", std::process::id()));
+    let dir = base.join(format!("vibi-lsp-spinner-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("src")).expect("create the project");
     fs::create_dir_all(dir.join(".git")).expect("create .git");

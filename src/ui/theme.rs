@@ -21,7 +21,7 @@ pub fn is_dark(rgb: Rgb) -> bool {
 pub struct Palette {
     /// True for a light background.
     pub light: bool,
-    /// The background: the terminal's, if it told lvi, else a guess.
+    /// The background: the terminal's, if it told vibi, else a guess.
     pub bg: Rgb,
     /// The normal text color, for the shades. Text itself uses the
     /// terminal's foreground.

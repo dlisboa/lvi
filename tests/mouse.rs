@@ -1,10 +1,10 @@
 //! The mouse: click, drag and wheel.
 
-use lvi::editor::mode::Mode;
-use lvi::editor::view::View;
-use lvi::event::Event;
-use lvi::input::mouse::{MouseEvent, MouseKind};
-use lvi::testing::harness::Harness;
+use vibi::editor::mode::Mode;
+use vibi::editor::view::View;
+use vibi::event::Event;
+use vibi::input::mouse::{MouseEvent, MouseKind};
+use vibi::testing::harness::Harness;
 
 fn gutter(h: &Harness) -> u16 {
     let (_, doc) = h.app.editor.current();

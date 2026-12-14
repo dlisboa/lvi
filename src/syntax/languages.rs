@@ -249,7 +249,7 @@ fn inline_source(id: &str) -> Option<&'static str> {
 /// every identifier as a `variable`, which hides the method names, because
 /// the first pattern wins. The second marks every identifier as a method
 /// unless `#is-not? local` holds. That predicate needs a locals query, and
-/// lvi has none, so every variable would look like a method.
+/// vibi has none, so every variable would look like a method.
 #[cfg(feature = "lang-ruby")]
 fn ruby_query() -> &'static str {
     const CATCH_ALL: &str =

@@ -2,7 +2,7 @@
 
 `:!{cmd}`, `:[range]!{cmd}`
 
-Without a range: run {cmd} with `$SHELL -c`. In the terminal, lvi leaves
+Without a range: run {cmd} with `$SHELL -c`. In the terminal, vibi leaves
 the screen while the command runs, then waits for `<CR>`.
 
 With a range: filter. Send the lines of [range] to {cmd} on its stdin and

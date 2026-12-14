@@ -3,12 +3,12 @@
 //! The snapshot files are in `tests/snapshots/`. Run with
 //! `UPDATE_SNAPSHOTS=1` to rewrite them, then review the diff.
 
-use lvi::config::Config;
-use lvi::core::changeset::ChangeSet;
-use lvi::core::cursor::Cursors;
-use lvi::editor::Editor;
-use lvi::testing::render_editor;
-use lvi::testing::snapshot::assert_screen;
+use vibi::config::Config;
+use vibi::core::changeset::ChangeSet;
+use vibi::core::cursor::Cursors;
+use vibi::editor::Editor;
+use vibi::testing::render_editor;
+use vibi::testing::snapshot::assert_screen;
 
 fn editor(text: &str) -> Editor {
     Editor::with_text(Config::default(), text)

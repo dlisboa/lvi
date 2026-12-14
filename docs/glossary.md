@@ -4,11 +4,11 @@ Each term has one meaning in the docs, the comments and the code. Use the term a
 
 | Term | Meaning |
 |---|---|
-| **rope** | The tree that holds the text of a document. lvi uses `ropey::Rope`. See [rope.md](rope.md). |
+| **rope** | The tree that holds the text of a document. vibi uses `ropey::Rope`. See [rope.md](rope.md). |
 | **char index** | A position in the rope, counted in Unicode scalar values (`char`) from the start of the document. All positions in `core` and `editor` are char indices. |
 | **line**, **col** | A line number and a column, both counted from 0. `col` counts chars, not bytes and not screen cells. |
 | **display column** | A column counted in screen cells. A tab and a wide char use more than one cell. |
-| **line ending** | `\n` (LF) or `\r\n` (CRLF). In the rope, the text always uses LF. lvi converts CRLF only when it reads or writes a file. |
+| **line ending** | `\n` (LF) or `\r\n` (CRLF). In the rope, the text always uses LF. vibi converts CRLF only when it reads or writes a file. |
 | **changeset** | A list of ops (`Retain`, `Delete`, `Insert`) that covers the full document and describes one edit. See [rope.md](rope.md). |
 | **op** | One element of a changeset. |
 | **map** (a position) | Compute where a char index moves after a changeset is applied. |

@@ -1,11 +1,11 @@
 //! Themes: the palettes, the choice of dark or light, scopes and the
 //! 256-color fallback.
 
-use lvi::config::options::ThemeChoice;
-use lvi::config::themes::{dark, light, resolve};
-use lvi::term::probe::parse_background_reply;
-use lvi::ui::style::{Color, Style};
-use lvi::ui::theme::{Theme, is_dark};
+use vibi::config::options::ThemeChoice;
+use vibi::config::themes::{dark, light, resolve};
+use vibi::term::probe::parse_background_reply;
+use vibi::ui::style::{Color, Style};
+use vibi::ui::theme::{Theme, is_dark};
 
 #[test]
 fn scope_fallback() {
@@ -174,12 +174,12 @@ fn markdown_scopes_have_styles() {
 
 #[test]
 fn theme_follows_a_new_terminal_background() {
-    use lvi::app::App;
-    use lvi::editor::Editor;
-    use lvi::event::Event;
-    use lvi::term::backend::TestBackend;
+    use vibi::app::App;
+    use vibi::editor::Editor;
+    use vibi::event::Event;
+    use vibi::term::backend::TestBackend;
 
-    let mut editor = Editor::new(lvi::config::Config::default());
+    let mut editor = Editor::new(vibi::config::Config::default());
     editor.config.theme = resolve(&ThemeChoice::Auto, Some((0, 0, 0)), || true);
     let dark_cursorline = editor.config.theme.cursorline;
     let mut app = App::new(editor, TestBackend::new(20, 3));

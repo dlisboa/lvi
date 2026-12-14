@@ -262,7 +262,7 @@ pub struct Editor {
     pub lsp_activity: LspActivity,
     /// Planned `:s` edits previewed in place while typing in command-line mode.
     pub sub_preview: Vec<crate::core::changeset::Edit>,
-    /// True when lvi started with no file and the start screen is visible.
+    /// True when vibi started with no file and the start screen is visible.
     pub show_start_screen: bool,
     /// Recently opened files shown on the start screen.
     pub recent_files: Vec<std::path::PathBuf>,

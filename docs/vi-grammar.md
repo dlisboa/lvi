@@ -8,7 +8,7 @@ A vi command has this form:
             [count] command                      x     p
 ```
 
-This page describes the parts in lvi:
+This page describes the parts in vibi:
 
 1. [Motions](#1-motions): where the cursor goes.
 2. [Pending keys](#2-pending-keys): how keys become a command.

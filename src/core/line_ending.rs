@@ -1,6 +1,6 @@
 //! Line endings. In the rope, text always uses LF.
 //!
-//! Files on disk can use LF or CRLF. lvi converts CRLF to LF when it reads
+//! Files on disk can use LF or CRLF. vibi converts CRLF to LF when it reads
 //! a file, and converts back when it writes the file. With this rule, no
 //! other code must know about `\r`. The `Document` stores the line
 //! ending of its file.

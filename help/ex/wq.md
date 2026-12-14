@@ -2,6 +2,6 @@
 
 `:wq`, `:wq!`
 
-Write the buffer, then quit (close the window; the last window ends lvi).
+Write the buffer, then quit (close the window; the last window ends vibi).
 
 See also: |:write| |:wqall|

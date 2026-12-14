@@ -14,7 +14,7 @@
 //!   redo stack: [step 5, step 4]              inverses in reverse order
 //! ```
 //!
-//! A new step clears the redo stack: lvi has a linear history, not an undo
+//! A new step clears the redo stack: vibi has a linear history, not an undo
 //! tree.
 //!
 //! Each step gets a unique id. `revision()` is the id of the newest step

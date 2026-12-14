@@ -4,12 +4,12 @@ cursor: Some((4, 0)) Block
 ~
 ~
 ~
-~                          lvi 0.4.0
+~                          vibi 0.4.0
 ~
 ~                <Space>f  Find files
 ~                <Space>/  Search across files
 ~                :help     Open documentation
-~                :q        Quit lvi
+~                :q        Quit vibi
 ~
 ~
 ~

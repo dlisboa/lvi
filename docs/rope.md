@@ -1,11 +1,11 @@
 # The rope and changesets
 
-This page explains how lvi stores text and how it changes text. Two types do all of the work:
+This page explains how vibi stores text and how it changes text. Two types do all of the work:
 
 - `ropey::Rope` holds the text of one document.
 - `core::changeset::ChangeSet` describes one edit to that text.
 
-All edits in lvi go through a `ChangeSet`. No code calls `Rope::insert` or `Rope::remove`
+All edits in vibi go through a `ChangeSet`. No code calls `Rope::insert` or `Rope::remove`
 directly, except `ChangeSet::apply`.
 
 Contents:
@@ -34,7 +34,7 @@ the start of a line (to draw the screen and to move `j` and `k`), and it convert
 | Clone (for example, for a snapshot) | O(n) | O(n) | O(1): nodes are shared |
 | Memory overhead | none | the gap | about 1 KB nodes, small overhead |
 
-lvi has native multiple cursors and an LSP client, so the rope is the correct choice. Helix makes
+vibi has native multiple cursors and an LSP client, so the rope is the correct choice. Helix makes
 the same choice. ADR [0001](adr/0001-rope-with-ropey.md) records the decision.
 
 ## 2. How ropey builds the tree
@@ -58,9 +58,9 @@ are the same for real leaves.
 
 ### Line breaks
 
-lvi builds ropey without its default `cr_lines` and `unicode_lines` features. Thus only `\n` is a
+vibi builds ropey without its default `cr_lines` and `unicode_lines` features. Thus only `\n` is a
 line break. A lone `\r`, U+0085 and U+2028 are ordinary chars, as in vi. CRLF files are converted to
-LF when lvi reads them (see [text-model.md](text-model.md) §2), so the rope never holds `\r\n`.
+LF when vibi reads them (see [text-model.md](text-model.md) §2), so the rope never holds `\r\n`.
 
 In the rope, a text that ends with `\n` has one more line, which is empty. `Rope::len_lines`
 counts it. Vi does not show it. `core::position::last_line` gives the last line that vi shows.
@@ -111,7 +111,7 @@ nodes first (`Arc::make_mut`), and the other rope keeps the old version.
 
 ## 5. Char indices and the other units
 
-lvi uses **char indices** for all positions in `core` and `editor`. A char index is the number of
+vibi uses **char indices** for all positions in `core` and `editor`. A char index is the number of
 `char`s (Unicode scalar values) before the position. The reasons:
 
 - Ropey 1.x indexes by char. Its char methods need no conversion.
@@ -149,7 +149,7 @@ lengths and the `Insert` lengths add up to the length of the new text (`len_afte
 
 ### Why changesets
 
-A changeset is a value. lvi computes it first and applies it after. One value gives three things:
+A changeset is a value. vibi computes it first and applies it after. One value gives three things:
 
 1. **The edit.** `apply(&mut rope)` walks the ops with one index and calls `Rope::remove` and
    `Rope::insert`.

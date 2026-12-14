@@ -9,7 +9,7 @@
 //! Build values with `obj!`:
 //!
 //! ```
-//! use lvi::obj;
+//! use vibi::obj;
 //! let v = obj! { "id" => 1, "method" => "initialize" };
 //! assert_eq!(v.to_string(), r#"{"id":1,"method":"initialize"}"#);
 //! ```

@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 fn tmp(name: &str) -> PathBuf {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

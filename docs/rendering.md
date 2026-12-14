@@ -1,6 +1,6 @@
 # Rendering
 
-lvi draws the screen in two stages. The UI draws the full frame into a `Surface` in memory. Then a
+vibi draws the screen in two stages. The UI draws the full frame into a `Surface` in memory. Then a
 `Backend` sends only the cells that changed since the last frame.
 
 ```mermaid

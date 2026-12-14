@@ -35,7 +35,7 @@ impl MouseEvent {
         const WHEEL: u16 = 64;
         const MOTION: u16 = 32;
         // Bits 2 to 4 are Shift, Alt and Ctrl: an event with a modifier
-        // is not for lvi. The low two bits are the button.
+        // is not for vibi. The low two bits are the button.
         if code & 0b1_1100 != 0 {
             return None;
         }

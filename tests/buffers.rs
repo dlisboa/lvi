@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 /// Two files a.txt and b.txt in a new directory.
 fn two_files(name: &str) -> (PathBuf, PathBuf) {
@@ -175,8 +175,8 @@ fn enew_refuses_an_existing_file() {
 /// not to the same char index in the new file.
 #[test]
 fn ctrl_o_after_a_jump_to_another_file_returns_to_the_old_file() {
-    use lvi::commands::lsp::jump_to_item;
-    use lvi::editor::quickfix::QuickfixItem;
+    use vibi::commands::lsp::jump_to_item;
+    use vibi::editor::quickfix::QuickfixItem;
     let (a, b) = two_files("jump_back");
     fs::write(&a, "one\ntwo\nthree\nfour\n").expect("write");
     let mut h = Harness::new("");
@@ -233,7 +233,7 @@ fn ctrl_s_writes_in_normal_and_insert_mode() {
     h.keys("ONEW<Esc><C-s>");
     assert_eq!(fs::read_to_string(&a).expect("file"), "NEW\naaa\n");
     h.keys("Gotail<C-s>");
-    assert_eq!(h.app.editor.mode, lvi::editor::mode::Mode::Insert);
+    assert_eq!(h.app.editor.mode, vibi::editor::mode::Mode::Insert);
     assert_eq!(fs::read_to_string(&a).expect("file"), "NEW\naaa\ntail\n");
 }
 

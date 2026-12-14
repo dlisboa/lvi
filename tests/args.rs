@@ -1,16 +1,16 @@
-//! Several files on the command line (`lvi a b c`, `-O`, `-o`) and the
+//! Several files on the command line (`vibi a b c`, `-O`, `-o`) and the
 //! argument list (`:args`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use lvi::app::run_headless;
-use lvi::config::Config;
-use lvi::core::rect::Rect;
-use lvi::editor::Editor;
-use lvi::editor::layout::Dir;
-use lvi::testing::harness::Harness;
+use vibi::app::run_headless;
+use vibi::config::Config;
+use vibi::core::rect::Rect;
+use vibi::editor::Editor;
+use vibi::editor::layout::Dir;
+use vibi::testing::harness::Harness;
 
 /// The files a.txt, b.txt and c.txt in a new directory. Each holds its
 /// own name.
@@ -31,7 +31,10 @@ fn three_files(name: &str) -> Vec<PathBuf> {
 }
 
 /// An 80 × 24 headless app after `open_args`, with no keys.
-fn opened(paths: &[PathBuf], split: Option<Dir>) -> lvi::app::App<lvi::term::backend::TestBackend> {
+fn opened(
+    paths: &[PathBuf],
+    split: Option<Dir>,
+) -> vibi::app::App<vibi::term::backend::TestBackend> {
     let mut editor = Editor::new(Config::default());
     let _ = editor.open_args(paths, split);
     run_headless(editor, (80, 24), "").expect("valid keys")
@@ -163,10 +166,10 @@ fn args_command_opens_files_and_lists_them() {
 fn args_command_expands_home() {
     let home = PathBuf::from(std::env::var_os("HOME").expect("HOME is set"));
     let mut h = Harness::new("");
-    h.keys(":args ~/lvi-args-test-missing.txt<CR>");
+    h.keys(":args ~/vibi-args-test-missing.txt<CR>");
     assert_eq!(
         h.app.editor.current().1.path.as_deref(),
-        Some(home.join("lvi-args-test-missing.txt").as_path()),
+        Some(home.join("vibi-args-test-missing.txt").as_path()),
         "a new buffer; no file is written"
     );
 }
@@ -179,7 +182,7 @@ fn args_without_list_is_empty() {
 }
 
 fn binary() -> &'static Path {
-    Path::new(env!("CARGO_BIN_EXE_lvi"))
+    Path::new(env!("CARGO_BIN_EXE_vibi"))
 }
 
 #[test]

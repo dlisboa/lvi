@@ -1,6 +1,6 @@
-//! lvi: a terminal editor that moves like vi and feels like Helix.
+//! vibi: a terminal editor that moves like vi and feels like Helix.
 //!
-//! The crate is a library plus the `lvi` binary (`src/main.rs`). The
+//! The crate is a library plus the `vibi` binary (`src/main.rs`). The
 //! binary is a thin shell. All behavior is in this library, so tests and
 //! the headless harness can drive the same code as the real terminal.
 //!

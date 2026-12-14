@@ -1,6 +1,6 @@
-# lvi documentation
+# vibi documentation
 
-These docs are for developers who work on lvi. They explain the parts of lvi that are specific to
+These docs are for developers who work on vibi. They explain the parts of vibi that are specific to
 this codebase. They do not explain Rust, terminals or vi in general.
 
 ## Reading order
@@ -24,7 +24,7 @@ this codebase. They do not explain Rust, terminals or vi in general.
    [themes.md](themes.md): dark and light palettes, shades of the terminal background, scopes.
    [syntax.md](syntax.md): tree-sitter parsing, incremental updates and highlighting.
 7. [rendering.md](rendering.md): the `Surface`, the frame diff and synchronized output.
-8. [terminal.md](terminal.md): raw mode, input decoding and every escape sequence lvi writes or reads.
+8. [terminal.md](terminal.md): raw mode, input decoding and every escape sequence vibi writes or reads.
 9. [testing.md](testing.md): the three test layers and the screenshots.
 10. [configuration.md](configuration.md): how to edit `user_config.rs`.
 

@@ -15,7 +15,7 @@ files had no colors. The user asked for them.
 - Use the highlight query of the crate, without its first two patterns. The first marks each
   identifier as `variable`, and the first pattern wins, so method names stayed uncolored. The
   second marks each identifier as a method unless `#is-not? local` holds. That predicate needs a
-  locals query, and lvi has none. The code is `languages::ruby_query`. If the crate changes the
+  locals query, and vibi has none. The code is `languages::ruby_query`. If the crate changes the
   start of its query, the strip does nothing and `tests/syntax.rs` fails.
 - No text object query for Ruby yet. `af`, `ac` and `]f` use the ladder of `docs/widen.md`.
 

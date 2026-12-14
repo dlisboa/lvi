@@ -1,4 +1,4 @@
-//! Developer tasks for lvi. Run them with `cargo xtask <task>`.
+//! Developer tasks for vibi. Run them with `cargo xtask <task>`.
 //!
 //! The `xtask` pattern keeps build scripts in Rust, so the project needs no
 //! Makefile and no shell scripts. Each task is one module.

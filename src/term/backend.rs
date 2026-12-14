@@ -148,7 +148,7 @@ impl<W: Write> Backend for TerminalBackend<W> {
     }
 
     fn request_background(&mut self) {
-        if std::env::var_os("LVI_BACKGROUND").is_none() {
+        if std::env::var_os("VIBI_BACKGROUND").is_none() {
             let _ = self
                 .out
                 .write_all(super::escape::QUERY_BACKGROUND.as_bytes());

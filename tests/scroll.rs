@@ -1,6 +1,6 @@
 //! Scroll commands: half and full pages, line scrolls, and z commands.
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 /// A 100-line buffer on an 80 × 24 screen: 22 text rows.
 fn hundred_lines() -> Harness {

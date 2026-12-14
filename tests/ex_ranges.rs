@@ -1,6 +1,6 @@
 //! Ex ranges and the line commands :d :y :m :t :j :> :< :normal :g :v.
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 #[track_caller]
 fn case(before: &str, keys: &str, after: &str) {

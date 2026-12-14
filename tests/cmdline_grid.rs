@@ -4,8 +4,8 @@
 use std::fs;
 use std::path::PathBuf;
 
-use lvi::testing::harness::Harness;
-use lvi::ui::style::{Modifiers, Style};
+use vibi::testing::harness::Harness;
+use vibi::ui::style::{Modifiers, Style};
 
 fn harness() -> Harness {
     Harness::with_size("|a\n", 72, 16)

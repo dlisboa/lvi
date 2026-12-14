@@ -9,7 +9,7 @@
 //! after:   h e l l o ␣ r u s t
 //! ```
 //!
-//! All edits in lvi go through this type. One value gives three things:
+//! All edits in vibi go through this type. One value gives three things:
 //!
 //! - `apply` changes the rope;
 //! - `invert` gives the undo record;

@@ -1,7 +1,7 @@
 //! Native multiple cursors.
 
-use lvi::editor::mode::Mode;
-use lvi::testing::harness::Harness;
+use vibi::editor::mode::Mode;
+use vibi::testing::harness::Harness;
 
 #[track_caller]
 fn text_after(before: &str, keys: &str) -> String {

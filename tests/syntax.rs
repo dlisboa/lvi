@@ -1,10 +1,10 @@
 //! Tree-sitter highlighting: scopes at positions, incremental updates and
 //! the limits.
 
-use lvi::core::changeset::{ChangeSet, Edit};
-use lvi::syntax::{MAX_BYTES, Syntax};
-use lvi::testing::harness::Harness;
 use ropey::Rope;
+use vibi::core::changeset::{ChangeSet, Edit};
+use vibi::syntax::{MAX_BYTES, Syntax};
+use vibi::testing::harness::Harness;
 
 /// The scope of the highlight that covers char `pos` (the innermost one).
 fn scope_at(syntax: &Syntax, text: &Rope, pos: usize) -> Option<String> {
@@ -215,7 +215,7 @@ fn fish_and_dockerfile_scopes() {
 /// listed here as meant to be plain.
 #[test]
 fn every_scope_has_a_style() {
-    let theme = lvi::config::themes::dark();
+    let theme = vibi::config::themes::dark();
     let plain = [
         "variable",
         "embedded",
@@ -235,11 +235,11 @@ fn every_scope_has_a_style() {
         "toml",
         "go",
     ] {
-        let config = lvi::syntax::languages::for_id(lang).expect("grammar");
+        let config = vibi::syntax::languages::for_id(lang).expect("grammar");
         let query = config.query().expect("query");
         for name in query.capture_names() {
-            let scope = lvi::syntax::canonical_scope(name);
-            let styled = theme.get(scope) != lvi::ui::style::Style::new();
+            let scope = vibi::syntax::canonical_scope(name);
+            let styled = theme.get(scope) != vibi::ui::style::Style::new();
             assert!(
                 styled || plain.contains(&scope),
                 "{lang}: {scope} has no style"

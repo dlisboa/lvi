@@ -7,15 +7,15 @@ The LSP commands need short keys. The goto commands use the `g` group: `gd` (def
 most editors with vi keys use `gr` or a key under it.
 
 In Vim, `gr{char}` is "virtual replace one char": it replaces the screen cell, not the char. It is
-rarely used, and lvi has no virtual replace mode.
+rarely used, and vibi has no virtual replace mode.
 
 `gi` (implementation in Helix) is a different case. In Vim, `gi` is "insert at the last insert
-position", and many users know it, so lvi keeps it.
+position", and many users know it, so vibi keeps it.
 
 ## Decision
 
 - `gr` lists the references (`textDocument/references`). This is the one deliberate change to a
-  vi key in lvi.
+  vi key in vibi.
 - Implementation goes on `gI`, because `gi` stays vi's.
 - `gR` (virtual replace mode) stays unbound.
 

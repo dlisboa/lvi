@@ -5,7 +5,7 @@
 //! `-1` into an `io::Error`.
 //!
 //! The struct layouts and constants are for Darwin (macOS) on 64-bit Apple
-//! Silicon, from `<sys/termios.h>`, `<sys/ttycom.h>` and `<poll.h>`. lvi
+//! Silicon, from `<sys/termios.h>`, `<sys/ttycom.h>` and `<poll.h>`. vibi
 //! supports no other platform (ADR 0002).
 
 use std::ffi::{c_int, c_ulong, c_void};

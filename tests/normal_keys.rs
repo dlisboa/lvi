@@ -1,7 +1,7 @@
 //! Normal-mode keys through the whole app, with the headless harness.
 
-use lvi::editor::mode::Mode;
-use lvi::testing::harness::Harness;
+use vibi::editor::mode::Mode;
+use vibi::testing::harness::Harness;
 
 #[test]
 fn harness_moves_cursor() {
@@ -104,12 +104,12 @@ fn screen_follows_cursor() {
 /// these bytes.
 #[test]
 fn w_writes_only_the_changed_cells() {
-    use lvi::app::App;
-    use lvi::config::Config;
-    use lvi::editor::Editor;
-    use lvi::event::Event;
-    use lvi::input::notation::key;
-    use lvi::term::backend::TerminalBackend;
+    use vibi::app::App;
+    use vibi::config::Config;
+    use vibi::editor::Editor;
+    use vibi::event::Event;
+    use vibi::input::notation::key;
+    use vibi::term::backend::TerminalBackend;
 
     let editor = Editor::with_text(Config::default(), "hello world\n");
     let mut app = App::new(editor, TerminalBackend::new(Vec::new(), (24, 3)));

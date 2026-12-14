@@ -1,6 +1,6 @@
 //! Fuzzy matcher tests (Task 3.6).
 
-use lvi::fuzzy::score;
+use vibi::fuzzy::score;
 
 #[test]
 fn fuzzy_prefers_boundaries() {

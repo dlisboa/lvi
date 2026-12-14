@@ -7,17 +7,17 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use lvi::lsp::client::process_spawner;
-use lvi::testing::harness::Harness;
+use vibi::lsp::client::process_spawner;
+use vibi::testing::harness::Harness;
 
 /// A copy of `files` of `tests/fixtures/<fixture>` under the temp
 /// directory, with its own `.git`. The servers write files in the
 /// project, so they never run in `tests/fixtures`. Inside the repository
-/// the project root, and thus the server root, would be lvi itself.
+/// the project root, and thus the server root, would be vibi itself.
 fn demo(fixture: &str, files: &[&str], name: &str) -> PathBuf {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let base = fs::canonicalize(std::env::temp_dir()).expect("the temp directory");
-    let dir = base.join(format!("lvi-lsp-real-{}-{name}", std::process::id()));
+    let dir = base.join(format!("vibi-lsp-real-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join(".git")).expect("create .git");
     for file in files {

@@ -24,8 +24,8 @@ sequenceDiagram
   F->>D: save(None, force = false)
   D->>D: changed_on_disk? no
   D->>D: disk_text: chunks, final newline, line ending
-  D->>FS: write notes.txt.lvi-tmp, fsync, copy permissions
-  D->>FS: rename notes.txt.lvi-tmp → notes.txt
+  D->>FS: write notes.txt.vibi-tmp, fsync, copy permissions
+  D->>FS: rename notes.txt.vibi-tmp → notes.txt
   D->>D: mark_saved, store mtime
   D-->>F: "\"notes.txt\" 1L, 3B written"
   F->>A: set_info(message)
@@ -87,7 +87,7 @@ check.
 
 `write_atomic` never writes into the target file itself:
 
-1. Create `notes.txt.lvi-tmp` in the same directory and write all bytes to it.
+1. Create `notes.txt.vibi-tmp` in the same directory and write all bytes to it.
 2. `sync_all` (`fsync`): the bytes are on the disk before the next step.
 3. Copy the permissions of the old file, so an executable script stays executable.
 4. `rename` the temporary file over `notes.txt`. On the same file system, a rename is atomic:

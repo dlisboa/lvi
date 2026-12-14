@@ -1,6 +1,6 @@
 //! Auto pairs in insert mode (`core::autopair`).
 
-use lvi::testing::harness::Harness;
+use vibi::testing::harness::Harness;
 
 /// Run `keys` on `before`; return the markup, with `|` at the cursor.
 fn run(before: &str, keys: &str) -> String {

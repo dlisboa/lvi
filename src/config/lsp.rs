@@ -1,5 +1,5 @@
 //! The language server table. `user_config.rs` can add, remove or change
-//! servers. lvi starts the first server for a language whose command is on
+//! servers. vibi starts the first server for a language whose command is on
 //! `PATH`.
 
 use crate::lsp::json::Json;
