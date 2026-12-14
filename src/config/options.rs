@@ -18,6 +18,8 @@ pub enum StatusSegment {
     Diagnostics,
     /// Language server indicator when a server is attached.
     LspStatus,
+    /// Agent tasks: `⟳2 ✓1 ✗1` for running, done and failed tasks.
+    Agents,
     /// Cursor count when there is more than one cursor.
     Cursors,
     /// Active macro recording (`recording @q`).
@@ -63,6 +65,7 @@ impl Default for StatusLayout {
             ],
             center: Vec::new(),
             right: vec![
+                StatusSegment::Agents,
                 StatusSegment::Diagnostics,
                 StatusSegment::Search,
                 StatusSegment::FileType,

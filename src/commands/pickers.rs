@@ -50,6 +50,10 @@ command!(
     }
 );
 
+command!(pick_tasks, "Open the agent task picker (<Space>t)", |cx| {
+    cx.editor.picker_request = Some(PickerRequest::Tasks);
+});
+
 command!(pick_jumplist, "Open the jumplist picker (<Space>j)", |cx| {
     cx.editor.picker_request = Some(PickerRequest::Jumplist);
 });

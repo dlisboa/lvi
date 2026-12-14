@@ -3,6 +3,7 @@
 //! `Editor` holds all state that commands change. The UI reads it to draw
 //! a frame. See `docs/architecture.md`.
 
+pub mod disk;
 pub mod document;
 pub mod git;
 pub mod language;
@@ -13,6 +14,8 @@ pub mod mode;
 pub mod quickfix;
 pub mod recent;
 pub mod register;
+mod task_windows;
+pub mod tasks;
 pub mod view;
 
 use std::collections::BTreeMap;
@@ -130,6 +133,8 @@ pub enum PickerRequest {
     WorkspaceSymbols,
     /// Ex commands (`<Space>:`).
     ExCommands,
+    /// Agent tasks (`<Space>t`, `:tasks`).
+    Tasks,
     /// Jumplist entries (`<Space>j`).
     Jumplist,
     /// Live grep across workspace files (`<Space>g`, `:grep {pat}`).
@@ -161,6 +166,33 @@ pub enum ExRequest {
     },
     /// Act on the language server of the current buffer.
     Lsp(LspAction),
+    /// Start or stop an agent task (`:ai`, `:task-cancel`).
+    Agent(AgentRequest),
+}
+
+/// What `:ai` and `:task-cancel` ask for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AgentRequest {
+    /// Start a task.
+    Start {
+        /// The agent, or `None` for the default agent.
+        agent: Option<String>,
+        /// The prompt of the user.
+        prompt: String,
+        /// The lines of the range of `:{range}ai`, from 0, last included.
+        lines: Option<(usize, usize)>,
+    },
+    /// Stop a task: the one with this id, or the newest that is not over.
+    Cancel(Option<tasks::TaskId>),
+    /// Apply the changes of a worktree task to the working tree.
+    Apply {
+        /// The task, or the newest that waits for review.
+        id: Option<tasks::TaskId>,
+        /// Merge with `git apply --3way` (`:task-apply!`).
+        three_way: bool,
+    },
+    /// Delete the worktree of a task.
+    Discard(Option<tasks::TaskId>),
 }
 
 /// What `:lsp-log`, `:lsp-start`, `:lsp-restart` and `:lsp-stop` ask for.
@@ -243,6 +275,8 @@ pub struct Editor {
     pub confirm: Option<ConfirmState>,
     /// Work for the app after an ex command.
     pub ex_requests: Vec<ExRequest>,
+    /// The agent tasks (`:ai`).
+    pub tasks: tasks::TaskList,
     /// A picker that a command asked the app to open.
     pub picker_request: Option<PickerRequest>,
     /// Requests for the language server, sent by the app after the event.
@@ -313,6 +347,7 @@ impl Editor {
             last_replacement: None,
             confirm: None,
             ex_requests: Vec::new(),
+            tasks: tasks::TaskList::default(),
             picker_request: None,
             lsp_requests: Vec::new(),
             lsp_activity: LspActivity::default(),

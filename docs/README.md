@@ -20,6 +20,7 @@ this codebase. They do not explain Rust, terminals or vi in general.
    [surround.md](surround.md): `ys`, `ds`, `cs`, visual `S`, and how `Pending` resolves them.
    [widen.md](widen.md): `<A-o>`/`<A-i>`, the text-object ladder, and the `<Space>` leader.
    [lsp.md](lsp.md): JSON, the transport, the client threads, document sync and the LSP commands.
+   [agents.md](agents.md): `:ai`, background agent tasks, the task window and files that change on disk.
    [help.md](help.md): `:help`, the packed `help/` pages, tags and lookup, and how to write a page.
    [themes.md](themes.md): dark and light palettes, shades of the terminal background, scopes.
    [syntax.md](syntax.md): tree-sitter parsing, incremental updates and highlighting.

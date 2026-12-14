@@ -485,6 +485,7 @@ fn bind_leader(normal: &mut Keymap, visual: &mut Keymap) {
     normal.bind("<Space>:", Action::Command(&pickers::pick_commands));
     normal.bind("<Space>j", Action::Command(&pickers::pick_jumplist));
     normal.bind("<Space>g", Action::Command(&pickers::pick_grep));
+    normal.bind("<Space>t", Action::Command(&pickers::pick_tasks));
 }
 
 /// The LSP keys and the quickfix keys. `gr` replaces Vim's virtual

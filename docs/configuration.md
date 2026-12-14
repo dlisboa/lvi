@@ -55,7 +55,7 @@ flowchart LR
 | `colorcolumn` | `None` | Highlight a 1-based vertical guide column. |
 | `soft_wrap` | `false` | Wrap long lines onto multiple screen rows (`gj`/`gk`). |
 | `inline_diagnostics` | `CursorLine` | End-of-line `■ message`: `Off`, `CursorLine` or `All`. |
-| `statusline` | `StatusLayout::default()` | Left, center and right `StatusSegment` lists. |
+| `statusline` | `StatusLayout::default()` | Left, center and right `StatusSegment` lists. `StatusSegment::Agents` shows `⟳2 ✓1 ✗1` for the agent tasks. |
 | `gutters` | `[Diagnostics, LineNumbers, Diff]` | Ordered `GutterKind` columns. |
 | `esc_timeout_ms` | `25` | The wait after a lone Esc byte (see [terminal.md](terminal.md)). |
 | `which_key_delay_ms` | `300` | The wait before the which-key popup (Phase 2). |
@@ -101,6 +101,11 @@ if let Some(ra) = cfg.lsp.servers.iter_mut().find(|s| s.program() == "rust-analy
 // No language servers at all.
 cfg.lsp.servers.clear();
 ```
+
+## Agents
+
+`cfg.agents` holds the agents that `:ai` starts: their commands, the default agent and
+`max_parallel`. See [agents.md](agents.md) for the fields and an example.
 
 ## Coming later
 

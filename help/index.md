@@ -42,6 +42,7 @@ Examples: `:help bd`, `:help dd`, `:help <C-w>s`, `:help v_S`,
 ## Language servers
 
 |lsp|            goto, hover, rename, completion, diagnostics
+|agents|         background AI tasks: `:ai`
 |quickfix|       the list of locations from `gr`
 
 ## lvi itself

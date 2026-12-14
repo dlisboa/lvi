@@ -23,6 +23,7 @@ use crate::core::line_ending::{self, LineEnding};
 use crate::editor::git::{self, DiffKind};
 use crate::editor::language::language_for;
 use crate::editor::lsp_state::{Diagnostic, DocLsp, LspChange};
+use crate::editor::tasks::TaskId;
 use crate::syntax::Syntax;
 
 /// A unique id for a document.
@@ -64,6 +65,17 @@ pub struct Document {
     pub lsp: Option<DocLsp>,
     /// The syntax tree, for a language with a grammar (`crate::syntax`).
     pub syntax: Option<Syntax>,
+    /// For a task window (`:task-open`): the task that it shows. Like a
+    /// help document, it is never modified. `Editor::sync_task_docs`
+    /// writes its text.
+    pub task: Option<TaskId>,
+    /// The time on disk that the user already got a warning for, so that
+    /// the same change gives one warning (`Editor::reload_changed_files`).
+    pub disk_notice: Option<SystemTime>,
+    /// True if a task window shows the diff of the task, not its log.
+    pub task_diff: bool,
+    /// The `Task::rev` that the text shows.
+    pub task_rev: u64,
     /// For a help document (`:help`): its title. A help document is never
     /// modified, so `:q` closes it without a warning.
     pub help: Option<String>,
@@ -101,6 +113,10 @@ impl Document {
             diagnostics: Vec::new(),
             lsp: None,
             help: None,
+            task: None,
+            task_rev: 0,
+            task_diff: false,
+            disk_notice: None,
             read_only: false,
             git_branch: None,
             diff_marks: BTreeMap::new(),
@@ -173,6 +189,21 @@ impl Document {
         self.syntax.is_some() || !has_grammar
     }
 
+    /// Replace the whole text without an undo step, and forget the history.
+    /// A task window uses this to show the log again, and a reload uses it
+    /// to read a file that changed on disk. The language server gets the
+    /// whole text at the next sync.
+    pub fn reset_text(&mut self, text: &str) {
+        let text = line_ending::normalize_to_lf(text.to_string());
+        self.had_final_newline = text.is_empty() || text.ends_with('\n');
+        self.text = Rope::from_str(&text);
+        self.history = History::default();
+        self.saved_revision = self.history.revision();
+        self.tracked.clear();
+        self.change_log.clear();
+        self.note_full_change();
+    }
+
     /// Undo one step. Return the cursors from before it.
     pub fn undo(&mut self) -> Option<Cursors> {
         let (cursors, applied) = self.history.undo(&mut self.text)?;
@@ -195,7 +226,7 @@ impl Document {
 
     /// True if the text differs from the last save (or from the load).
     pub fn is_modified(&self) -> bool {
-        self.help.is_none() && self.history.revision() != self.saved_revision
+        self.help.is_none() && self.task.is_none() && self.history.revision() != self.saved_revision
     }
 
     /// Mark the current text as saved.
@@ -292,6 +323,11 @@ impl Document {
         Ok(format!("\"{name}\" {} written", count_label(&content)))
     }
 
+    /// The time of the file on disk now, if it has a path and exists.
+    pub fn disk_mtime(&self) -> Option<SystemTime> {
+        self.path.as_deref().and_then(modified_time)
+    }
+
     /// True if the file at `path` is newer than the last read or save.
     fn changed_on_disk(&self, path: &Path) -> bool {
         match (self.mtime, modified_time(path)) {
@@ -330,6 +366,9 @@ impl Document {
     pub fn display_name(&self) -> String {
         if let Some(title) = &self.help {
             return format!("[help] {title}");
+        }
+        if let Some(id) = self.task {
+            return format!("[task {id}{}]", if self.task_diff { " diff" } else { "" });
         }
         self.path.as_ref().and_then(|p| p.file_name()).map_or_else(
             || "[No Name]".to_string(),

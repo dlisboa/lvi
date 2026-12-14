@@ -11,6 +11,7 @@
 /// The version string, taken from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+pub mod agent;
 pub mod app;
 pub mod clock;
 pub mod commands;

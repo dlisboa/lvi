@@ -63,6 +63,17 @@ impl Harness {
         h
     }
 
+    /// An editor with `text` and the agent tasks on. `spawner` starts the
+    /// agents, usually `FakeAgent::spawner`. `pump` and `wait_until`
+    /// handle the events of the tasks.
+    pub fn with_agents(markup: &str, spawner: crate::agent::runner::Spawner) -> Self {
+        let mut h = Self::new(markup);
+        let (tx, rx) = mpsc::channel();
+        h.app.enable_agents(spawner, tx);
+        h.events = Some(rx);
+        h
+    }
+
     /// Handle the LSP events that wait now, then draw a frame.
     ///
     /// # Panics

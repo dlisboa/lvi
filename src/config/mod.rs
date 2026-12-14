@@ -7,6 +7,7 @@
 //! Tests use `Config::default()`, so a change in `user_config.rs` does not
 //! change test results.
 
+pub mod agents;
 pub mod lsp;
 pub mod options;
 pub mod themes;
@@ -28,6 +29,8 @@ pub struct Config {
     pub keys: Keymaps,
     /// The language servers.
     pub lsp: lsp::LspConfig,
+    /// The agents for `:ai`.
+    pub agents: agents::AgentConfig,
 }
 
 impl Default for Config {
@@ -37,6 +40,7 @@ impl Default for Config {
             theme: themes::dark(),
             keys: default_keymaps(),
             lsp: lsp::LspConfig::defaults(),
+            agents: agents::AgentConfig::default(),
         }
     }
 }
