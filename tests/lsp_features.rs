@@ -134,7 +134,7 @@ fn gd_opens_other_file() {
 }
 
 #[test]
-fn gr_fills_quickfix() {
+fn gr_opens_a_picker_and_fills_quickfix() {
     let fake = FakeLsp::new();
     let (mut h, dir) = start("lspf_gr", &fake);
     let (main, lib) = (uri(&dir, "main.rs"), uri(&dir, "lib.rs"));
@@ -145,15 +145,19 @@ fn gr_fills_quickfix() {
         ])
     });
     h.keys("gr");
-    h.wait_until(|h| h.app.editor.quickfix.items.len() == 2);
-    // The listing names the files from the working directory. The project
-    // is under the temp directory, so the full names do not fit on the
-    // screen: read the message.
-    let listing = h.message().unwrap_or_default();
-    assert!(listing.contains("src/main.rs:2:9"), "{listing}");
-    assert!(listing.contains("src/lib.rs:1:8"), "{listing}");
+    h.wait_until(|h| h.app.layers.has("picker"));
+    assert_eq!(h.app.editor.quickfix.items.len(), 2, "for :cnext");
+    assert_eq!(cursor(&h), 0, "the picker does not jump yet");
+    // Each row is `path:line:col text`, relative to the project root.
+    let screen = h.screen();
+    assert!(screen.contains("src/main.rs:2:9"), "{screen}");
+    assert!(screen.contains("src/lib.rs:1:8"), "{screen}");
+    h.keys("<CR>");
+    assert!(!h.app.layers.has("picker"));
     assert_eq!(cursor(&h), 20, "the first item");
-    h.keys("<CR>]q");
+    h.keys("<C-o>");
+    assert_eq!(cursor(&h), 0, "the jump list has the old place");
+    h.keys("]q");
     assert!(current_name(&h).ends_with("lib.rs"));
     assert_eq!(cursor(&h), 7);
     h.keys("[q");

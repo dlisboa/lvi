@@ -269,8 +269,8 @@ impl<B: Backend> App<B> {
             .as_ref()
             .map_or_else(Encoding::default, |l| encoding(&l.registry, server));
         match pending.kind {
-            RequestKind::Goto(goto) => self.on_locations(&result, enc, goto.noun()),
-            RequestKind::References => self.on_locations(&result, enc, "reference"),
+            RequestKind::Goto(goto) => self.on_locations(&result, enc, goto.noun(), false),
+            RequestKind::References => self.on_locations(&result, enc, "reference", true),
             RequestKind::Hover => self.on_hover(&result),
             RequestKind::Rename => self.on_workspace_edit(&result, enc),
             RequestKind::CodeActions => self.on_code_actions(server, &result),
@@ -284,15 +284,29 @@ impl<B: Backend> App<B> {
 
     /// One location: jump there. Several: fill the quickfix list, jump to
     /// the first one and list them.
-    fn on_locations(&mut self, result: &Json, enc: Encoding, noun: &str) {
+    fn on_locations(&mut self, result: &Json, enc: Encoding, noun: &str, picker: bool) {
         let items: Vec<QuickfixItem> = locations(result)
             .iter()
             .filter_map(|(uri, range)| self.quickfix_item(uri, range, enc))
             .collect();
-        let items_is_empty = items.is_empty();
+        // A picker of references does not jump yet: its accept centers.
+        let jumped = match items.len() {
+            0 => false,
+            1 => true,
+            _ => !picker,
+        };
         match items.as_slice() {
             [] => self.editor.set_error(format!("No {noun} found")),
             [item] => jump_to_item(&mut self.editor, item),
+            // Several references: a picker with a preview. The quickfix
+            // list has them too, for `:cnext`.
+            _ if picker => {
+                self.editor.quickfix = Quickfix {
+                    items: items.clone(),
+                    index: 0,
+                };
+                self.open_references(&items);
+            }
             _ => {
                 self.editor.quickfix = Quickfix { items, index: 0 };
                 jump_to_quickfix(&mut self.editor);
@@ -300,7 +314,7 @@ impl<B: Backend> App<B> {
                 self.editor.set_info(self.editor.quickfix.listing(&cwd));
             }
         }
-        if !items_is_empty {
+        if jumped {
             self.editor.center_pending = true;
         }
     }

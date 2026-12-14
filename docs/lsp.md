@@ -213,7 +213,7 @@ reply ──▶ App::on_reply(kind) ──▶ jump │ quickfix │ popup │ me
 | Keys | Request | Reply |
 |---|---|---|
 | `gd` `gD` `gy` `gI` | definition, declaration, type definition, implementation | one location: jump (and push the jump list); several: the quickfix list. After the jump, `Editor::center_pending` centers the line at the next frame, as `zz` does |
-| `gr` | references (ADR [0007](adr/0007-gr-is-references.md)) | as above |
+| `gr` | references (ADR [0007](adr/0007-gr-is-references.md)) | one location: jump; several: a `references` picker with a preview (`App::open_references`). Each row is `path:line:col text`, with the path relative to the project root. `<CR>` jumps and pushes the jump list; `<C-s>` and `<C-v>` open a split. The quickfix list also has them, for `]q` and `[q` |
 | `K`, `<Space>k` | hover | a Markdown popup (see below); the next key closes it and runs |
 | `<Space>r` | rename | the prompt `rename: <word>`; the `WorkspaceEdit` changes each file |
 | `<Space>a` | code actions | a numbered menu; a pick applies the edit, then runs the command (`codeAction/resolve` first if the action has neither) |

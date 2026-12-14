@@ -16,7 +16,7 @@ above the file with a marker is the root.
 
 |gd|          go to the definition         |gD|   the declaration
 |gy|          the type definition          |gI|   the implementation
-|gr|          the references (|quickfix|)
+|gr|          the references, in a picker (|quickfix|)
 |K|           documentation in a popup
 |<Space>r|    rename in all files
 |<Space>a|    code actions

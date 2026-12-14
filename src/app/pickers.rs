@@ -20,6 +20,7 @@ use crate::core::position::clamp_normal;
 use crate::editor::document::DocId;
 use crate::editor::layout::Dir;
 use crate::editor::lsp_state::Severity;
+use crate::editor::quickfix::QuickfixItem;
 use crate::editor::{Editor, PickerRequest};
 use crate::event::Event;
 use crate::job::{self, Job, Sink, Waker};
@@ -40,6 +41,13 @@ enum EntryAction {
     SwitchBuffer(DocId),
     JumpPos(usize),
     ExCommand(String),
+    /// A reference of `gr`: like `OpenFile`, and the old place goes to the
+    /// jump list.
+    Reference {
+        path: PathBuf,
+        line: usize,
+        col: usize,
+    },
 }
 
 /// One item in any built-in picker.
@@ -74,6 +82,15 @@ impl PickerItem for Entry {
                     return;
                 }
                 jump_to_line_col(ed, *line, *col);
+            }
+            EntryAction::Reference { path, line, col } => {
+                ed.push_jump();
+                if let Err(err) = ed.open_path(path) {
+                    ed.set_error(err);
+                    return;
+                }
+                jump_to_line_col(ed, *line, *col);
+                ed.center_pending = true;
             }
             EntryAction::SwitchBuffer(doc_id) => {
                 ed.show_doc(*doc_id);
@@ -155,6 +172,40 @@ impl<B: Backend> App<B> {
         }
         self.layers.remove("picker");
         self.layers.push(Box::new(Picker::new(title, items)));
+    }
+
+    /// Open the picker of the references of `gr`. Each row is
+    /// `path:line:col text`, with the path relative to the project root.
+    pub(super) fn open_references(&mut self, items: &[QuickfixItem]) {
+        let root = self.editor.project_root();
+        let entries = items
+            .iter()
+            .map(|item| {
+                let path = item.path.strip_prefix(&root).unwrap_or(&item.path);
+                Entry {
+                    severity: None,
+                    label: format!(
+                        "{}:{}:{} {}",
+                        path.display(),
+                        item.line + 1,
+                        item.col + 1,
+                        item.text
+                    ),
+                    preview: Some(PreviewTarget::File {
+                        path: item.path.clone(),
+                        line: item.line,
+                    }),
+                    action: EntryAction::Reference {
+                        path: item.path.clone(),
+                        line: item.line,
+                        col: item.col,
+                    },
+                }
+            })
+            .collect();
+        self.layers.remove("picker");
+        self.layers
+            .push(Box::new(Picker::new("references", entries)));
     }
 
     /// A waker for the background jobs of the layers: it sends `Event::Job` on
