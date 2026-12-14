@@ -11,6 +11,7 @@
 
 use super::{Context, first_non_blank_at};
 use crate::command;
+use crate::core::autopair::{self, Act};
 use crate::core::changeset::{ChangeSet, Edit};
 use crate::core::chars::{CharClass, char_class};
 use crate::core::cursor::Cursor;
@@ -83,10 +84,13 @@ command!(
     delete_backward,
     "Delete the char before the cursor; at column 0, join the lines",
     |cx| {
-        edit_each(cx.editor, |_, pos| {
+        let pairs = cx.editor.config.options.autopairs;
+        edit_each(cx.editor, |text, pos| {
+            // Between `(` and `)`, delete both.
+            let both = pairs && autopair::between_pair(text, pos);
             (pos > 0).then(|| Edit {
                 start: pos - 1,
-                end: pos,
+                end: pos + usize::from(both),
                 text: None,
             })
         });
@@ -226,6 +230,53 @@ pub fn insert_text(editor: &mut Editor, s: &str) {
             text: Some(s.to_string()),
         })
     });
+}
+
+/// Type the char `c` at each cursor. With `Options::autopairs`, an opening
+/// bracket or quote also inserts its partner, and a closing char moves over
+/// the partner (`core::autopair`). Each cursor decides for itself.
+pub fn type_char(editor: &mut Editor, c: char) {
+    if !editor.config.options.autopairs {
+        return insert_text(editor, &c.to_string());
+    }
+    let (view, doc) = editor.current_mut();
+    let acts: Vec<Act> = view
+        .cursors
+        .iter()
+        .map(|cur| autopair::decide(&doc.text, cur.pos.min(doc.text.len_chars()), c))
+        .collect();
+    let at = |text: &ropey::Rope, pos: usize| autopair::decide(text, pos, c);
+    edit_each(editor, |text, pos| match at(text, pos) {
+        Act::Jump(_) => None,
+        Act::Pair(close) => Some(Edit {
+            start: pos,
+            end: pos,
+            text: Some(format!("{c}{close}")),
+        }),
+        Act::Plain => Some(Edit {
+            start: pos,
+            end: pos,
+            text: Some(c.to_string()),
+        }),
+    });
+    let (view, _) = editor.current_mut();
+    for (cursor, act) in view.cursors.iter_mut().zip(&acts) {
+        match *act {
+            Act::Pair(_) => cursor.pos -= 1,
+            Act::Jump(n) => cursor.pos += n,
+            Act::Plain => {}
+        }
+        cursor.want_col = None;
+    }
+    if let Some(session) = editor.insert.as_mut() {
+        match acts.first() {
+            Some(Act::Pair(_)) => {
+                session.typed.pop();
+            }
+            Some(Act::Jump(_)) => session.typed.push(c),
+            _ => {}
+        }
+    }
 }
 
 /// On `<Esc>`: insert the typed text `count - 1` more times. The caller

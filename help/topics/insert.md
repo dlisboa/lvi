@@ -16,6 +16,9 @@ leaves it. One insert session is one undo step, and |.| repeats it.
 |i_<C-k>|       the signature of the call (|lsp|)
 |i_<C-x><C-o>|  complete with the language server
 
+Typing `(` `[` `{` `"` `'` or a backtick also inserts the closing char, and
+typing the closing char moves over it (|'autopairs'|).
+
 `<C-r>{reg}` inserts the text of a register. `<C-o>` runs one normal-mode
 command, then insert mode goes on.
 

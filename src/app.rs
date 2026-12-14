@@ -357,7 +357,7 @@ impl<B: Backend> App<B> {
             };
             commands::execute(&mut self.editor, resolved);
         } else if let Some(c) = key.plain_char() {
-            insert::insert_text(&mut self.editor, &c.to_string());
+            insert::type_char(&mut self.editor, c);
             self.auto_complete(c);
         }
     }

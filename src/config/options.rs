@@ -139,6 +139,8 @@ pub struct Options {
     pub colorcolumn: Option<usize>,
     /// Wrap long lines onto multiple screen rows.
     pub soft_wrap: bool,
+    /// Insert the closing bracket or quote when the opening one is typed.
+    pub autopairs: bool,
     /// Use the mouse: click to move the cursor, drag to select, wheel to
     /// scroll. When off, the terminal keeps the mouse.
     pub mouse: bool,
@@ -187,6 +189,7 @@ impl Default for Options {
             show_whitespace: false,
             colorcolumn: None,
             soft_wrap: false,
+            autopairs: true,
             mouse: true,
             inline_diagnostics: InlineDiagnostics::CursorLine,
             shell_popup: ShellPopup::Center,
