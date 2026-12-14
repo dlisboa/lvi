@@ -13,7 +13,9 @@ after `<` or `&` (a Rust lifetime), is a single char.
 Typing the closing char while the pair is open on the line moves the
 cursor behind the closing char, over any text between. In `foo(a b)`
 with the cursor after `a`, typing `)` puts the cursor after the `)`.
-Inside a string, typing the quote moves behind the closing quote. Each
+Inside a string, typing the quote moves behind the closing quote. A
+char after a backslash is text, for every pair: `\"` does not close the
+string, and `\)` does not close a `(`. Typing `\(` inserts one `(`. Each
 cursor decides for itself.
 
 |i_<BS>| between an empty pair deletes both chars.

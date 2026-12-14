@@ -73,3 +73,14 @@ fn each_cursor_decides() {
     h.keys("A(");
     assert_eq!(h.text(), "a()\nb()\n");
 }
+
+#[test]
+fn escaped_chars_stay_in_the_pair() {
+    assert_eq!(run("|\n", "i\"foo\\\""), "\"foo\\\"|\"\n");
+    assert_eq!(run("|\n", "i'foo\\'"), "'foo\\'|'\n");
+    assert_eq!(run("|\n", "i\"foo\\\"bar\""), "\"foo\\\"bar\"|\n");
+    assert_eq!(run("|\n", "i(a\\)"), "(a\\)|)\n");
+    assert_eq!(run("|\n", "i(a\\) b)"), "(a\\) b)|\n");
+    assert_eq!(run("|\n", "i[\\]"), "[\\]|]\n");
+    assert_eq!(run("|\n", "i\\("), "\\(|\n");
+}

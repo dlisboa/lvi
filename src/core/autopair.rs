@@ -7,10 +7,12 @@
 //! )      foo(a| b)     foo(a b)|     jump over the text, too
 //! "      foo|          foo"|"        quote: pair
 //! "      foo"bar|"     foo"bar"|     quote inside a string: jump
+//! "      "foo\|"       "foo\"|"      after a backslash: plain
 //! '      don|          don'|         apostrophe after a word: plain
 //! ```
 //!
-//! Only the line of the cursor counts. An opening char makes a pair only
+//! A char after a backslash is text: it makes no pair, and it is not
+//! counted as a bracket or a quote. Only the line of the cursor counts. An opening char makes a pair only
 //! if the next char is the end of the line, a blank or a closing bracket,
 //! so `(` before a word stays a single `(`. A closing char jumps only if
 //! an unmatched opening char is before the cursor on the line, and an
@@ -60,66 +62,116 @@ fn is_word(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
 
-/// The chars of the line of `pos` before the cursor, and the ones after.
-fn split_line(text: &Rope, pos: usize) -> (Vec<char>, Vec<char>) {
-    let pos = pos.min(text.len_chars());
-    let line = text.char_to_line(pos);
-    let start = text.line_to_char(line);
-    let end = start + line_len_no_eol(text, line);
-    let at = pos.min(end);
-    (
-        text.slice(start..at).chars().collect(),
-        text.slice(at..end).chars().collect(),
-    )
+/// The line of the cursor: its chars, where the cursor is, and which chars
+/// a backslash escapes. An escaped char is text, not a bracket or a quote.
+struct Line {
+    chars: Vec<char>,
+    at: usize,
+    escaped: Vec<bool>,
+}
+
+impl Line {
+    fn new(text: &Rope, pos: usize) -> Self {
+        let pos = pos.min(text.len_chars());
+        let line = text.char_to_line(pos);
+        let start = text.line_to_char(line);
+        let end = start + line_len_no_eol(text, line);
+        let chars: Vec<char> = text.slice(start..end).chars().collect();
+        let mut run = 0;
+        let escaped = (0..=chars.len())
+            .map(|i| {
+                let odd = run % 2 == 1;
+                run = if chars.get(i) == Some(&'\\') {
+                    run + 1
+                } else {
+                    0
+                };
+                odd
+            })
+            .collect();
+        Self {
+            at: (pos - start).min(chars.len()),
+            chars,
+            escaped,
+        }
+    }
+
+    /// The chars before the cursor, nearest first, with their escape flag.
+    fn before(&self) -> impl Iterator<Item = (char, bool)> + '_ {
+        (0..self.at).rev().map(|i| (self.chars[i], self.escaped[i]))
+    }
+
+    /// The chars from the cursor on, with their escape flag.
+    fn after(&self) -> impl Iterator<Item = (char, bool)> + '_ {
+        (self.at..self.chars.len()).map(|i| (self.chars[i], self.escaped[i]))
+    }
+
+    /// The char before the cursor.
+    fn prev(&self) -> Option<char> {
+        self.at.checked_sub(1).map(|i| self.chars[i])
+    }
+
+    /// The char after the cursor.
+    fn next(&self) -> Option<char> {
+        self.chars.get(self.at).copied()
+    }
 }
 
 /// True if `next` (the char after the cursor) lets an opening char make a
 /// pair: the end of the line, a blank or a closing bracket.
-fn pair_allowed(next: Option<&char>) -> bool {
-    next.is_none_or(|&c| c.is_whitespace() || opener(c).is_some())
+fn pair_allowed(next: Option<char>) -> bool {
+    next.is_none_or(|c| c.is_whitespace() || opener(c).is_some())
 }
 
-/// What typing `c` at `pos` does.
+/// What typing `c` at `pos` does. A char after a backslash is plain, so
+/// `\(`, `\)` and `\"` are text.
 pub fn decide(text: &Rope, pos: usize, c: char) -> Act {
-    let (before, after) = split_line(text, pos);
+    let line = Line::new(text, pos);
+    if line.escaped[line.at] {
+        return Act::Plain;
+    }
     if let Some(open) = opener(c) {
-        return jump_closer(&before, &after, open, c);
+        return jump_closer(&line, open, c);
     }
     if let Some(close) = closer(c) {
-        return if pair_allowed(after.first()) {
+        return if pair_allowed(line.next()) {
             Act::Pair(close)
         } else {
             Act::Plain
         };
     }
     if is_quote(c) {
-        return quote(&before, &after, c);
+        return quote(&line, c);
     }
     Act::Plain
 }
 
 /// `c` closes `open`: jump if the pair is open on this line.
-fn jump_closer(before: &[char], after: &[char], open: char, c: char) -> Act {
+fn jump_closer(line: &Line, open: char, c: char) -> Act {
     let mut depth = 0usize;
-    let opened = before.iter().rev().any(|&b| {
+    let mut opened = false;
+    for (b, escaped) in line.before() {
+        if escaped {
+            continue;
+        }
         if b == c {
             depth += 1;
-            false
         } else if b == open {
             if depth == 0 {
-                return true;
+                opened = true;
+                break;
             }
             depth -= 1;
-            false
-        } else {
-            false
         }
-    });
+    }
     if !opened {
         return Act::Plain;
     }
     depth = 0;
-    for (i, &a) in after.iter().enumerate() {
+    for (i, (a, escaped)) in line.after().enumerate() {
+        if escaped {
+            continue;
+        }
         if a == open {
             depth += 1;
         } else if a == c {
@@ -132,38 +184,33 @@ fn jump_closer(before: &[char], after: &[char], open: char, c: char) -> Act {
     Act::Plain
 }
 
-/// The number of unescaped `q` in `chars`.
-fn count_quotes(chars: &[char], q: char) -> usize {
-    chars
-        .iter()
-        .enumerate()
-        .filter(|&(i, &c)| c == q && (i == 0 || chars[i - 1] != '\\'))
-        .count()
-}
-
-fn quote(before: &[char], after: &[char], q: char) -> Act {
-    let inside = count_quotes(before, q) % 2 == 1;
-    if inside && let Some(i) = after.iter().position(|&a| a == q) {
+fn quote(line: &Line, q: char) -> Act {
+    let inside = line.before().filter(|&(c, e)| c == q && !e).count() % 2 == 1;
+    if inside && let Some(i) = line.after().position(|(a, e)| a == q && !e) {
         return Act::Jump(i + 1);
     }
-    let prev = before.last().copied();
+    let prev = line.prev();
     // A `'` after a word is an apostrophe; after `<` or `&` it starts a
     // Rust lifetime.
     let apostrophe = q == '\'' && (prev.is_some_and(is_word) || matches!(prev, Some('<' | '&')));
-    if apostrophe || prev == Some(q) || !pair_allowed(after.first()) {
+    if apostrophe || prev == Some(q) || !pair_allowed(line.next()) {
         return Act::Plain;
     }
     Act::Pair(q)
 }
 
 /// True if the cursor is between an empty pair, `(|)` or `"|"`: the
-/// chars before and after the cursor match. `<BS>` deletes both.
+/// chars before and after the cursor match. `<BS>` deletes both. An
+/// escaped opening char, as in `\(|)`, is not a pair.
 pub fn between_pair(text: &Rope, pos: usize) -> bool {
-    let (before, after) = split_line(text, pos);
-    match (before.last(), after.first()) {
-        (Some(&o), Some(&c)) => closer(o) == Some(c) || (is_quote(o) && o == c),
-        _ => false,
-    }
+    let line = Line::new(text, pos);
+    let Some((o, escaped)) = line.before().next() else {
+        return false;
+    };
+    !escaped
+        && line
+            .next()
+            .is_some_and(|c| closer(o) == Some(c) || (is_quote(o) && o == c))
 }
 
 #[cfg(test)]
@@ -213,6 +260,28 @@ mod tests {
         assert_eq!(act("foo\"bar| test\"", '"'), Act::Jump(6));
         assert_eq!(act("foo\"|\"", '"'), Act::Jump(1));
         assert_eq!(act("x = 'ab|'", '\''), Act::Jump(1));
+    }
+
+    #[test]
+    fn escaped_chars_are_plain() {
+        assert_eq!(act("\"foo\\| \"", '"'), Act::Plain);
+        assert_eq!(act("'foo\\| '", '\''), Act::Plain);
+        assert_eq!(act("\"foo\\\\| \"", '"'), Act::Jump(2));
+        assert_eq!(act("foo \\|", '"'), Act::Plain);
+        assert_eq!(act("foo \\|", '('), Act::Plain);
+        assert_eq!(act("(a\\|)", ')'), Act::Plain);
+        assert_eq!(act("(a\\|", '['), Act::Plain);
+    }
+
+    #[test]
+    fn escaped_chars_do_not_count() {
+        // `\)` is text, so the jump goes to the last `)`.
+        assert_eq!(act("(a| \\) )", ')'), Act::Jump(5));
+        // `\(` does not open a pair.
+        assert_eq!(act("\\(a|)", ')'), Act::Plain);
+        // `\"` is not a closing quote.
+        assert_eq!(act("\"a| \\\" b\"", '"'), Act::Jump(6));
+        assert!(!between_pair(&Rope::from_str("\\()"), 2));
     }
 
     #[test]
