@@ -3,8 +3,10 @@
 lvi starts a language server for a file when one is installed for its
 language: rust-analyzer, typescript-language-server, gopls, basedpyright or
 pyright, clangd, lua-language-server, marksman, taplo, the vscode json,
-css and html servers, bash-language-server. `lvi --health` shows which ones
-it finds (|--health|).
+css and html servers, bash-language-server, ruby-lsp or solargraph.
+`lvi --health` shows which ones it finds (|--health|).
+
+ruby-lsp needs a `Gemfile.lock` next to the `Gemfile` of the project.
 
 |gd|          go to the definition         |gD|   the declaration
 |gy|          the type definition          |gI|   the implementation

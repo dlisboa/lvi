@@ -2,9 +2,11 @@
 //! handshake, document sync, diagnostics and crashes.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use lvi::config::Config;
+use lvi::lsp::client::Spawner;
 use lvi::lsp::json::Json;
 use lvi::lsp::registry::health;
 use lvi::obj;
@@ -177,6 +179,55 @@ fn health_lists_servers() {
     assert!(report.contains("rust-analyzer"), "{report}");
     assert!(report.contains("rust"));
     assert!(report.contains("root:"));
+    assert!(report.contains("\n  ruby-lsp\n"), "{report}");
+    assert!(report.contains("\n  solargraph stdio\n"), "{report}");
+    assert!(report.contains("languages: ruby"), "{report}");
+}
+
+/// A spawner that records the program and root of each start, then
+/// starts `fake`.
+fn recording(fake: &FakeLsp, seen: &Arc<Mutex<Vec<(String, PathBuf)>>>) -> Spawner {
+    let inner = fake.spawner();
+    let seen = Arc::clone(seen);
+    Arc::new(move |spec, root: &Path| {
+        let entry = (spec.program().to_string(), root.to_path_buf());
+        seen.lock().expect("lock").push(entry);
+        inner(spec, root)
+    })
+}
+
+#[test]
+fn ruby_file_starts_ruby_lsp() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/test-tmp/lsp_ruby");
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(dir.join("lib")).expect("create the project");
+    fs::write(dir.join("Gemfile"), "source \"https://rubygems.org\"\n").expect("write");
+    fs::write(dir.join("lib/app.rb"), "puts 1\n").expect("write app.rb");
+    let fake = FakeLsp::new();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let mut h = Harness::with_lsp(recording(&fake, &seen));
+    h.keys(&format!(":e {}<CR>", dir.join("lib/app.rb").display()));
+    h.wait_until(|_| fake.count("textDocument/didOpen") == 1);
+    assert_eq!(
+        *seen.lock().expect("lock"),
+        [("ruby-lsp".into(), dir.clone())]
+    );
+    let init = &fake.received()[0];
+    let root = init.path(&["params", "rootUri"]).and_then(Json::as_str);
+    assert_eq!(root, Some(format!("file://{}", dir.display()).as_str()));
+    let open = &fake.messages("textDocument/didOpen")[0];
+    let id = open.path(&["params", "textDocument", "languageId"]);
+    assert_eq!(id.and_then(Json::as_str), Some("ruby"));
+    h.keys(&format!(":e {}<CR>", dir.join("Gemfile").display()));
+    // The event that attaches a document does not open it. The next
+    // event sends `didOpen`.
+    h.keys("<Esc>");
+    h.wait_until(|_| fake.count("textDocument/didOpen") == 2);
+    assert_eq!(
+        seen.lock().expect("lock").len(),
+        1,
+        "one server for the root"
+    );
 }
 
 #[test]

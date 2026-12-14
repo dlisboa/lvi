@@ -70,6 +70,19 @@ Code: `src/lsp/registry.rs`, `src/config/lsp.rs`.
 3. If a live server for `(spec, root)` exists, use it. Else start one. If it does not start (the
    program is not on `PATH`), remember the failure and try the next spec.
 
+`LspConfig::defaults` has the default specs. For Ruby there are two: `ruby-lsp`, then
+`solargraph stdio`. Both use the root markers `Gemfile`, `.ruby-version`, `Rakefile` and `.git`.
+`language_for` gives the `ruby` language to `.rb`, `.rake`, `.gemspec` and `.ru` files, to
+`Gemfile`, `Rakefile`, `Guardfile`, `Capfile` (and other Ruby DSL files), and to files with a
+`ruby` shebang.
+
+ruby-lsp has two requirements in the project root:
+
+- If the root has a `Gemfile`, it must also have a `Gemfile.lock`. Without the lock file,
+  ruby-lsp writes "Run `bundle install`" to its log (`:lsp-log`) and exits.
+- ruby-lsp writes a composed bundle to `.ruby-lsp/` in the root and runs `bundle install` for
+  it. If that fails, it continues without the composed bundle.
+
 ```mermaid
 sequenceDiagram
   participant A as App
@@ -246,8 +259,11 @@ colors as a path in the editor.
 
 ### A real server
 
-`tests/lsp_real.rs` runs goto, rename and completion against rust-analyzer. It is ignored by
-default; run it with `cargo test --test lsp_real -- --ignored`. `shots/p2d-lsp.keys` takes the
+`tests/lsp_real.rs` runs goto, rename and completion against rust-analyzer, and goto against
+ruby-lsp (fixture `tests/fixtures/ruby-demo`). The tests are ignored by default; run them with
+`cargo test --test lsp_real -- --ignored`. Each server must be on `PATH`. A version manager such
+as mise puts `ruby-lsp` on `PATH` only in a shell where it is active; else add its shims
+directory to `PATH`. `shots/p2d-lsp.keys` takes the
 pictures below with the release binary.
 
 ![A diagnostic in the gutter and on the message line](screenshots/p2d-lsp-diagnostic.png)

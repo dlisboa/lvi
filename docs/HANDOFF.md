@@ -68,7 +68,8 @@ uses the terminal's own colors (`Theme::text` is empty); shades come from the te
   some tests.
 - The real-terminal start-up (`app::run_in_terminal`) queries the terminal (OSC 11). The test VT
   (`testing/vt.rs`) does not answer; lvi then waits up to 150 ms.
-- `tests/lsp_real.rs` is ignored; run it with `-- --ignored` when rust-analyzer is installed.
+- `tests/lsp_real.rs` is ignored; run it with `-- --ignored` when rust-analyzer and ruby-lsp
+  are installed.
 
 ## Current status (Phase 3 complete, `v0.3.0`)
 
