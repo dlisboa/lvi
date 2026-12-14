@@ -301,7 +301,7 @@ impl<B: Backend> App<B> {
             }
         }
         if !items_is_empty {
-            crate::commands::scroll::center_cursor(&mut self.editor);
+            self.editor.center_pending = true;
         }
     }
 

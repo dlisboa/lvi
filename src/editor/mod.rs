@@ -210,6 +210,10 @@ pub struct Editor {
     /// The area of all windows in the last frame (the screen without the
     /// command line).
     pub views_area: Rect,
+    /// Center the focused view on its cursor at the next `prepare_frame`,
+    /// when the window areas are known. A goto into a file that was just
+    /// opened sets this: its view has no size before the next frame.
+    pub center_pending: bool,
     /// The current mode.
     pub mode: Mode,
     /// The message on the last row, if any.
@@ -301,6 +305,7 @@ impl Editor {
             focus: ViewId(0),
             layout: Layout::Leaf(ViewId(0)),
             prev_focus: None,
+            center_pending: false,
             alternate: None,
             cmd_history: Vec::new(),
             search_history: Vec::new(),
@@ -704,6 +709,9 @@ impl Editor {
                 view.area = area;
             }
         }
+        if std::mem::take(&mut self.center_pending) {
+            self.center_focused();
+        }
         let opts = self.config.options.clone();
         for view in self.views.values_mut() {
             if let Some(doc) = self.docs.get(&view.doc) {
@@ -717,6 +725,16 @@ impl Editor {
                 );
             }
         }
+    }
+
+    /// Scroll the focused view so that the cursor line is in the middle
+    /// (`zz`).
+    pub fn center_focused(&mut self) {
+        let (view, doc) = self.current_mut();
+        let pos = view.cursors.primary().pos.min(doc.text.len_chars());
+        let line = doc.text.char_to_line(pos);
+        let rows = usize::from(view.text_area().h);
+        view.top_line = line.saturating_sub(rows.saturating_sub(1) / 2);
     }
 
     /// Scroll the focused view to its cursor, in its current area. Motions

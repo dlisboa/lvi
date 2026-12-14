@@ -104,6 +104,23 @@ fn gd_centers_the_definition() {
 }
 
 #[test]
+fn gd_centers_in_another_file() {
+    let fake = FakeLsp::new();
+    let (mut h, dir) = start("lspf_gd_center_file", &fake);
+    fs::write(dir.join("src/lib.rs"), "line\n".repeat(200)).expect("write lib.rs");
+    let lib = uri(&dir, "lib.rs");
+    fake.on("textDocument/definition", move |_| {
+        location(&lib, 100, 0, 100, 4)
+    });
+    h.keys("gd");
+    h.wait_until(|h| current_name(h).ends_with("lib.rs"));
+    h.app.render().expect("render");
+    let view = h.app.editor.current().0;
+    let rows = usize::from(view.text_area().h);
+    assert_eq!(view.top_line, 100 - (rows - 1) / 2);
+}
+
+#[test]
 fn gd_opens_other_file() {
     let fake = FakeLsp::new();
     let (mut h, dir) = start("lspf_gd_file", &fake);
