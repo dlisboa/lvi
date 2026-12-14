@@ -84,6 +84,7 @@ fn take_startuptime(mut args: Vec<String>) -> Result<Vec<String>, String> {
 /// message line. Without a file, show the start screen.
 fn editor_with(file: Option<&Path>) -> Editor {
     let mut editor = Editor::new(Config::load());
+    editor.set_root_from(file);
     if let Some(path) = file {
         match editor.open_path(path) {
             Ok(message) => editor.set_info(message),

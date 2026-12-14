@@ -289,6 +289,7 @@ fn cd(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
     };
     std::env::set_current_dir(&target)
         .map_err(|e| format!("E344: Can't find directory {}: {e}", target.display()))?;
+    editor.root = std::env::current_dir().map_err(|e| e.to_string())?;
     pwd(editor, args)
 }
 
