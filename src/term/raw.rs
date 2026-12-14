@@ -52,6 +52,7 @@ fn restore_sequence() -> String {
         escape::DISABLE_KEY_REPORTING,
         escape::DISABLE_BRACKETED_PASTE,
         escape::DISABLE_FOCUS_EVENTS,
+        escape::DISABLE_SCHEME_EVENTS,
         escape::DEFAULT_CURSOR_SHAPE,
         escape::SHOW_CURSOR,
         escape::SYNC_END,
@@ -105,10 +106,12 @@ pub fn resume() -> io::Result<()> {
     let mut out = io::stdout();
     write!(
         out,
-        "{}{}{}",
+        "{}{}{}{}{}",
         escape::ENTER_ALT_SCREEN,
         escape::ENABLE_BRACKETED_PASTE,
-        escape::ENABLE_KEY_REPORTING
+        escape::ENABLE_KEY_REPORTING,
+        escape::ENABLE_FOCUS_EVENTS,
+        escape::ENABLE_SCHEME_EVENTS
     )?;
     out.flush()
 }

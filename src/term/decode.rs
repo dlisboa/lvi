@@ -16,6 +16,7 @@
 use std::time::Duration;
 
 use crate::input::key::{KeyCode, KeyEvent, Mods};
+use crate::ui::theme::Rgb;
 
 /// How long to wait after a lone `ESC` before it is the Esc key.
 pub const ESC_TIMEOUT: Duration = Duration::from_millis(25);
@@ -38,6 +39,11 @@ pub enum DecodedInput {
     FocusGained,
     /// The terminal window lost the focus.
     FocusLost,
+    /// The terminal changed its color scheme (mode 2031). The new
+    /// background is not known yet: the app asks for it.
+    SchemeChanged,
+    /// The reply to an OSC 11 query: the background color.
+    Background(Rgb),
 }
 
 /// Turns bytes into `DecodedInput`s. See the module doc.
@@ -196,6 +202,7 @@ fn parse_escape(buf: &[u8]) -> Parse {
     match buf.get(1) {
         None => Parse::Incomplete,
         Some(b'[') => parse_csi(buf),
+        Some(b']') => parse_osc(buf),
         Some(b'O') => parse_ss3(buf),
         Some(0x1b) => Parse::Got(
             1,
@@ -208,6 +215,24 @@ fn parse_escape(buf: &[u8]) -> Parse {
             Parse::Incomplete => Parse::Incomplete,
             _ => Parse::Skip(1),
         },
+    }
+}
+
+/// `ESC ] 11 ; rgb:r/g/b ST`: the reply to an OSC 11 query. `ST` is `BEL`
+/// or `ESC \`. Any other OSC string is dropped.
+fn parse_osc(buf: &[u8]) -> Parse {
+    let st = buf.iter().enumerate().skip(2).find_map(|(i, &b)| match b {
+        0x07 => Some((i, i + 1)),
+        0x1b if buf.get(i + 1) == Some(&b'\\') => Some((i, i + 2)),
+        _ => None,
+    });
+    match st {
+        Some((end, n)) => match crate::term::probe::parse_background_reply(&buf[..end]) {
+            Some(rgb) => Parse::Got(n, DecodedInput::Background(rgb)),
+            None => Parse::Skip(n),
+        },
+        None if buf.len() > MAX_CSI_LEN * 4 => Parse::Skip(1),
+        None => Parse::Incomplete,
     }
 }
 
@@ -236,6 +261,9 @@ fn parse_csi(buf: &[u8]) -> Parse {
             Parse::Incomplete
         };
     };
+    if buf[fin] == b'n' && buf[2..fin].starts_with(b"?997;") {
+        return Parse::Got(fin + 1, DecodedInput::SchemeChanged);
+    }
     let params = csi_params(&buf[2..fin]);
     let mods = Mods::from_xterm_param(params.get(1).copied().unwrap_or(1));
     let n = fin + 1;
@@ -340,6 +368,35 @@ mod tests {
 
     fn decode(bytes: &[u8]) -> Vec<String> {
         keys(Decoder::default().feed(bytes))
+    }
+
+    #[test]
+    fn background_reply_with_both_terminators() {
+        let mut d = Decoder::default();
+        assert_eq!(
+            d.feed(b"\x1b]11;rgb:ffff/ffff/ffff\x1b\\"),
+            vec![DecodedInput::Background((255, 255, 255))]
+        );
+        assert_eq!(
+            d.feed(b"\x1b]11;rgb:00/00/00\x07"),
+            vec![DecodedInput::Background((0, 0, 0))]
+        );
+    }
+
+    #[test]
+    fn background_reply_split_across_reads() {
+        let mut d = Decoder::default();
+        assert_eq!(d.feed(b"\x1b]11;rgb:ff/ff"), Vec::new());
+        assert_eq!(
+            d.feed(b"/ff\x1b\\"),
+            vec![DecodedInput::Background((255, 255, 255))]
+        );
+    }
+
+    #[test]
+    fn scheme_change_report() {
+        let mut d = Decoder::default();
+        assert_eq!(d.feed(b"\x1b[?997;2n"), vec![DecodedInput::SchemeChanged]);
     }
 
     #[test]

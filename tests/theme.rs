@@ -171,3 +171,20 @@ fn markdown_scopes_have_styles() {
         assert_ne!(theme.get("markup.bold"), theme.get("markup.italic"));
     }
 }
+
+#[test]
+fn theme_follows_a_new_terminal_background() {
+    use lvi::app::App;
+    use lvi::editor::Editor;
+    use lvi::event::Event;
+    use lvi::term::backend::TestBackend;
+
+    let mut editor = Editor::new(lvi::config::Config::default());
+    editor.config.theme = resolve(&ThemeChoice::Auto, Some((0, 0, 0)), || true);
+    let dark_cursorline = editor.config.theme.cursorline;
+    let mut app = App::new(editor, TestBackend::new(20, 3));
+    app.handle_event(Event::Background((255, 255, 255)));
+    let theme = &app.editor.config.theme;
+    assert!(theme.palette.light);
+    assert_ne!(theme.cursorline, dark_cursorline);
+}

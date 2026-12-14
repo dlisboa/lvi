@@ -56,6 +56,11 @@ pub trait Backend {
     fn resume(&mut self) -> io::Result<()> {
         Ok(())
     }
+
+    /// Ask the terminal for its background color (OSC 11). The reply
+    /// comes on stdin and arrives as `Event::Background`. A backend
+    /// without a terminal does nothing.
+    fn request_background(&mut self) {}
 }
 
 /// The real terminal, or any writer in tests.
@@ -117,6 +122,15 @@ impl<W: Write> Backend for TerminalBackend<W> {
 
     fn resume(&mut self) -> io::Result<()> {
         super::raw::resume()
+    }
+
+    fn request_background(&mut self) {
+        if std::env::var_os("LVI_BACKGROUND").is_none() {
+            let _ = self
+                .out
+                .write_all(super::escape::QUERY_BACKGROUND.as_bytes());
+            let _ = self.out.flush();
+        }
     }
 
     fn draw(&mut self, frame: &Surface, prev: &Surface, cursor: CursorState) -> io::Result<()> {

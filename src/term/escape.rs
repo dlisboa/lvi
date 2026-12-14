@@ -29,6 +29,14 @@ pub const DISABLE_BRACKETED_PASTE: &str = "\x1b[?2004l";
 pub const ENABLE_FOCUS_EVENTS: &str = "\x1b[?1004h";
 /// Stop reporting focus changes.
 pub const DISABLE_FOCUS_EVENTS: &str = "\x1b[?1004l";
+/// Ask the terminal to report a change of its color scheme (mode 2031,
+/// `ESC [ ? 997 ; n n`). A terminal without the mode ignores this.
+pub const ENABLE_SCHEME_EVENTS: &str = "\x1b[?2031h";
+/// Stop reporting color scheme changes.
+pub const DISABLE_SCHEME_EVENTS: &str = "\x1b[?2031l";
+/// Ask for the background color (OSC 11). The reply is
+/// `ESC ] 11 ; rgb:… ST`.
+pub const QUERY_BACKGROUND: &str = "\x1b]11;?\x1b\\";
 /// Ask the terminal to use the kitty keyboard protocol, level 1: keys that
 /// have no distinct legacy code (Ctrl with a digit, for example `<C-9>`)
 /// arrive as `ESC [ code ; mods u`. A terminal without the protocol ignores

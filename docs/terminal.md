@@ -132,6 +132,9 @@ sequence that is not here, a test fails. Add each new sequence here and in `esca
 | `DISABLE_BRACKETED_PASTE` | `ESC [?2004l` | Stop marking pasted text. |
 | `ENABLE_FOCUS_EVENTS` | `ESC [?1004h` | Report focus changes. |
 | `DISABLE_FOCUS_EVENTS` | `ESC [?1004l` | Stop reporting focus changes. |
+| `ENABLE_SCHEME_EVENTS` | `ESC [?2031h` | Report color scheme changes as `ESC [ ? 997 ; n n`. A terminal without it ignores this. |
+| `DISABLE_SCHEME_EVENTS` | `ESC [?2031l` | Stop reporting color scheme changes. |
+| `QUERY_BACKGROUND` | `ESC ] 11 ; ? ESC \\` | Ask for the background color. |
 | `ENABLE_KEY_REPORTING` | `ESC [>1u` | Kitty keyboard protocol, level 1: `Ctrl`+digit and other keys with no legacy code arrive as `ESC [ code ; mods u`. A terminal without it ignores this. |
 | `DISABLE_KEY_REPORTING` | `ESC [<u` | Go back to the earlier key mode. |
 | `RESET_STYLE` | `ESC [0m` | Reset colors and attributes. |
@@ -142,7 +145,16 @@ sequence that is not here, a test fails. Add each new sequence here and in `esca
 | `sgr(style)` | `ESC [ … m` | Colors and attributes (Task 1.6). |
 
 The restore sequence (`raw::restore_terminal`) is: `RESET_STYLE`, `DISABLE_BRACKETED_PASTE`,
-`DISABLE_FOCUS_EVENTS`, `DEFAULT_CURSOR_SHAPE`, `SHOW_CURSOR`, `SYNC_END`, `LEAVE_ALT_SCREEN`.
+`DISABLE_FOCUS_EVENTS`, `DISABLE_SCHEME_EVENTS`, `DEFAULT_CURSOR_SHAPE`, `SHOW_CURSOR`, `SYNC_END`, `LEAVE_ALT_SCREEN`.
+
+## Theme follows the terminal
+
+The theme shades (cursor line, status line, popups) start from the terminal background, which
+`term::probe` reads once at start-up. When the user switches between dark and light, the terminal
+changes its colors, but the shades stay. To fix this, lvi sends `QUERY_BACKGROUND` on each
+`FocusGained` event and on each `ESC [ ? 997 ; n n` report. The decoder turns the OSC 11 reply into
+`Event::Background`, and `App::on_background` builds the theme again with `config::themes::resolve`.
+`LVI_BACKGROUND` disables the query.
 
 ## Debugging: `lvi --keytest`
 

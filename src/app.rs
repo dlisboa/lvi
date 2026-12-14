@@ -38,7 +38,10 @@ use crate::input::keymap::{Action, Lookup};
 use crate::input::notation::parse_keys;
 use crate::input::pending::{Pending, Resolution, Resolved, Step};
 use crate::term::backend::{Backend, TerminalBackend, TestBackend};
-use crate::term::escape::{ENABLE_BRACKETED_PASTE, ENABLE_KEY_REPORTING, ENTER_ALT_SCREEN};
+use crate::term::escape::{
+    ENABLE_BRACKETED_PASTE, ENABLE_FOCUS_EVENTS, ENABLE_KEY_REPORTING, ENABLE_SCHEME_EVENTS,
+    ENTER_ALT_SCREEN,
+};
 use crate::term::raw::{self, RawMode};
 use crate::term::sys;
 use crate::ui::compositor::Compositor;
@@ -204,10 +207,25 @@ impl<B: Backend> App<B> {
                 for doc in self.editor.docs.values_mut() {
                     doc.refresh_git_branch();
                 }
+                self.backend.request_background();
             }
+            Event::SchemeChanged => self.backend.request_background(),
+            Event::Background(rgb) => self.on_background(rgb),
             // `handle_event` polls the layers after each event.
             Event::Paste(_) | Event::Resize | Event::Focus(false) | Event::Job => {}
         }
+    }
+
+    /// The terminal sent its background color. Build the theme again, so
+    /// that the shades (cursor line, status line) follow a change of the
+    /// terminal's color scheme. The frame diff then redraws the cells.
+    fn on_background(&mut self, rgb: crate::ui::theme::Rgb) {
+        let choice = self.editor.config.options.theme;
+        self.editor.config.theme = crate::config::themes::resolve(
+            &choice,
+            Some(rgb),
+            crate::term::probe::appearance_is_dark,
+        );
     }
 
     fn handle_key(&mut self, key: KeyEvent) {
@@ -523,7 +541,7 @@ pub fn run_in_terminal(mut editor: Editor) -> io::Result<()> {
     let mut out = io::stdout();
     write!(
         out,
-        "{ENTER_ALT_SCREEN}{ENABLE_BRACKETED_PASTE}{ENABLE_KEY_REPORTING}"
+        "{ENTER_ALT_SCREEN}{ENABLE_BRACKETED_PASTE}{ENABLE_KEY_REPORTING}{ENABLE_FOCUS_EVENTS}{ENABLE_SCHEME_EVENTS}"
     )?;
     out.flush()?;
     let size = sys::terminal_size();

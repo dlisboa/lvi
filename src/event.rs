@@ -47,6 +47,11 @@ pub enum Event {
     Resize,
     /// The terminal got or lost the focus.
     Focus(bool),
+    /// The terminal may have changed its color scheme (mode 2031). The
+    /// app asks for the background color again.
+    SchemeChanged,
+    /// The background color of the terminal, from an OSC 11 reply.
+    Background(crate::ui::theme::Rgb),
     /// A message from a language server, or its exit (`lsp::client`).
     Lsp(ServerId, LspEvent),
     /// A background job of a layer (a picker, the `:sh` popup) has new
@@ -62,6 +67,8 @@ impl From<DecodedInput> for Event {
             DecodedInput::Paste(text) => Event::Paste(text),
             DecodedInput::FocusGained => Event::Focus(true),
             DecodedInput::FocusLost => Event::Focus(false),
+            DecodedInput::SchemeChanged => Event::SchemeChanged,
+            DecodedInput::Background(rgb) => Event::Background(rgb),
         }
     }
 }
