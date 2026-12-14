@@ -212,7 +212,7 @@ reply ──▶ App::on_reply(kind) ──▶ jump │ quickfix │ popup │ me
 
 | Keys | Request | Reply |
 |---|---|---|
-| `gd` `gD` `gy` `gI` | definition, declaration, type definition, implementation | one location: jump (and push the jump list); several: the quickfix list |
+| `gd` `gD` `gy` `gI` | definition, declaration, type definition, implementation | one location: jump (and push the jump list); several: the quickfix list. After the jump, `scroll::center_cursor` centers the line, as `zz` does |
 | `gr` | references (ADR [0007](adr/0007-gr-is-references.md)) | as above |
 | `K`, `<Space>k` | hover | a Markdown popup (see below); the next key closes it and runs |
 | `<Space>r` | rename | the prompt `rename: <word>`; the `WorkspaceEdit` changes each file |

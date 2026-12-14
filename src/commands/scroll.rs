@@ -64,11 +64,17 @@ command!(
     scroll_cursor_center,
     "Scroll so that the cursor line is in the middle (zz)",
     |cx| {
-        let line = cursor_line(cx.editor);
-        let h = height(cx.editor);
-        cx.editor.current_mut().0.top_line = line.saturating_sub(h.saturating_sub(1) / 2);
+        center_cursor(cx.editor);
     }
 );
+
+/// Scroll the focused view so that the cursor line is in the middle, as
+/// `zz` does. The LSP jumps (`gd`) use it too.
+pub fn center_cursor(editor: &mut Editor) {
+    let line = cursor_line(editor);
+    let h = height(editor);
+    editor.current_mut().0.top_line = line.saturating_sub(h.saturating_sub(1) / 2);
+}
 
 command!(
     scroll_cursor_top,

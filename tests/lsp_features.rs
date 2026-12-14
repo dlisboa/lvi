@@ -83,6 +83,27 @@ fn gd_jumps_single() {
 }
 
 #[test]
+fn gd_centers_the_definition() {
+    let fake = FakeLsp::new();
+    let dir = project("lspf_gd_center");
+    let long = "line\n".repeat(200);
+    fs::write(dir.join("src/main.rs"), &long).expect("write main.rs");
+    let mut h = Harness::with_lsp(fake.spawner());
+    h.keys(&format!(":e {}<CR>", dir.join("src/main.rs").display()));
+    h.wait_until(|_| fake.count("textDocument/didOpen") == 1);
+    let main = uri(&dir, "main.rs");
+    fake.on("textDocument/definition", move |_| {
+        location(&main, 100, 0, 100, 4)
+    });
+    h.keys("gd");
+    h.wait_until(|h| h.app.editor.current().1.text.char_to_line(cursor(h)) == 100);
+    h.app.render().expect("render");
+    let view = h.app.editor.current().0;
+    let rows = usize::from(view.text_area().h);
+    assert_eq!(view.top_line, 100 - (rows - 1) / 2);
+}
+
+#[test]
 fn gd_opens_other_file() {
     let fake = FakeLsp::new();
     let (mut h, dir) = start("lspf_gd_file", &fake);

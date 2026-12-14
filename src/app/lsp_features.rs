@@ -289,6 +289,7 @@ impl<B: Backend> App<B> {
             .iter()
             .filter_map(|(uri, range)| self.quickfix_item(uri, range, enc))
             .collect();
+        let items_is_empty = items.is_empty();
         match items.as_slice() {
             [] => self.editor.set_error(format!("No {noun} found")),
             [item] => jump_to_item(&mut self.editor, item),
@@ -298,6 +299,9 @@ impl<B: Backend> App<B> {
                 let cwd = std::env::current_dir().unwrap_or_default();
                 self.editor.set_info(self.editor.quickfix.listing(&cwd));
             }
+        }
+        if !items_is_empty {
+            crate::commands::scroll::center_cursor(&mut self.editor);
         }
     }
 
