@@ -41,9 +41,9 @@ enum EntryAction {
     SwitchBuffer(DocId),
     JumpPos(usize),
     ExCommand(String),
-    /// A reference of `gr`: like `OpenFile`, and the old place goes to the
+    /// A location of a goto (`gr`, `gd`): like `OpenFile`, and the old place goes to the
     /// jump list.
-    Reference {
+    Location {
         path: PathBuf,
         line: usize,
         col: usize,
@@ -83,7 +83,7 @@ impl PickerItem for Entry {
                 }
                 jump_to_line_col(ed, *line, *col);
             }
-            EntryAction::Reference { path, line, col } => {
+            EntryAction::Location { path, line, col } => {
                 ed.push_jump();
                 if let Err(err) = ed.open_path(path) {
                     ed.set_error(err);
@@ -174,28 +174,24 @@ impl<B: Backend> App<B> {
         self.layers.push(Box::new(Picker::new(title, items)));
     }
 
-    /// Open the picker of the references of `gr`. Each row is
-    /// `path:line:col text`, with the path relative to the project root.
-    pub(super) fn open_references(&mut self, items: &[QuickfixItem]) {
+    /// Open a picker of the locations of a goto (`gr`, `gd`, ...). Each row
+    /// is `path:line:col text`, with the path relative to the project root,
+    /// or to the home directory (`~`).
+    pub(super) fn open_locations(&mut self, title: &str, items: &[QuickfixItem]) {
         let root = self.editor.project_root();
+        let home = std::env::var_os("HOME").map(PathBuf::from);
         let entries = items
             .iter()
             .map(|item| {
-                let path = item.path.strip_prefix(&root).unwrap_or(&item.path);
+                let path = short_path(&item.path, &root, home.as_deref());
                 Entry {
                     severity: None,
-                    label: format!(
-                        "{}:{}:{} {}",
-                        path.display(),
-                        item.line + 1,
-                        item.col + 1,
-                        item.text
-                    ),
+                    label: format!("{path}:{}:{} {}", item.line + 1, item.col + 1, item.text),
                     preview: Some(PreviewTarget::File {
                         path: item.path.clone(),
                         line: item.line,
                     }),
-                    action: EntryAction::Reference {
+                    action: EntryAction::Location {
                         path: item.path.clone(),
                         line: item.line,
                         col: item.col,
@@ -204,8 +200,7 @@ impl<B: Backend> App<B> {
             })
             .collect();
         self.layers.remove("picker");
-        self.layers
-            .push(Box::new(Picker::new("references", entries)));
+        self.layers.push(Box::new(Picker::new(title, entries)));
     }
 
     /// A waker for the background jobs of the layers: it sends `Event::Job` on
@@ -215,6 +210,17 @@ impl<B: Backend> App<B> {
         Some(Waker::new(move || {
             let _ = events.send(Event::Job);
         }))
+    }
+}
+
+/// `path` relative to `root`, else with the home directory as `~`.
+fn short_path(path: &Path, root: &Path, home: Option<&Path>) -> String {
+    if let Ok(rel) = path.strip_prefix(root) {
+        return rel.display().to_string();
+    }
+    match home.and_then(|h| path.strip_prefix(h).ok()) {
+        Some(rel) => format!("~/{}", rel.display()),
+        None => path.display().to_string(),
     }
 }
 

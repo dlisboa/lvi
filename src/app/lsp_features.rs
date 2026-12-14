@@ -16,7 +16,7 @@ use ropey::Rope;
 use super::App;
 use super::lsp::encoding;
 use super::lsp_edits::{apply_text_edits, apply_workspace_edit};
-use crate::commands::lsp::{jump_to_item, jump_to_quickfix};
+use crate::commands::lsp::jump_to_item;
 use crate::editor::document::DocId;
 use crate::editor::lsp_state::{GotoKind, LspRequest, diagnostic_at};
 use crate::editor::mode::Mode;
@@ -269,8 +269,8 @@ impl<B: Backend> App<B> {
             .as_ref()
             .map_or_else(Encoding::default, |l| encoding(&l.registry, server));
         match pending.kind {
-            RequestKind::Goto(goto) => self.on_locations(&result, enc, goto.noun(), false),
-            RequestKind::References => self.on_locations(&result, enc, "reference", true),
+            RequestKind::Goto(goto) => self.on_locations(&result, enc, goto.noun()),
+            RequestKind::References => self.on_locations(&result, enc, "reference"),
             RequestKind::Hover => self.on_hover(&result),
             RequestKind::Rename => self.on_workspace_edit(&result, enc),
             RequestKind::CodeActions => self.on_code_actions(server, &result),
@@ -282,40 +282,24 @@ impl<B: Backend> App<B> {
         }
     }
 
-    /// One location: jump there. Several: fill the quickfix list, jump to
-    /// the first one and list them.
-    fn on_locations(&mut self, result: &Json, enc: Encoding, noun: &str, picker: bool) {
+    /// One location: jump there. Several: open a picker with them (a
+    /// title from `noun`, for example `references`). The quickfix list also
+    /// has them, for `]q` and `[q`.
+    fn on_locations(&mut self, result: &Json, enc: Encoding, noun: &str) {
         let items: Vec<QuickfixItem> = locations(result)
             .iter()
             .filter_map(|(uri, range)| self.quickfix_item(uri, range, enc))
             .collect();
-        // A picker of references does not jump yet: its accept centers.
-        let jumped = match items.len() {
-            0 => false,
-            1 => true,
-            _ => !picker,
-        };
         match items.as_slice() {
             [] => self.editor.set_error(format!("No {noun} found")),
-            [item] => jump_to_item(&mut self.editor, item),
-            // Several references: a picker with a preview. The quickfix
-            // list has them too, for `:cnext`.
-            _ if picker => {
-                self.editor.quickfix = Quickfix {
-                    items: items.clone(),
-                    index: 0,
-                };
-                self.open_references(&items);
+            [item] => {
+                jump_to_item(&mut self.editor, item);
+                self.editor.center_pending = true;
             }
             _ => {
+                self.open_locations(&format!("{noun}s"), &items);
                 self.editor.quickfix = Quickfix { items, index: 0 };
-                jump_to_quickfix(&mut self.editor);
-                let cwd = std::env::current_dir().unwrap_or_default();
-                self.editor.set_info(self.editor.quickfix.listing(&cwd));
             }
-        }
-        if jumped {
-            self.editor.center_pending = true;
         }
     }
 

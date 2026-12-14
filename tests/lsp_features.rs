@@ -121,6 +121,29 @@ fn gd_centers_in_another_file() {
 }
 
 #[test]
+fn gd_with_several_definitions_opens_a_picker() {
+    let fake = FakeLsp::new();
+    let (mut h, dir) = start("lspf_gd_many", &fake);
+    let (main, lib) = (uri(&dir, "main.rs"), uri(&dir, "lib.rs"));
+    fake.on("textDocument/definition", move |_| {
+        Json::Arr(vec![
+            location(&main, 1, 8, 1, 9),
+            location(&lib, 0, 7, 0, 8),
+        ])
+    });
+    h.keys("gd");
+    h.wait_until(|h| h.app.layers.has("picker"));
+    let screen = h.screen();
+    assert!(screen.contains("definitions"), "{screen}");
+    assert!(screen.contains("src/main.rs:2:9"), "{screen}");
+    assert!(screen.contains("src/lib.rs:1:8"), "{screen}");
+    assert_eq!(h.app.editor.quickfix.items.len(), 2);
+    h.keys("<C-n><CR>");
+    assert!(current_name(&h).ends_with("lib.rs"));
+    assert_eq!(cursor(&h), 7);
+}
+
+#[test]
 fn gd_opens_other_file() {
     let fake = FakeLsp::new();
     let (mut h, dir) = start("lspf_gd_file", &fake);
