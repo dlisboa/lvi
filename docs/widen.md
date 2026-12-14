@@ -7,8 +7,8 @@ Code: `src/core/widen.rs` (the ladder), `src/commands/widen.rs` (the commands),
 
 | Key | Mode | Action |
 |---|---|---|
-| `<C-9>` | normal, visual | Select the next larger text object at each cursor. Enter charwise visual mode. |
-| `<C-0>` | visual | Go back to the range before the last `<C-9>`. Below the first step, leave visual mode. |
+| `<C-9>`, `<A-o>` | normal, visual | Select the next larger text object at each cursor. Enter charwise visual mode. |
+| `<C-0>`, `<A-i>` | visual | Go back to the range before the last `<C-9>`. Below the first step, leave visual mode. |
 
 ### The ladder
 

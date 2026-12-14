@@ -110,6 +110,17 @@ impl Pty {
         self.master.flush()
     }
 
+    /// Write `bytes` to the terminal as they are, for sequences that Vim
+    /// notation cannot say (for example `ESC [ 111 ; 3 u`).
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub fn write_raw(&mut self, bytes: &[u8]) -> io::Result<()> {
+        self.master.write_all(bytes)?;
+        self.master.flush()
+    }
+
     /// Read all output until no byte arrives for `quiet`, or the child
     /// closes the terminal.
     ///
