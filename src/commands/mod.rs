@@ -184,6 +184,7 @@ pub static ALL: &[&Command] = &[
     &pickers::pick_diagnostics,
     &pickers::pick_commands,
     &pickers::pick_jumplist,
+    &pickers::pick_recent,
     &pickers::pick_grep,
     &surround::delete_surround,
     &surround::change_surround,

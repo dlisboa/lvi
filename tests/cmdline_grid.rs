@@ -132,7 +132,7 @@ fn the_cells_fill_the_columns_from_the_top() {
         rows[2]
     );
     assert!(rows[8].contains("buffer-close"), "{}", rows[8]);
-    assert!(rows[0].contains("commands 1/88 · page 1/3"), "{}", rows[0]);
+    assert!(rows[0].contains("commands 1/90 · page 1/4"), "{}", rows[0]);
 }
 
 #[test]
@@ -162,10 +162,10 @@ fn the_grid_has_pages() {
         h.keys("<Right>");
     }
     let rows = grid_rows(&h);
-    assert!(rows[0].contains("page 2/3"), "{}", rows[0]);
+    assert!(rows[0].contains("page 2/4"), "{}", rows[0]);
     assert!(!rows.join("\n").contains("balt"), "the first page is gone");
     h.keys("<Left><Left><Left><Left>");
-    assert!(grid_rows(&h)[0].contains("page 1/3"));
+    assert!(grid_rows(&h)[0].contains("page 1/4"));
 }
 
 #[test]

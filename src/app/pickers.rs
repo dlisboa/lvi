@@ -39,6 +39,8 @@ enum EntryAction {
         col: usize,
     },
     SwitchBuffer(DocId),
+    /// Open a file and keep the cursor of a document that is open already.
+    OpenPath(PathBuf),
     JumpPos(usize),
     ExCommand(String),
     /// A location of a goto (`gr`, `gd`): like `OpenFile`, and the old place goes to the
@@ -100,6 +102,11 @@ impl PickerItem for Entry {
                 }
                 jump_to_line_col(ed, *line, *col);
                 ed.center_pending = true;
+            }
+            EntryAction::OpenPath(path) => {
+                if let Err(err) = ed.open_path(path) {
+                    ed.set_error(err);
+                }
             }
             EntryAction::SwitchBuffer(doc_id) => {
                 ed.show_doc(*doc_id);
@@ -169,6 +176,7 @@ impl<B: Backend> App<B> {
             PickerRequest::Diagnostics => ("diagnostics", diagnostic_entries(&self.editor)),
             PickerRequest::ExCommands => ("commands", command_entries()),
             PickerRequest::Jumplist => ("jumplist", jumplist_entries(&self.editor)),
+            PickerRequest::Recent => ("recent files", recent_entries(&self.editor, &cwd)),
             PickerRequest::DocumentSymbols => ("symbols", doc_symbol_entries(&self.editor)),
             PickerRequest::WorkspaceSymbols => {
                 ("workspace symbols", workspace_symbol_entries(&cwd))
@@ -279,6 +287,26 @@ fn buffer_entries(editor: &Editor) -> Vec<Entry> {
                 preview,
                 action: EntryAction::SwitchBuffer(doc.id),
             }
+        })
+        .collect()
+}
+
+/// The files of `editor.recent_files` that still exist, most recent
+/// first. Each row is the path relative to `root`, or to `~`.
+fn recent_entries(editor: &Editor, root: &Path) -> Vec<Entry> {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    editor
+        .recent_files
+        .iter()
+        .filter(|path| path.is_file())
+        .map(|path| Entry {
+            severity: None,
+            label: short_path(path, root, home.as_deref()),
+            preview: Some(PreviewTarget::File {
+                path: path.clone(),
+                line: 0,
+            }),
+            action: EntryAction::OpenPath(path.clone()),
         })
         .collect()
 }
