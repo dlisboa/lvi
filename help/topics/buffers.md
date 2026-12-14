@@ -9,4 +9,5 @@ delete its buffer, so a window can show it again at once.
 |:bdelete|     unload a buffer
 |<C-^>| |:balt|   the alternate buffer (the one shown before)
 |:edit|        open a file
+|:args|        open several files; show the argument list
 |:wall|        write all changed buffers

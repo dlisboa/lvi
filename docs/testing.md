@@ -91,7 +91,8 @@ For a quick check by hand or from a script, without a terminal:
 lvi --headless --size 60x10 --keys 'dd:w<CR>' --print-screen --print-text notes.txt
 ```
 
-The exit status is 1 if the final message is an error.
+The exit status is 1 if the final message is an error. `--headless` takes several files and `-O` or
+`-o`, as `lvi` does: `lvi --headless -O a.rs b.rs --print-screen` prints two windows.
 
 ## Pictures
 

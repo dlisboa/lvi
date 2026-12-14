@@ -14,6 +14,7 @@ has its own cursor and scroll.
 |<C-w>H| |<C-w>J| |<C-w>K| |<C-w>L|   move the window to that edge
 |<C-w>=| |<C-w>+| |<C-w>-| |<C-w>>| |<C-w><lt>|   sizes
 |<C-w>_| |<C-w><bar>|   the largest size
+|-O| |-o|             at start, one window per file (|cli|)
 
 Each `<C-w>` key also works with Ctrl on the second key, and after
 `<Space>w` (|leader|).

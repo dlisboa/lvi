@@ -81,6 +81,24 @@ also when it has unsaved changes: as in Neovim, `hidden` is always on. `:q` on t
 `:qa` refuse while any buffer has unsaved changes (`E37`), unless `!`. `:e` without a file reloads the
 current file and refuses to drop unsaved changes, unless `:e!`.
 
+## Several files at start
+
+Code: `src/editor/arglist.rs`, `src/main.rs`.
+
+`lvi a b c` and `:args a b c` call `Editor::open_args`. It sets `Editor::arglist` and opens the files
+in list order, so the buffer numbers follow the list. The first file that opens shows in the focused
+window (`open_path`); the others are loaded with `load_doc`. A file that does not exist opens as a
+new buffer. An error does not stop the other files; `open_args` returns the first error.
+
+With `-O` (`Dir::Vertical`) or `-o` (`Dir::Horizontal`), each file after the first gets a window from
+`Editor::split`. `split` puts the new window after the focused one and gives it the focus, so the
+next split goes after it: the windows are in list order, left to right or top to bottom. The splits
+join one parent, but each new window takes half of the last weight. `Layout::equalize` then sets all
+weights to 1, and the focus goes back to the first window.
+
+`:args` without files shows `Editor::arglist`, with the file of the current buffer in brackets:
+`a.rs [b.rs] c.rs`.
+
 ## Buffer commands
 
 Code: `src/commands/ex/buffers.rs`. Buffer numbers are `DocId`s, counted 1, 2, 3 … in the order the
@@ -96,6 +114,7 @@ buffers were opened (documents have their own counter, separate from views).
 | `:wa` | `:write-all` | write all modified buffers that have a file |
 | `:wqa`, `:xa` | `:write-quit-all` | write all, then quit |
 | `:cd [dir]`, `:pwd` | | change or show the working directory |
+| `:args [file ...]` | | open the files as buffers and show the first; alone, show the argument list |
 
 `:ls` shows one line per buffer: `  2 %a + "name" line 3`. `%` is the current buffer, `#` the
 alternate, `a` a buffer that a window shows, `h` a hidden buffer, `+` unsaved changes. A message of

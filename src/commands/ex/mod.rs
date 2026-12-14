@@ -19,6 +19,7 @@
 //! So `:w`, `:wri`, `:write` all match `write`, and `:write-quit` matches
 //! `wq`. Errors are messages for the user.
 
+pub mod args;
 pub mod buffers;
 pub mod files;
 pub mod help;
@@ -111,6 +112,7 @@ pub static ALL_COMMANDS: LazyLock<Vec<ExCommand>> = LazyLock::new(|| {
         shell::COMMANDS.as_slice(),
         windows::COMMANDS.as_slice(),
         buffers::COMMANDS.as_slice(),
+        args::COMMANDS.as_slice(),
         set::COMMANDS.as_slice(),
         lsp::COMMANDS.as_slice(),
         lsp::FEATURE_COMMANDS.as_slice(),

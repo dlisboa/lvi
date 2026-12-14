@@ -14,7 +14,7 @@ Code: `src/term/`. lvi does not use `crossterm` or `termion` (ADR
 
 ## Start-up and exit
 
-`app::run_in_terminal` starts the editor in the terminal. `main.rs` calls it for `lvi [FILE]`.
+`app::run_in_terminal` starts the editor in the terminal. `main.rs` calls it for `lvi [-O | -o] [FILE ...]`.
 
 1. Check that stdin and stdout are terminals (`sys::is_tty`). If not, exit with an error.
 2. `raw::install_panic_hook`.

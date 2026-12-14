@@ -3,6 +3,7 @@
 //! `Editor` holds all state that commands change. The UI reads it to draw
 //! a frame. See `docs/architecture.md`.
 
+mod arglist;
 pub mod document;
 pub mod git;
 pub mod language;
@@ -255,6 +256,9 @@ pub struct Editor {
     pub show_start_screen: bool,
     /// Recently opened files shown on the start screen.
     pub recent_files: Vec<std::path::PathBuf>,
+    /// The argument list: the files of the command line or of the last
+    /// `:args {file ...}`, for `:args`.
+    pub arglist: Vec<std::path::PathBuf>,
     /// The quickfix list.
     pub quickfix: quickfix::Quickfix,
     /// True if `:!` can use the real terminal. False in tests and
@@ -319,6 +323,7 @@ impl Editor {
             sub_preview: Vec::new(),
             show_start_screen: false,
             recent_files: Vec::new(),
+            arglist: Vec::new(),
             quickfix: quickfix::Quickfix::default(),
             shell_interactive: false,
             registers: Registers::default(),

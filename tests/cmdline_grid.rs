@@ -122,37 +122,36 @@ fn the_cells_fill_the_columns_from_the_top() {
     let rows = grid_rows(&h);
     // Eight rows: the first column goes down, then the second.
     assert!(
-        rows[1].contains("balt") && rows[1].contains("buffer-next"),
+        rows[1].contains("args") && rows[1].contains("buffer-list"),
         "{}",
         rows[1]
     );
     assert!(
-        rows[2].contains("bdelete") && rows[2].contains("buffer-picker"),
+        rows[2].contains("balt") && rows[2].contains("buffer-next"),
         "{}",
         rows[2]
     );
-    assert!(rows[7].contains("buffer-close"), "{}", rows[7]);
-    assert!(rows[8].contains("buffer-list"), "{}", rows[8]);
-    assert!(rows[0].contains("commands 1/87 · page 1/3"), "{}", rows[0]);
+    assert!(rows[8].contains("buffer-close"), "{}", rows[8]);
+    assert!(rows[0].contains("commands 1/88 · page 1/3"), "{}", rows[0]);
 }
 
 #[test]
 fn arrows_move_in_the_grid() {
     let mut h = harness();
     h.keys(":<Tab>");
-    assert_eq!(line(&h), "balt");
+    assert_eq!(line(&h), "args");
     h.keys("<Down>");
-    assert_eq!(line(&h), "bdelete");
-    h.keys("<Up><Up>");
-    assert_ne!(line(&h), "balt", "Up from the first wraps to the last");
-    h.keys("<Tab>");
     assert_eq!(line(&h), "balt");
+    h.keys("<Up><Up>");
+    assert_ne!(line(&h), "args", "Up from the first wraps to the last");
+    h.keys("<Tab>");
+    assert_eq!(line(&h), "args");
     h.keys("<Right>");
-    assert_eq!(line(&h), "buffer-next", "the same row, the next column");
+    assert_eq!(line(&h), "buffer-list", "the same row, the next column");
     h.keys("<Right><Left>");
-    assert_eq!(line(&h), "buffer-next");
+    assert_eq!(line(&h), "buffer-list");
     h.keys("<Left><Left>");
-    assert_eq!(line(&h), "balt", "the first column stays");
+    assert_eq!(line(&h), "args", "the first column stays");
 }
 
 #[test]

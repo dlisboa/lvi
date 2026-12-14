@@ -44,6 +44,7 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:cd` | `:cd` | `:change-current-directory` |  | Change the working directory |
 | `:pwd` | `:pw` | `:show-directory` |  | Show the working directory |
 | `:balt` | `:balt` | `:buffer-alternate` |  | Show the alternate buffer (as :e# and <C-^>) |
+| `:args` | `:ar` |  |  | Open files as buffers and show the first; alone, list them |
 | `:set` | `:se` | `:option` |  | Set or show options: :set nu nonu nu! ts=2 ts? |
 | `:lsp-log` | `:lsp-log` |  |  | Open the log (stderr) of the language server of this buffer |
 | `:lsp-start` | `:lsp-start` |  |  | Start the language server of this buffer, if none is running |

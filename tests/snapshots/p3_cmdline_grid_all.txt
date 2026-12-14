@@ -2,16 +2,16 @@ cursor: Some((5, 15)) Bar
   1 a
 ~
 ~
-╭─ commands 1/87 · page 1/3 ───────────────────────────────────────────╮
-│ balt              buffer-next               clear                    │
-│ bdelete           buffer-picker             clear-search-highlight   │
-│ bnext             buffer-previous           close                    │
-│ bprevious         buffer-wipe               copy                     │
-│ buffer            buffers                   copy-lines               │
-│ buffer-alternate  bwipeout                  dedent                   │
-│ buffer-close      cd                        delete                   │
-│ buffer-list       change-current-directory  delete-lines             │
-│ Show the alternate buffer (as :e# and <C-^>)                         │
+╭─ commands 1/88 · page 1/3 ───────────────────────────────────────────╮
+│ args              buffer-list      change-current-directory          │
+│ balt              buffer-next      clear                             │
+│ bdelete           buffer-picker    clear-search-highlight            │
+│ bnext             buffer-previous  close                             │
+│ bprevious         buffer-wipe      copy                              │
+│ buffer            buffers          copy-lines                        │
+│ buffer-alternate  bwipeout         dedent                            │
+│ buffer-close      cd               delete                            │
+│ Open files as buffers and show the first; alone, list them           │
 ╰──────────────────────────────────────────────────────────────────────╯
  CMD  [No Name]                                                1:1 100%
-:balt
+:args

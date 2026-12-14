@@ -255,7 +255,7 @@ fn candidates(editor: &Editor, before: &str) -> Option<(usize, &'static str, Vec
 /// What the matches after the command are, for the title of the grid.
 fn argument_title(command: Option<&str>) -> &'static str {
     match command {
-        Some("edit" | "enew" | "write" | "split" | "vsplit" | "read" | "cd") => "files",
+        Some("edit" | "enew" | "write" | "split" | "vsplit" | "read" | "cd" | "args") => "files",
         Some("buffer" | "bdelete") => "buffers",
         Some("help") => "help tags",
         Some("set") => "options",
@@ -303,7 +303,7 @@ fn plain_items(names: Vec<String>) -> Vec<CompletionItem> {
 
 fn argument_candidates(editor: &Editor, command: Option<&str>, word: &str) -> Vec<CompletionItem> {
     match command {
-        Some("edit" | "enew" | "write" | "split" | "vsplit" | "read" | "cd") => {
+        Some("edit" | "enew" | "write" | "split" | "vsplit" | "read" | "cd" | "args") => {
             plain_items(path_candidates(word))
         }
         Some("buffer" | "bdelete") => {

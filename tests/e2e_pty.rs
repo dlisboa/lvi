@@ -82,6 +82,32 @@ fn edits_and_saves() {
 }
 
 #[test]
+fn big_o_shows_two_windows_side_by_side() {
+    let a = tmp_copy("split_files");
+    let b = a.with_file_name("other.txt");
+    fs::write(&b, "other file\n").expect("write");
+    let args = ["-O", a.to_str().expect("utf-8"), b.to_str().expect("utf-8")];
+    let mut pty = Pty::spawn(binary(), &args, (60, 8), &[]).expect("spawn lvi");
+    let mut screen = Screen::new(60, 8);
+    screen.feed(
+        &pty.read_until_quiet(Duration::from_millis(600))
+            .expect("read"),
+    );
+    let rows = rows(&screen);
+    assert!(
+        rows[0].starts_with("  1 hello from lvi") && rows[0].contains("│  1 other file"),
+        "{rows:?}"
+    );
+    assert!(
+        rows[6].contains("hello.txt") && rows[6].contains("other.txt"),
+        "two status lines: {rows:?}"
+    );
+    assert_eq!(screen.visible_cursor(), Some((4, 0)), "focus on the left");
+    pty.write_keys(":qa<CR>").expect("keys");
+    assert!(pty.wait(Duration::from_secs(2)).expect("wait").success());
+}
+
+#[test]
 fn resize_redraws() {
     let path = tmp_copy("resize");
     let (mut pty, _) = start(&path, (40, 8));

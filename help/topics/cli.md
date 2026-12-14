@@ -1,12 +1,23 @@
 ---
-tags: lvi --version --keytest --health --headless --startuptime
+tags: lvi -O -o --version --keytest --health --headless --startuptime
 tags: --size --keys --print-screen --print-text
 ---
 # The lvi command
 
-    lvi [FILE]
+    lvi [FILE ...]
 
-Edit FILE. A file that does not exist opens as a new buffer.
+Edit each FILE. Each file opens as a buffer (|buffers|), in the order
+given, and the window shows the first one. A file that does not exist
+opens as a new buffer. If a file cannot be read, the error shows, but
+the other files open. The files are the argument list (|:args|).
+
+    lvi -O FILE ...
+    lvi -o FILE ...
+
+Open one window for each FILE: `-O` puts the windows side by side, left
+to right; `-o` puts them one above the other, top to bottom. The windows
+have equal sizes, and the first window has the focus. With one FILE,
+`-O` and `-o` do nothing more than `lvi FILE`.
 
     lvi --version
 
@@ -23,7 +34,7 @@ Print each key that lvi decodes, until `q`. Use it to check what your
 terminal sends for a key.
 
     lvi --headless [--size WxH] [--keys KEYS] [--print-screen]
-                   [--print-text] [FILE]
+                   [--print-text] [-O | -o] [FILE ...]
 
 Run without a terminal, for scripts and tests: send KEYS (in key notation,
 |notation|) to a screen of WxH cells (default 80x24), then print the
@@ -32,7 +43,7 @@ message is an error.
 
 Example: `lvi --headless --keys 'ddp:wq<CR>' notes.txt` swaps two lines.
 
-    lvi --startuptime FILE [FILE]
+    lvi --startuptime FILE [FILE ...]
 
 Write a log of the startup to FILE. Each line has the time since lvi
 started, the time since the line before, and what finished: the config,
