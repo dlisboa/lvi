@@ -125,6 +125,11 @@ impl<B: Backend> App<B> {
         let Some(change) = self.last_change.clone() else {
             return;
         };
+        // Refuse before the replay: else the keys of the insert session
+        // run as normal-mode keys.
+        if !self.editor.check_modifiable() {
+            return;
+        }
         let mut resolved = change.resolved;
         if count.is_some() {
             resolved.count = count;

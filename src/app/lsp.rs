@@ -241,7 +241,7 @@ impl<B: Backend> App<B> {
         let Some(path) = language.and_then(log_path) else {
             return self.editor.set_error("No language server for this buffer");
         };
-        match self.editor.open_path(&path) {
+        match self.editor.open_unmodifiable(&path) {
             Ok(message) => self.editor.set_info(message),
             Err(message) => self.editor.set_error(message),
         }

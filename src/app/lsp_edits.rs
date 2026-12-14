@@ -75,7 +75,7 @@ fn apply_edits(editor: &mut Editor, doc: DocId, edits: Vec<Edit>) -> bool {
         return false;
     }
     let focused = editor.current().1.id == doc;
-    let Some(document) = editor.docs.get(&doc) else {
+    let Some(document) = editor.docs.get(&doc).filter(|d| d.modifiable) else {
         return false;
     };
     let cs = ChangeSet::from_edits(document.text.len_chars(), edits);

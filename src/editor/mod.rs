@@ -170,6 +170,10 @@ pub enum ExRequest {
     Lsp(LspAction),
 }
 
+/// The message when a command tries to change a buffer that is not
+/// modifiable (`Document::modifiable`).
+pub const NOT_MODIFIABLE: &str = "Buffer is not modifiable";
+
 /// What `:lsp-log`, `:lsp-start`, `:lsp-restart` and `:lsp-stop` ask for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LspAction {
@@ -517,6 +521,29 @@ impl Editor {
         Ok(message)
     }
 
+    /// Open `path` as `open_path` does, and make its buffer not
+    /// modifiable. `:lsp-log` uses it for the log of a language server.
+    ///
+    /// # Errors
+    ///
+    /// Returns the message of `open_path`.
+    pub fn open_unmodifiable(&mut self, path: &std::path::Path) -> Result<String, String> {
+        let message = self.open_path(path)?;
+        self.current_mut().1.modifiable = false;
+        Ok(message)
+    }
+
+    /// True if the text of the current buffer can change. Else show
+    /// `NOT_MODIFIABLE`, set `failed` (a macro stops), and return false.
+    pub fn check_modifiable(&mut self) -> bool {
+        if self.current().1.modifiable {
+            return true;
+        }
+        self.set_error(NOT_MODIFIABLE);
+        self.failed = true;
+        false
+    }
+
     /// Read the file of document `id` again, in place. Every view of it
     /// gets clamped cursors.
     ///
@@ -532,6 +559,11 @@ impl Editor {
         let (mut doc, message) = Document::open(id, &path)?;
         let old = self.docs.get_mut(&id);
         doc.root = old.as_ref().and_then(|d| d.root.clone());
+        // A buffer that is not modifiable for a reason other than the
+        // file permissions (the server log) stays so.
+        if old.as_ref().is_some_and(|d| !d.modifiable && !d.read_only) {
+            doc.modifiable = false;
+        }
         doc.lsp = old.and_then(|d| d.lsp.take());
         doc.note_full_change();
         let len = doc.text.len_chars();
@@ -585,6 +617,7 @@ impl Editor {
         let id = self.next_doc_id();
         let mut doc = Document::from_str(id, text);
         doc.help = Some(title.to_string());
+        doc.modifiable = false;
         doc.set_language(Some("markdown"));
         self.docs.insert(id, doc);
         id

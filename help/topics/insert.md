@@ -4,7 +4,8 @@ tags: i_<C-r> i_<C-o> i_<C-x> i_<Esc>
 # Insert mode
 
 Start it with |i| |a| |I| |A| |o| |O| |gi|, or with |c| and |s|. `<Esc>`
-leaves it. One insert session is one undo step, and |.| repeats it.
+leaves it. One insert session is one undo step, and |.| repeats it. A
+buffer that is not modifiable has no insert mode (|buffers|).
 
 |i_<CR>|        a new line with the same indent
 |i_<BS>|        delete the char before the cursor

@@ -69,6 +69,7 @@ pub fn submit(
     }
     editor.hlsearch = true;
     match operator {
+        Some(op) if op != Operator::Yank && !editor.check_modifiable() => {}
         Some(op) => {
             if pattern_exists(editor) {
                 operate(editor, op, Motion::SearchNext { reverse: false }, count);

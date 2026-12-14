@@ -177,6 +177,12 @@ fn run(editor: &mut Editor, line: &str) -> Result<(), String> {
     if !parsed.args.is_empty() && !command.takes_args {
         return Err("E488: Trailing characters".to_string());
     }
+    if crate::commands::modifiable::ex_changes_text(command.name, range.is_some())
+        && !editor.current().1.modifiable
+    {
+        editor.failed = true;
+        return Err(crate::editor::NOT_MODIFIABLE.to_string());
+    }
     (command.run)(
         editor,
         &ExArgs {

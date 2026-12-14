@@ -2,6 +2,8 @@
 //!
 //! - A left click gives the focus to the window under the pointer and
 //!   puts one cursor on the cell. In a visual mode, the click ends it.
+//!   In insert or replace mode, a click in a window whose buffer is not
+//!   modifiable ends the insert session first.
 //! - A drag from a text cell starts visual mode there, and moves the
 //!   cursor to the cell under the pointer.
 //! - The wheel scrolls the window under the pointer by `WHEEL_LINES`
@@ -54,6 +56,10 @@ impl<B: Backend> App<B> {
 
     fn click(&mut self, id: ViewId, event: MouseEvent) {
         self.drag_start = None;
+        if self.ends_insert(id) {
+            self.editor.exit_insert();
+            self.finish_change();
+        }
         self.editor.set_focus(id);
         let Some(pos) = text_pos(&self.editor, id, event.x, event.y) else {
             return;
@@ -71,6 +77,18 @@ impl<B: Backend> App<B> {
         };
         view.cursors = crate::core::cursor::Cursors::single(pos);
         self.drag_start = Some(DragStart { view: id, pos });
+    }
+
+    /// True if a click in window `id` must end insert or replace mode:
+    /// the window shows a buffer that is not modifiable.
+    fn ends_insert(&self, id: ViewId) -> bool {
+        matches!(self.editor.mode, Mode::Insert | Mode::Replace)
+            && self
+                .editor
+                .views
+                .get(&id)
+                .and_then(|v| self.editor.docs.get(&v.doc))
+                .is_some_and(|d| !d.modifiable)
     }
 
     fn drag(&mut self, event: MouseEvent) {

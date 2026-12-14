@@ -69,7 +69,9 @@ ex command, and `Keys: …` with the bindings that are not in the file's name or
 
 `show` puts the page in a help document (`Document::help` holds its title):
 
-- A help document is never modified, so `:q` closes the window without `E37`.
+- A help document is never modified, so `:q` closes the window without `E37`. It is not
+  modifiable (`Document::modifiable`): each command that changes the text fails with
+  `Buffer is not modifiable`, and no command enters insert mode.
 - If a window shows a help document, the new page replaces it there. Else a split opens above.
 - `Editor::new_help_doc` drops the help documents that no window shows.
 - `<C-]>` (`follow_help_tag`) takes the text between the two bars around the cursor, or the word

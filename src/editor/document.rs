@@ -31,6 +31,10 @@ pub struct DocId(pub u32);
 
 /// The text of one buffer, with its file and its undo history.
 #[derive(Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags of the document"
+)]
 pub struct Document {
     /// The id.
     pub id: DocId,
@@ -76,8 +80,12 @@ pub struct Document {
     /// For a help document (`:help`): its title. A help document is never
     /// modified, so `:q` closes it without a warning.
     pub help: Option<String>,
-    /// True if the file is read-only.
+    /// True if the user cannot write the file. `open` finds it once.
     pub read_only: bool,
+    /// False if commands must not change the text: for a help page, a
+    /// read-only file and the log of a language server. Then no command
+    /// enters insert or replace mode (`Editor::refuse_edit`).
+    pub modifiable: bool,
     /// Cached git branch name read from `.git/HEAD`.
     pub git_branch: Option<String>,
     /// Cached git diff marks per 0-based line, refreshed on save.
@@ -113,6 +121,7 @@ impl Document {
             sign_column: false,
             help: None,
             read_only: false,
+            modifiable: true,
             git_branch: None,
             diff_marks: BTreeMap::new(),
             syntax: None,
@@ -244,7 +253,8 @@ impl Document {
         let mut doc = Document::from_str(id, &text);
         doc.path = Some(path.to_path_buf());
         doc.mtime = modified_time(path);
-        doc.read_only = fs::metadata(path).is_ok_and(|m| m.permissions().readonly());
+        doc.read_only = !writable(path);
+        doc.modifiable = !doc.read_only;
         doc.refresh_git_branch();
         crate::startup::mark("file: git branch read");
         let language = language_for(path, text.lines().next().unwrap_or(""));
@@ -357,6 +367,15 @@ impl Document {
 fn count_label(text: &str) -> String {
     let lines = text.matches('\n').count() + usize::from(!text.is_empty() && !text.ends_with('\n'));
     format!("{lines}L, {}B", text.len())
+}
+
+/// True if the user can write the file at `path`. Open it for writing,
+/// without create and without truncate: this changes nothing on disk. The
+/// mode bits alone do not tell it: they depend on the owner, and a file on
+/// a read-only volume has write bits too. The caller has read the file,
+/// so each error means that the user cannot write it.
+fn writable(path: &Path) -> bool {
+    fs::OpenOptions::new().write(true).open(path).is_ok()
 }
 
 fn modified_time(path: &Path) -> Option<SystemTime> {

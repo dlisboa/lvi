@@ -108,6 +108,23 @@ fn big_o_shows_two_windows_side_by_side() {
 }
 
 #[test]
+fn read_only_file_refuses_insert_mode() {
+    use std::os::unix::fs::PermissionsExt;
+    let path = tmp_copy("read_only");
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o444)).expect("chmod");
+    let (mut pty, mut screen) = start(&path, (40, 8));
+    assert!(rows(&screen)[6].contains("[RO]"), "{:?}", rows(&screen));
+    pty.write_keys("ixy").expect("keys");
+    screen.feed(&pty.read_until_quiet(QUIET).expect("read"));
+    let shown = screen.surface.to_text();
+    assert!(shown.contains("Buffer is not modifiable"), "{shown}");
+    assert!(!shown.contains("INS"), "{shown}");
+    assert!(shown.contains("hello from vibi"), "{shown}");
+    pty.write_keys("<Esc>:q<CR>").expect("keys");
+    assert!(pty.wait(Duration::from_secs(2)).expect("wait").success());
+}
+
+#[test]
 fn resize_redraws() {
     let path = tmp_copy("resize");
     let (mut pty, _) = start(&path, (40, 8));

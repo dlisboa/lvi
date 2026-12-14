@@ -23,6 +23,7 @@ pub mod insert;
 pub mod leader;
 pub mod lsp;
 pub mod marks;
+pub mod modifiable;
 pub mod motions;
 pub mod multi_ops;
 pub mod multicursor;
@@ -296,11 +297,17 @@ pub static ALL: &[&Command] = &[
 ];
 
 /// Run a resolved command on the editor. It sets `Editor::register` to
-/// the command's register and clears `Editor::failed` first.
+/// the command's register and clears `Editor::failed` first. A command
+/// that changes the text fails in a buffer that is not modifiable, and
+/// ends visual mode.
 pub fn execute(editor: &mut Editor, resolved: Resolved) {
+    editor.failed = false;
+    if modifiable::changes_text(&resolved.what) && !editor.check_modifiable() {
+        visual::exit(editor);
+        return;
+    }
     editor.register = resolved.register;
     editor.op_char = resolved.char_arg;
-    editor.failed = false;
     run_resolved(editor, resolved);
     editor.register = None;
     editor.op_char = None;

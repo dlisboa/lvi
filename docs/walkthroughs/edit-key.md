@@ -25,6 +25,7 @@ sequenceDiagram
   participant Doc as Document::apply
   participant H as History
   P-->>X: Run(Command(delete_char), count None)
+  X->>X: changes_text? check_modifiable
   X->>D: (command.run)(&mut Context)
   D->>O: operate(Delete, Motion::Right, None)
   O->>M: apply_motion(Right) from 2
@@ -43,20 +44,24 @@ sequenceDiagram
 
 1. **Resolve.** `src/input/pending.rs:push` finds `x` in the normal map: `Action::Command(&
    edit::delete_char)`. It returns `Step::Run` with `Resolution::Command`.
-2. **Run the command.** `src/commands/mod.rs:execute` builds a `Context` (the editor, the count,
+2. **Check the buffer.** `src/commands/modifiable.rs:changes_text` finds `delete_char` in `EDITS`.
+   If the buffer is not modifiable (`Document::modifiable`: a help page, a read-only file or the
+   server log), `Editor::check_modifiable` shows `Buffer is not modifiable`, sets `failed` (a macro
+   stops), and `execute` returns. Nothing changes.
+3. **Run the command.** `src/commands/mod.rs:execute` builds a `Context` (the editor, the count,
    the register, the char argument) and calls the command function. `delete_char` is declared with
    `command!` in `src/commands/edit.rs`. It is the vi short form `dl`: it calls
    `src/commands/operators.rs:operate` with `Operator::Delete` and `Motion::Right`.
-3. **Compute the range.** `operate` runs `src/core/motion.rs:apply_motion` from the primary cursor.
+4. **Compute the range.** `operate` runs `src/core/motion.rs:apply_motion` from the primary cursor.
    `l` from position 2 gives position 3, `Exclusive`. `src/commands/operators.rs:motion_range` turns
    it into `OpRange { start: 2, end: 3, linewise: false }`. On the last char of a line, `l` returns
    the position of the line ending, so `x` there still deletes the char. On an empty line, `l`
    fails, `operate` returns false, and nothing changes.
-4. **Store the text.** `src/commands/operators.rs:run_operator` calls `yank_text` and stores
+5. **Store the text.** `src/commands/operators.rs:run_operator` calls `yank_text` and stores
    `Yank { text: "c", linewise: false }` in `Editor::registers`.
-5. **Build the changeset.** `delete_range` builds `ChangeSet::delete(4, 2..3)`: the ops
+6. **Build the changeset.** `delete_range` builds `ChangeSet::delete(4, 2..3)`: the ops
    `Retain 2 · Delete 1 · Retain 1`.
-6. **Apply it.** `src/editor/document.rs:apply` is the only function that changes text:
+7. **Apply it.** `src/editor/document.rs:apply` is the only function that changes text:
    1. No history step is open, so it opens one for this change (`begin_step`).
    2. `src/core/changeset.rs:invert` computes the inverse from the old rope:
       `Retain 2 · Insert "c" · Retain 1`. The inverse needs the old rope, because it holds the
@@ -66,7 +71,7 @@ sequenceDiagram
    4. `Cursors::map` moves every cursor through the changeset with `map_pos`.
    5. `src/core/history.rs:record` stores the pair, and `end_step` pushes the step on the undo
       stack and clears the redo stack.
-7. **Place the cursor.** `delete_range` sets the cursor to `clamp_normal(2)`: position 2, now the
+8. **Place the cursor.** `delete_range` sets the cursor to `clamp_normal(2)`: position 2, now the
    `d`. After `x` on the last char of a line, the clamp moves the cursor one char left.
 8. **Draw.** The next frame differs in the text row and the status line (`[+]`). The backend
    writes those cells only.

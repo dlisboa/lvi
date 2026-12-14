@@ -213,7 +213,9 @@ impl<B: Backend> App<B> {
         match event {
             Event::Key(key) => self.handle_key(key),
             Event::Paste(text) if self.editor.mode != Mode::Command => {
-                insert::paste_text(&mut self.editor, &text);
+                if self.editor.check_modifiable() {
+                    insert::paste_text(&mut self.editor, &text);
+                }
             }
             Event::Lsp(id, event) => self.on_lsp_event(id, event),
             Event::Focus(true) => {
@@ -249,6 +251,9 @@ impl<B: Backend> App<B> {
         if self.editor.confirm.is_some() {
             return self.confirm_key(key);
         }
+        if self.end_unmodifiable_insert() {
+            return;
+        }
         if !self.layers.is_empty() && self.layers.handle_key(key, &mut self.editor) {
             return;
         }
@@ -271,6 +276,21 @@ impl<B: Backend> App<B> {
         }
     }
 
+    /// End insert or replace mode in a buffer that is not modifiable, and
+    /// return true. A jump after `<C-o>` (a picker, `gd`) can show such a
+    /// buffer while the mode is still insert. The key is dropped.
+    fn end_unmodifiable_insert(&mut self) -> bool {
+        if !matches!(self.editor.mode, Mode::Insert | Mode::Replace)
+            || self.editor.current().1.modifiable
+        {
+            return false;
+        }
+        self.editor.exit_insert();
+        self.finish_change();
+        self.editor.check_modifiable();
+        true
+    }
+
     /// A key in normal mode goes through the pending-key machine.
     fn normal_key(&mut self, key: KeyEvent) {
         let visual = matches!(self.editor.mode, Mode::Visual(_));
@@ -285,7 +305,10 @@ impl<B: Backend> App<B> {
         }
         if step != Step::Wait && self.one_normal_command && self.editor.mode == Mode::Normal {
             self.one_normal_command = false;
-            self.editor.mode = Mode::Insert;
+            // The command can show a buffer that is not modifiable.
+            if self.editor.current().1.modifiable {
+                self.editor.mode = Mode::Insert;
+            }
         }
     }
 
