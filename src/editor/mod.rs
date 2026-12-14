@@ -435,7 +435,17 @@ impl Editor {
         });
     }
 
-    /// Show an error message.
+    /// Show a warning on the message line, for example "search hit
+    /// BOTTOM". It is red, but it does not get the error box.
+    pub fn set_warning(&mut self, text: impl Into<String>) {
+        self.message = Some(Message {
+            text: text.into(),
+            level: Level::Warn,
+        });
+    }
+
+    /// Show an error message. The UI shows it in a box above the command
+    /// line (`ui::error_box`).
     pub fn set_error(&mut self, text: impl Into<String>) {
         self.message = Some(Message {
             text: text.into(),

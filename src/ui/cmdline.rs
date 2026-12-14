@@ -1,5 +1,5 @@
 //! The last row of the screen: the command line in `Mode::Command`, else
-//! the message. A message of several lines (for example `:ls`) covers the
+//! the message. An error is a box above it (`error_box`). A message of several lines (for example `:ls`) covers the
 //! rows above the last row; the next key closes it.
 
 use super::surface::Surface;
@@ -19,6 +19,10 @@ pub fn render(editor: &Editor, area: Rect, surface: &mut Surface) -> Option<(u16
         return draw_command_line(editor, area, surface);
     }
     match &editor.message {
+        // An error is a box above the command line; the line stays empty.
+        Some(message) if message.level == Level::Error => {
+            super::error_box::draw(surface, &message.text, &editor.config.theme);
+        }
         Some(message) => draw_message(editor, message, area, surface),
         None => draw_diagnostic(editor, area, surface),
     }

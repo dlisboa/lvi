@@ -158,6 +158,28 @@ word-wrapped text.
   Ex commands and `:set` options show their description in the side panel.
 - LSP code actions and completion wrap `Menu` in `ActionMenu`.
 
+## Error box
+
+Code: `src/ui/error_box.rs`, `src/ui/cmdline.rs`.
+
+A message of level `Level::Error` (`Editor::set_error`) is drawn as a box above the command line, in
+the place of the completion grid (`Anchor::AboveCmdline`). The last row stays empty.
+
+```text
+╭─ Error ───────────────────────────────────────╮
+│ Language server: /Users/me/.local/share/mise/ │
+│ installs/ruby/3.3.10/lib/ruby_lsp/document.rb │
+╰───────────────────────────────────────────────╯
+```
+
+- The border and the title are red (`message_error`). The text has the popup colors, because many
+  lines of red text are hard to read.
+- Each line wraps at the width of the box. The box has at most 12 text rows, and fewer on a short
+  screen; then the last row is `…`.
+- A warning (`Editor::set_warning`, for example "search hit BOTTOM") and an information message stay
+  on the message line. Only errors get the box.
+- The next key closes the box, as it does for any message.
+
 ## Which-key
 
 When a key leaves `Pending` waiting, the app stores the time (`pending_since`). If no key arrives

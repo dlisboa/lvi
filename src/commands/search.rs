@@ -184,7 +184,7 @@ fn jump(editor: &mut Editor, reverse: bool, count: usize) {
         } else {
             "search hit TOP, continuing at BOTTOM"
         };
-        editor.set_error(text);
+        editor.set_warning(text);
     }
     let (view, doc) = editor.current_mut();
     *view.cursors.primary_mut() = Cursor::at(clamp_normal(&doc.text, pos));
