@@ -233,7 +233,8 @@ operations (create, rename, delete a file) give an error.
 (`MdLine`), and `ui::hover::Hover` draws them in a box:
 
 - A fenced block gets the tree-sitter highlights of its language (as in the editor and the picker
-  preview), and keeps its indent. Code lines do not wrap. A fence without a known language is
+  preview), and keeps its indent. Code lines do not wrap: the popup cuts a line that is wider
+  than 72 cells (or than the screen) at the border. A fence without a known language is
   plain text with its indent.
 - Inline `` `code` `` has the `markup.raw` color. A heading is bold, in the `markup.heading` color.
 - A rule (`---`, `***` or `___`) is a row of `─` in the `popup_border` color. It fills the text

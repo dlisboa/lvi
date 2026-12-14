@@ -50,7 +50,9 @@ impl Component for Hover {
         if shown.is_empty() {
             return;
         }
-        let width = shown.iter().map(row_width).max().unwrap_or(1).max(1);
+        // A code line does not wrap. Cut it at the border, not past MAX_WIDTH.
+        let width = shown.iter().map(row_width).max().unwrap_or(1);
+        let width = width.clamp(1, max_text_w);
         let w = u16::try_from(width + 4).unwrap_or(u16::MAX);
         let h = u16::try_from(shown.len() + 2).unwrap_or(u16::MAX);
         let rect = place(Anchor::Cursor(self.anchor.0, self.anchor.1), w, h, screen);

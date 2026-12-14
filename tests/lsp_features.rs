@@ -202,6 +202,26 @@ fn hover_rule_spans_the_popup() {
 }
 
 #[test]
+fn hover_cuts_a_long_code_line_at_the_max_width() {
+    let fake = FakeLsp::new();
+    let (mut h, _) = start("lspf_hover_long", &fake);
+    fake.on("textDocument/hover", |_| {
+        let value = format!("```rust\nfn f({}) {{}}\n```", "a: u8, ".repeat(20));
+        obj! { "contents" => obj! { "kind" => "markdown", "value" => value } }
+    });
+    h.keys("K");
+    h.wait_until(|h| h.app.layers.has("hover"));
+    let screen = h.screen();
+    let top = screen.lines().find(|l| l.contains('╭')).expect("a border");
+    let width = top.chars().skip_while(|&c| c != '╭').count();
+    assert_eq!(
+        width,
+        72 + 4,
+        "MAX_WIDTH text cells, padding and border:\n{screen}"
+    );
+}
+
+#[test]
 fn hover_popup_text() {
     let fake = FakeLsp::new();
     let (mut h, _) = start("lspf_hover", &fake);
