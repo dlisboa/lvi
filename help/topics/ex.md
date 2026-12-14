@@ -38,6 +38,6 @@ Press |:| to type an ex command, then `<CR>`. `<Esc>` cancels.
 
 ## Other
 
-|:!| |:shell| |:cd| |:pwd| |:set| |:help|
+|:!| |:sh| |:cd| |:pwd| |:set| |:help|
 |:format|
 |:lsp-log| |:lsp-restart| |:lsp-stop|

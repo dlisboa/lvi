@@ -55,6 +55,7 @@ flowchart LR
 | `colorcolumn` | `None` | Highlight a 1-based vertical guide column. |
 | `soft_wrap` | `false` | Wrap long lines onto multiple screen rows (`gj`/`gk`). |
 | `inline_diagnostics` | `CursorLine` | End-of-line `■ message`: `Off`, `CursorLine` or `All`. |
+| `shell_popup` | `Center` | Where the `:sh` output popup goes: `Center`, or `AboveCmdline` (over the full width, at most a third of the screen). |
 | `statusline` | `StatusLayout::default()` | Left, center and right `StatusSegment` lists. |
 | `gutters` | `[Diagnostics, LineNumbers, Diff]` | Ordered `GutterKind` columns. |
 | `esc_timeout_ms` | `25` | The wait after a lone Esc byte (see [terminal.md](terminal.md)). |

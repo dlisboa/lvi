@@ -1,9 +1,10 @@
 //! Background jobs: a worker thread that sends items to the main thread
-//! in batches. The pickers use them to list files and to grep.
+//! in batches. The pickers use them to list files and to grep, and the
+//! `:sh` popup uses one to run a command.
 //!
 //! ```text
 //! worker thread:  work(&Sink) ── add ─▶ pending ── flush ─▶ queue ──┐
-//!                                          Waker (Event::Picker) ────┤
+//!                                          Waker (Event::Job) ────┤
 //! main thread:    Picker::poll ◀── Job::take ◀───────────────────────┘
 //!                 drop(Job) / Job::cancel ─▶ flag + kill + reap child
 //! ```
@@ -11,14 +12,14 @@
 //! Each job has its own queue, so the items of a cancelled job never mix
 //! with the items of the next one. The worker calls its `Waker` only when
 //! the queue changes from empty to not empty, and when it ends. The app
-//! makes a waker that sends `Event::Picker`; this module imports nothing
+//! makes a waker that sends `Event::Job`; this module imports nothing
 //! from the project. The
 //! main thread never joins the worker: `cancel` sets the flag, kills the
 //! child process and reaps it, then returns.
 
 use std::cell::{Cell, RefCell};
-use std::io::{self, BufRead, BufReader};
-use std::process::{Child, Command, Stdio};
+use std::io::{self, BufRead, BufReader, Read};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
@@ -93,6 +94,32 @@ impl<T> Shared<T> {
         if let Some(mut child) = self.child().take() {
             let _ = child.kill();
             let _ = child.wait();
+        }
+    }
+
+    /// Wait for the child to exit, and return its status. Return `None`
+    /// if a cancel killed it. The lock is free while this sleeps, so that
+    /// `cancel` can kill the child.
+    fn wait_status(&self) -> Option<ExitStatus> {
+        loop {
+            {
+                let mut child = self.child();
+                match child.as_mut()?.try_wait() {
+                    Ok(Some(status)) => {
+                        child.take();
+                        return Some(status);
+                    }
+                    Ok(None) => {}
+                    Err(_) => {
+                        child.take();
+                        return None;
+                    }
+                }
+            }
+            if self.cancelled.load(Ordering::SeqCst) {
+                return None;
+            }
+            thread::sleep(Duration::from_millis(5));
         }
     }
 
@@ -239,25 +266,63 @@ impl<T> Sink<T> {
             self.shared.reap();
             return Ok(());
         };
-        let mut reader = BufReader::new(stdout);
+        self.pump(stdout, &mut each);
+        self.shared.reap();
+        Ok(())
+    }
+
+    /// Run `cmd` with its stdout and stderr on one pipe, so that the
+    /// lines come in the order that the command wrote them. Give each
+    /// line to `each`, as `lines` does. Return the exit status, or `None`
+    /// if the job was cancelled or `each` stopped the reading: then the
+    /// child is killed, because nobody reads its output any more.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the pipe cannot be made or the command does not start.
+    pub fn merged_lines(
+        &self,
+        mut cmd: Command,
+        mut each: impl FnMut(&str) -> bool,
+    ) -> io::Result<Option<ExitStatus>> {
+        let (reader, writer) = io::pipe()?;
+        let child = cmd
+            .stdin(Stdio::null())
+            .stdout(writer.try_clone()?)
+            .stderr(writer)
+            .spawn()?;
+        // `cmd` holds the write end of the pipe. Without this drop the
+        // reader never sees the end of the output.
+        drop(cmd);
+        self.shared.attach(child);
+        if !self.pump(reader, &mut each) {
+            self.shared.reap();
+            return Ok(None);
+        }
+        Ok(self.shared.wait_status())
+    }
+
+    /// Give each line of `source` to `each`. Return false if the job was
+    /// cancelled or `each` returned false before the end of the output.
+    fn pump(&self, source: impl Read, each: &mut impl FnMut(&str) -> bool) -> bool {
+        let mut reader = BufReader::new(source);
         let mut buf = Vec::new();
         while !self.is_cancelled() {
             buf.clear();
             match reader.read_until(b'\n', &mut buf) {
-                Ok(0) | Err(_) => break,
+                Ok(0) | Err(_) => return true,
                 Ok(_) => {}
             }
             let line = String::from_utf8_lossy(&buf);
             if !each(line.trim_end_matches(['\n', '\r'])) {
-                break;
+                return false;
             }
             // Nothing more is ready: show what there is now.
             if reader.buffer().is_empty() {
                 self.flush();
             }
         }
-        self.shared.reap();
-        Ok(())
+        false
     }
 
     fn wake(&self) {

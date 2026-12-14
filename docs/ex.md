@@ -134,13 +134,13 @@ Code: `src/commands/ex/shell.rs`, `src/app/ex_requests.rs`.
 | `!{motion}`, `!!` | open the command line with the lines as the range (`:.!`, `:3,5!`) |
 | `:r !cmd` | insert the output of `cmd` below the cursor line |
 | `:r file` | insert a file below the cursor line |
-| `:sh` | start an interactive shell |
+| `:sh cmd` | run `cmd` in the background and show its output in a popup (see below) |
 
 Commands run with `$SHELL -c` (`/bin/zsh` if `SHELL` is not set). In a command, `%` is the path of the
 current file, in single quotes, and `\%` is a literal `%`. A filter that exits with an error does
 not change the buffer; its stderr is the message (`E485`). A filter is one undo step.
 
-`:!cmd` and `:sh` need the terminal. The backend decides (`Backend::interactive`):
+`:!cmd` needs the terminal. The backend decides (`Backend::interactive`):
 
 - **Real terminal.** The command pushes `ExRequest::Shell`. `App::run_shell` pauses the input thread
   (`event::pause_input`), so that the command gets the keys, then calls `Backend::suspend` (the
@@ -148,7 +148,24 @@ not change the buffer; its stderr is the message (`E485`). A filter is one undo 
   `Press ENTER to continue`, waits for `<CR>`, calls `Backend::resume` (raw mode, the alternate
   screen, bracketed paste) and draws a full frame.
 - **No terminal** (tests, `--headless`). `:!cmd` captures stdout (or stderr if stdout is empty) into
-  the message line. `:sh` gives `E371`.
+  the message line.
+
+### `:sh cmd`: the output popup
+
+Code: `src/ui/shell_output.rs`, `src/app/shell_job.rs`, `src/job.rs` (`Sink::merged_lines`).
+
+`:sh` does not need the terminal: it pushes `ExRequest::ShellPopup`, and `App::run_shell_popup`
+starts a job and pushes a `ShellOutput` layer. The job runs `$SHELL -c cmd` in the project root of
+the focused document (`Editor::project_root`). Stdout and stderr share one pipe (`io::pipe`), so
+the lines keep the order of writing and the shell can be any shell. The job sends each line as a
+`Chunk::Line`, then a `Chunk::Done` with the exit code. After 10000 lines the job kills the command
+and sends `Done` with `truncated`.
+
+The popup is modal, like `less`: it follows the end of the output, `j` `k` `<C-d>` `<C-u>` `g` `G`
+scroll, and `<Esc>` `q` `<CR>` `<C-c>` close it. Closing drops the `Job`, which kills the shell.
+A grandchild process that the shell started can survive the kill; lvi does not use process groups.
+`Options::shell_popup` puts the popup in the middle (`Center`) or above the command line
+(`AboveCmdline`, full width, at most a third of the screen high).
 
 ## `:set`
 

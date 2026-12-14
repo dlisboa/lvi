@@ -15,6 +15,7 @@ mod picker_matches;
 mod picker_source;
 pub mod popup;
 pub mod render;
+pub mod shell_output;
 pub mod start_screen;
 pub mod statusline;
 pub mod style;

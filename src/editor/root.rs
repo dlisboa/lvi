@@ -58,7 +58,7 @@ fn is_root(dir: &Path) -> bool {
 
 /// `path` joined to `cwd` if it is relative, with `.` and `..` removed
 /// lexically. The file system is not read.
-fn absolute(path: &Path, cwd: &Path) -> PathBuf {
+pub fn absolute(path: &Path, cwd: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for part in cwd.join(path).components() {
         match part {

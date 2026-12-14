@@ -139,6 +139,8 @@ Code: `src/ui/picker.rs`, `src/ui/picker_matches.rs`, `src/ui/picker_source.rs`,
   query starts a new one.
 - The prompt shows `matches/items`, with a `+` while the job runs.
 
+The `:sh` output popup (`src/ui/shell_output.rs`) is a layer too; see [ex.md](ex.md#sh-cmd-the-output-popup).
+
 `popup::place` finds a rect near an anchor (the bottom right, above the command line, the cursor,
 or the center) and clamps it into the screen above the status line. `popup::draw_box` draws the
 background, a rounded border (`╭╮╰╯─│`) and an optional title.

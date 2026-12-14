@@ -90,10 +90,3 @@ fn percent_expands_filename_quoted() {
     h.keys(":!cat %<CR>");
     assert_eq!(h.message().as_deref(), Some("x"));
 }
-
-#[test]
-fn shell_is_not_available_headless() {
-    let mut h = Harness::new("|a\n");
-    h.keys(":sh<CR>");
-    assert!(h.message().is_some_and(|m| m.contains("terminal")));
-}

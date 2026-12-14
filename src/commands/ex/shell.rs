@@ -1,14 +1,19 @@
-//! Shell commands: `:!cmd`, `:r !cmd`, `:r file`, `:{range}!filter`, `:sh`.
+//! Shell commands: `:!cmd`, `:r !cmd`, `:r file`, `:{range}!filter`, and
+//! `:sh cmd`.
 //!
 //! Commands run with `$SHELL -c` (`/bin/zsh` if `SHELL` is not set). In a
 //! command, `%` is the path of the current file, shell-quoted; `\%` is a
 //! literal `%`.
 //!
-//! In the real terminal (`Editor::shell_interactive`), `:!cmd` and `:sh`
-//! need the terminal: they push an `ExRequest::Shell`, and the app suspends
-//! the editor while the command runs. Without a terminal (tests,
-//! `--headless`), `:!cmd` captures the output into the message line.
-//! Filters and `:r !cmd` always capture: they read the output.
+//! In the real terminal (`Editor::shell_interactive`), `:!cmd` needs the
+//! terminal: it pushes an `ExRequest::Shell`, and the app suspends the
+//! editor while the command runs. Without a terminal (tests, `--headless`),
+//! `:!cmd` captures the output into the message line. Filters and
+//! `:r !cmd` always capture: they read the output.
+//!
+//! `:sh cmd` never needs the terminal. It pushes an
+//! `ExRequest::ShellPopup`, and the app runs the command in a background
+//! job and shows the output in a popup (`ui::shell_output`).
 
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -17,7 +22,7 @@ use super::{ExArgs, ExCommand};
 use crate::core::changeset::ChangeSet;
 use crate::core::cursor::Cursor;
 use crate::core::position::{last_line, line_end_char};
-use crate::editor::{Editor, ExRequest};
+use crate::editor::{Editor, ExRequest, root};
 
 /// The commands of this module, in match order.
 pub static COMMANDS: [ExCommand; 3] = [
@@ -40,13 +45,13 @@ pub static COMMANDS: [ExCommand; 3] = [
         run: read,
     },
     ExCommand {
-        name: "shell",
+        name: "sh",
         abbrev: "sh",
         aliases: &[],
-        doc: "Start an interactive shell; exit it to return",
+        doc: "Run a shell command; show its output in a popup",
         bang: false,
-        takes_args: false,
-        run: shell,
+        takes_args: true,
+        run: sh,
     },
 ];
 
@@ -62,14 +67,14 @@ pub fn shell_program() -> String {
     std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string())
 }
 
-/// Replace each `%` with the shell-quoted path of the current file.
+/// Replace each `%` with the shell-quoted, absolute path of the current
+/// file.
 pub fn expand_percent(command: &str, editor: &Editor) -> String {
-    let path = editor
-        .current()
-        .1
-        .path
-        .as_ref()
-        .map(|p| p.display().to_string());
+    let path = editor.current().1.path.as_ref().map(|p| {
+        root::absolute(p, &root::working_dir())
+            .display()
+            .to_string()
+    });
     let quoted = path.map_or_else(String::new, |p| format!("'{}'", p.replace('\'', "'\\''")));
     let mut out = String::new();
     let mut chars = command.chars().peekable();
@@ -115,9 +120,7 @@ fn bang(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
         return filter(editor, range.start, range.end, &command);
     }
     if editor.shell_interactive {
-        editor.ex_requests.push(ExRequest::Shell {
-            command: Some(command),
-        });
+        editor.ex_requests.push(ExRequest::Shell { command });
         return Ok(());
     }
     let out = capture(&command, None)?;
@@ -208,11 +211,12 @@ fn insert_below(editor: &mut Editor, line: usize, content: &str) {
     *view.cursors.primary_mut() = Cursor::at(crate::commands::first_non_blank_at(&doc.text, pos));
 }
 
-/// `:sh`: an interactive shell, in the real terminal only.
-fn shell(editor: &mut Editor, _args: &ExArgs) -> Result<(), String> {
-    if !editor.shell_interactive {
-        return Err("E371: :shell needs a terminal".to_string());
+/// `:sh cmd`: run `cmd` in the background, and show its output in a popup.
+fn sh(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
+    if args.args.trim().is_empty() {
+        return Err("E471: Argument required".to_string());
     }
-    editor.ex_requests.push(ExRequest::Shell { command: None });
+    let command = expand_percent(args.args.trim(), editor);
+    editor.ex_requests.push(ExRequest::ShellPopup { command });
     Ok(())
 }

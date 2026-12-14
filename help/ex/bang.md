@@ -12,4 +12,4 @@ change and its stderr is the message. A filter is one undo step.
 In {cmd}, `%` is the path of the current file (quoted) and `\%` is a
 literal `%`.
 
-See also: |!| |:read| |:shell| |shell|
+See also: |!| |:read| |:sh| |shell|

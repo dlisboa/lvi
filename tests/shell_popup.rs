@@ -1,0 +1,170 @@
+//! `:sh {cmd}`: run a command in the background and show its output in a
+//! popup, in the middle of the screen or above the command line.
+
+use lvi::config::options::ShellPopup;
+use lvi::testing::harness::Harness;
+
+/// The screen row (0-based) that holds `needle`.
+fn row_of(h: &Harness, needle: &str) -> usize {
+    h.screen()
+        .lines()
+        .position(|l| l.contains(needle))
+        .unwrap_or_else(|| panic!("{needle:?} is not on the screen:\n{}", h.screen()))
+}
+
+#[test]
+fn sh_shows_the_output_in_a_popup() {
+    let mut h = Harness::with_size("|a\n", 60, 20);
+    h.keys(":sh echo hello<CR>");
+    assert!(h.app.layers.has("shell-output"));
+    assert!(h.screen().contains("hello"), "{}", h.screen());
+    assert_eq!(h.text(), "a\n", "the buffer does not change");
+}
+
+#[test]
+fn sh_shows_stderr_after_stdout_in_one_stream() {
+    let mut h = Harness::with_size("|a\n", 60, 20);
+    h.keys(":sh echo out; echo err >&2<CR>");
+    let screen = h.screen();
+    assert!(screen.contains("out") && screen.contains("err"), "{screen}");
+}
+
+#[test]
+fn the_title_shows_the_exit_status_and_the_command() {
+    let mut h = Harness::with_size("|a\n", 60, 20);
+    h.keys(":sh exit 3<CR>");
+    assert!(h.screen().contains("exit 3 · exit 3"), "{}", h.screen());
+    h.keys("<Esc>:sh true<CR>");
+    assert!(h.screen().contains("exit 0"), "{}", h.screen());
+}
+
+#[test]
+fn the_popup_shows_running_while_the_command_runs() {
+    let mut h = Harness::with_size("|a\n", 60, 20);
+    h.keys_nowait(":sh sleep 30<CR>");
+    assert!(h.screen().contains("running"), "{}", h.screen());
+    h.keys_nowait("<Esc>");
+    assert!(!h.app.layers.has("shell-output"), "Esc closes and kills");
+}
+
+#[test]
+fn esc_q_and_enter_close_the_popup() {
+    for key in ["<Esc>", "q", "<CR>"] {
+        let mut h = Harness::with_size("|a\n", 60, 20);
+        h.keys(":sh echo hi<CR>");
+        h.keys(key);
+        assert!(!h.app.layers.has("shell-output"), "{key} closes");
+        assert!(!h.screen().contains("hi\n"), "{key}");
+    }
+}
+
+#[test]
+fn other_keys_do_not_reach_the_editor_while_the_popup_is_open() {
+    let mut h = Harness::with_size("|a\n", 60, 20);
+    h.keys(":sh echo hi<CR>");
+    h.keys("x");
+    assert_eq!(h.text(), "a\n");
+    assert!(h.app.layers.has("shell-output"));
+}
+
+#[test]
+fn a_new_sh_replaces_the_popup() {
+    let mut h = Harness::with_size("|a\n", 60, 20);
+    h.keys(":sh echo first<CR>");
+    h.keys("<Esc>:sh echo second<CR>");
+    let screen = h.screen();
+    assert!(
+        screen.contains("second") && !screen.contains("first"),
+        "{screen}"
+    );
+}
+
+#[test]
+fn the_popup_is_in_the_middle_by_default() {
+    let mut h = Harness::with_size("|a\n", 60, 20);
+    h.keys(":sh echo hello<CR>");
+    let row = row_of(&h, "│ hello");
+    assert!((6..=13).contains(&row), "row {row}:\n{}", h.screen());
+}
+
+#[test]
+fn the_popup_can_sit_above_the_command_line() {
+    let mut h = Harness::with_size("|a\n", 60, 20);
+    h.app.editor.config.options.shell_popup = ShellPopup::AboveCmdline;
+    h.keys(":sh echo hello<CR>");
+    // The command line is row 19, the status line row 18, the bottom
+    // border of the popup row 17, and the output the row above it.
+    assert_eq!(row_of(&h, "│ hello"), 16, "{}", h.screen());
+}
+
+#[test]
+fn a_long_output_follows_the_end_and_scrolls() {
+    let mut h = Harness::with_size("|a\n", 60, 20);
+    h.keys(":sh seq 1 100<CR>");
+    assert!(h.screen().contains("100"), "{}", h.screen());
+    assert!(!h.screen().contains("│ 1 "), "the start is out of view");
+    h.keys("g");
+    assert!(
+        h.screen().lines().any(|l| l.contains("│ 1 ")),
+        "{}",
+        h.screen()
+    );
+    h.keys("G");
+    assert!(h.screen().contains("100"), "{}", h.screen());
+    h.keys("k");
+    assert!(!h.screen().contains("│ 100 "), "{}", h.screen());
+}
+
+#[test]
+fn percent_is_the_current_file_and_the_command_runs_in_its_root() {
+    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/test-tmp/sh_popup");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join(".git")).expect("create dir");
+    std::fs::write(dir.join("my file.txt"), "x\n").expect("write");
+    let mut h = Harness::with_size("", 80, 20);
+    h.keys(&format!(":e {}<CR>", dir.join("my file.txt").display()));
+    h.keys(":sh cat %; pwd<CR>");
+    let screen = h.screen();
+    assert!(screen.contains('x'), "{screen}");
+    assert!(
+        screen.contains("sh_popup"),
+        "pwd is the project root:\n{screen}"
+    );
+}
+
+#[test]
+fn sh_needs_a_command() {
+    let mut h = Harness::with_size("|a\n", 60, 20);
+    h.keys(":sh<CR>");
+    assert!(
+        h.message().is_some_and(|m| m.contains("E471")),
+        "{:?}",
+        h.message()
+    );
+    assert!(!h.app.layers.has("shell-output"));
+}
+
+#[test]
+fn shell_is_not_a_command_any_more() {
+    let mut h = Harness::with_size("|a\n", 60, 20);
+    h.keys(":shell<CR>");
+    assert!(
+        h.message().is_some_and(|m| m.contains("E492")),
+        "{:?}",
+        h.message()
+    );
+}
+
+#[test]
+fn a_command_that_does_not_exist_shows_the_shell_error() {
+    let mut h = Harness::with_size("|a\n", 60, 20);
+    h.keys(":sh lvi-no-such-command<CR>");
+    assert!(h.screen().contains("exit 127"), "{}", h.screen());
+}
+
+#[test]
+fn output_over_the_line_limit_is_cut_and_the_command_stops() {
+    let mut h = Harness::with_size("|a\n", 60, 20);
+    h.keys(":sh yes<CR>");
+    assert!(h.screen().contains("truncated"), "{}", h.screen());
+}

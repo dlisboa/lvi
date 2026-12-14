@@ -86,6 +86,17 @@ pub enum InlineDiagnostics {
     All,
 }
 
+/// Where the output popup of `:sh` goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ShellPopup {
+    /// In the middle of the screen (default).
+    #[default]
+    Center,
+    /// Directly above the command line, over the full width, and short,
+    /// so that it does not take the eye from the text.
+    AboveCmdline,
+}
+
 /// One column kind in the view gutter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GutterKind {
@@ -130,6 +141,8 @@ pub struct Options {
     pub soft_wrap: bool,
     /// When to render inline diagnostic text at end of line.
     pub inline_diagnostics: InlineDiagnostics,
+    /// Where the output popup of `:sh` goes.
+    pub shell_popup: ShellPopup,
     /// How long to wait after a lone Esc byte, in milliseconds.
     pub esc_timeout_ms: u64,
     /// How long to wait before the which-key popup shows.
@@ -172,6 +185,7 @@ impl Default for Options {
             colorcolumn: None,
             soft_wrap: false,
             inline_diagnostics: InlineDiagnostics::CursorLine,
+            shell_popup: ShellPopup::Center,
             esc_timeout_ms: 25,
             which_key_delay_ms: 300,
             theme: ThemeChoice::Auto,

@@ -18,6 +18,7 @@ mod lsp_edits;
 mod lsp_features;
 mod pickers;
 mod repeat;
+pub mod shell_job;
 mod which_key;
 
 use std::io::{self, Write};
@@ -131,7 +132,7 @@ impl<B: Backend> App<B> {
     }
 
     /// Give the app the event channel. The worker threads of the pickers
-    /// send `Event::Picker` on it.
+    /// send `Event::Job` on it.
     pub fn set_event_sender(&mut self, events: Sender<Event>) {
         self.events = Some(events);
     }
@@ -205,7 +206,7 @@ impl<B: Backend> App<B> {
                 }
             }
             // `handle_event` polls the layers after each event.
-            Event::Paste(_) | Event::Resize | Event::Focus(false) | Event::Picker => {}
+            Event::Paste(_) | Event::Resize | Event::Focus(false) | Event::Job => {}
         }
     }
 

@@ -157,12 +157,12 @@ impl<B: Backend> App<B> {
         self.layers.push(Box::new(Picker::new(title, items)));
     }
 
-    /// A waker for the jobs of the pickers: it sends `Event::Picker` on
+    /// A waker for the background jobs of the layers: it sends `Event::Job` on
     /// the event channel, if the app has one.
-    fn waker(&self) -> Option<Waker> {
+    pub(super) fn waker(&self) -> Option<Waker> {
         let events = self.events.clone()?;
         Some(Waker::new(move || {
-            let _ = events.send(Event::Picker);
+            let _ = events.send(Event::Job);
         }))
     }
 }

@@ -26,7 +26,7 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:<` | `:<` | `:dedent` |  | Remove one indent level per <: :[range]< |
 | `:!` | `:!` | `:shell-command` |  | Run a shell command; with a range, filter the lines through it |
 | `:read` | `:r` |  |  | Insert a file, or the output of !cmd, below the cursor line |
-| `:shell` | `:sh` |  |  | Start an interactive shell; exit it to return |
+| `:sh` | `:sh` |  |  | Run a shell command; show its output in a popup |
 | `:split` | `:sp` | `:horizontal-split`, `:hsplit` |  | Split the window, the new one below; with a file, show it there |
 | `:vsplit` | `:vs` | `:vertical-split` |  | Split the window, the new one on the right; with a file, show it there |
 | `:new` | `:new` | `:new-window` |  | Open a new window below with an empty buffer |

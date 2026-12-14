@@ -155,11 +155,16 @@ pub enum ExRequest {
         /// The ex command.
         command: String,
     },
-    /// Run a shell command in the real terminal (`:!cmd`), or an
-    /// interactive shell (`:sh`, `None`).
+    /// Run a shell command in the real terminal (`:!cmd`).
     Shell {
-        /// The command, or `None` for an interactive shell.
-        command: Option<String>,
+        /// The command.
+        command: String,
+    },
+    /// Run a shell command in the background and show its output in a
+    /// popup (`:sh cmd`).
+    ShellPopup {
+        /// The command, with `%` expanded.
+        command: String,
     },
     /// Act on the language server of the current buffer.
     Lsp(LspAction),

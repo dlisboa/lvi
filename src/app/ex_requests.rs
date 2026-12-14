@@ -6,6 +6,8 @@
 //!
 //! - `Normal`: send the keys on each line of the range (or at the cursor),
 //!   then end any unfinished mode as `<Esc>` would.
+//! - `Shell`: run `:!cmd` with the real terminal.
+//! - `ShellPopup`: run `:sh cmd` in a job and open its output popup.
 //! - `Global`: for each position in `Document::tracked` (mapped through
 //!   every edit), put the cursor on its line and run the command. The
 //!   whole `:g` is one undo step.
@@ -23,6 +25,7 @@ use crate::input::key::{KeyCode, KeyEvent};
 use crate::input::notation::parse_keys;
 use crate::input::pending::Pending;
 use crate::term::backend::Backend;
+use crate::ui::shell_output::ShellOutput;
 
 impl<B: Backend> App<B> {
     /// Run one ex command line, then the requests it made.
@@ -32,7 +35,8 @@ impl<B: Backend> App<B> {
             match request {
                 ExRequest::Normal { lines, keys } => self.run_normal(lines, &keys),
                 ExRequest::Global { command } => self.run_global(&command),
-                ExRequest::Shell { command } => self.run_shell(command.as_deref()),
+                ExRequest::Shell { command } => self.run_shell(&command),
+                ExRequest::ShellPopup { command } => self.run_shell_popup(&command),
                 ExRequest::Lsp(action) => self.run_lsp_action(action),
             }
         }
@@ -73,20 +77,16 @@ impl<B: Backend> App<B> {
         doc.history.end_step(&view.cursors);
     }
 
-    /// `:!cmd` or `:sh` in the real terminal: suspend the editor, run the
-    /// command with the terminal, wait for `<CR>`, then resume and redraw.
-    fn run_shell(&mut self, command: Option<&str>) {
+    /// `:!cmd` in the real terminal: suspend the editor, run the command
+    /// with the terminal, wait for `<CR>`, then resume and redraw.
+    fn run_shell(&mut self, command: &str) {
         crate::event::pause_input(true);
         let _ = self.backend.suspend();
-        let program = crate::commands::ex::shell::shell_program();
-        let mut child = std::process::Command::new(&program);
-        if let Some(command) = command {
-            child.arg("-c").arg(command);
-        }
-        let status = child.status();
-        if command.is_some() {
-            wait_for_enter();
-        }
+        let status = std::process::Command::new(crate::commands::ex::shell::shell_program())
+            .arg("-c")
+            .arg(command)
+            .status();
+        wait_for_enter();
         let _ = self.backend.resume();
         crate::event::pause_input(false);
         self.prev = crate::ui::surface::Surface::new(crate::core::rect::Rect::default());
@@ -94,6 +94,16 @@ impl<B: Backend> App<B> {
             self.editor
                 .set_error(format!("E282: Cannot run the shell: {e}"));
         }
+    }
+
+    /// `:sh cmd`: run the command in the project root of the focused
+    /// document, in a background job, and show its output in a popup. A
+    /// popup that is open is closed, and its command stops.
+    fn run_shell_popup(&mut self, command: &str) {
+        let cwd = self.editor.project_root();
+        let job = super::shell_job::shell_job(command, &cwd, self.waker());
+        self.layers.remove("shell-output");
+        self.layers.push(Box::new(ShellOutput::new(command, job)));
     }
 
     fn cursor_to_line(&mut self, line: usize) {
