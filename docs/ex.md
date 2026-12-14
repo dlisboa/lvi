@@ -183,6 +183,9 @@ options table in [reference/ex-commands.md](reference/ex-commands.md).
 | `:set nu!`, `:set invnu` | toggle it |
 | `:set ts=2` | set a number option |
 | `:set ts?`, `:set nu?` | show the value (`tabstop=2`, `nonumber`) |
+| `:set` | list the on/off options with their state, one per line, as a multi-line message (`set::bool_listing`) |
+
+The same list, with the defaults, is in [reference/ex-commands.md](reference/ex-commands.md#onoff-options).
 
 Several words can follow one `:set`. An unknown name gives `E518`; a bad number gives `E521`.
 

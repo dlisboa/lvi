@@ -9,3 +9,12 @@ good (|config|).
 |'number'|          `nu`   line numbers
 |'relativenumber'|  `rnu`  relative line numbers
 |'cursorline'|      `cul`  highlight the cursor line
+|'wrap'|            `wrap` wrap long lines
+|'list'|            `list` show whitespace
+|'indentguides'|    `ig`   vertical indent guides
+|'matchbrackets'|   `mb`   highlight matching brackets
+|'colorcolumn'|     `cc`   a vertical guide column
+|'autopairs'|       `ap`   insert closing brackets and quotes
+|'mouse'|           `mouse` click, drag and wheel
+
+`:set` alone lists the on/off options and whether each is on or off.

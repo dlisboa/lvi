@@ -45,7 +45,7 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:pwd` | `:pw` | `:show-directory` |  | Show the working directory |
 | `:balt` | `:balt` | `:buffer-alternate` |  | Show the alternate buffer (as :e# and <C-^>) |
 | `:args` | `:ar` |  |  | Open files as buffers and show the first; alone, list them |
-| `:set` | `:se` | `:option` |  | Set or show options: :set nu nonu nu! ts=2 ts? |
+| `:set` | `:se` | `:option` |  | Set or show options: :set nu nonu nu! ts=2 ts? (alone: list on/off options) |
 | `:lsp-log` | `:lsp-log` |  |  | Open the log (stderr) of the language server of this buffer |
 | `:lsp-start` | `:lsp-start` |  |  | Start the language server of this buffer, if none is running |
 | `:lsp-restart` | `:lsp-restart` |  |  | Restart the running language server of this buffer |
@@ -68,6 +68,23 @@ These commands are in the code, but they are hidden: they do not run, and they a
 | `:copen` | `:cope` | `:quickfix-list` | List the quickfix items |
 | `:cnext` | `:cn` | `:quickfix-next` | Go to the next quickfix item |
 | `:cprevious` | `:cp` | `:cprev`, `:quickfix-prev` | Go to the previous quickfix item |
+
+## On/off options
+
+`:set` without arguments lists these with their current state. `:set {name}` turns one on, `:set no{name}` turns it off, and `:set {name}!` toggles it.
+
+| Name | Short | Default | Description |
+|---|---|---|---|
+| `expandtab` | `et` | on | <Tab> inserts spaces |
+| `number` | `nu` | on | Show line numbers |
+| `relativenumber` | `rnu` | off | Show relative line numbers |
+| `cursorline` | `cul` | on | Highlight the cursor line |
+| `wrap` | `wrap` | off | Wrap long lines across screen rows |
+| `autopairs` | `ap` | on | Insert the closing bracket or quote when you type the opening one |
+| `mouse` | `mouse` | on | Use the mouse: click, drag and wheel |
+| `list` | `list` | off | Show whitespace markers (spaces, tabs, line breaks) |
+| `indentguides` | `ig` | off | Show vertical indent guides |
+| `matchbrackets` | `mb` | on | Highlight matching brackets under the cursor |
 
 ## Options for `:set`
 

@@ -10,6 +10,7 @@ use std::fs;
 
 use lvi::commands::ex::set::{OPTION_SPECS, OptionKind};
 use lvi::commands::ex::{EX_COMMANDS, hidden_commands};
+use lvi::config::options::Options;
 use lvi::input::default_keys::default_keymaps;
 use lvi::input::keymap::Keymap;
 
@@ -63,6 +64,7 @@ fn ex_commands() -> String {
         ));
     }
     out.push_str(&hidden_table());
+    out.push_str(&bool_options_table());
     out.push_str(&options_table());
     out
 }
@@ -81,6 +83,25 @@ fn hidden_table() -> String {
             aliases.join(", "),
             c.doc
         ));
+    }
+    out
+}
+
+/// The on/off options with their defaults. `:set` without arguments
+/// lists the same options with their current state.
+fn bool_options_table() -> String {
+    let defaults = Options::default();
+    let mut out = String::from(
+        "\n## On/off options\n\n`:set` without arguments lists these with their current state. `:set {name}` turns one on, `:set no{name}` turns it off, and `:set {name}!` toggles it.\n\n| Name | Short | Default | Description |\n|---|---|---|---|\n",
+    );
+    for o in &OPTION_SPECS {
+        if let OptionKind::Bool(get, _) = o.kind {
+            let state = if get(&defaults) { "on" } else { "off" };
+            out.push_str(&format!(
+                "| `{}` | `{}` | {state} | {} |\n",
+                o.name, o.short, o.doc
+            ));
+        }
     }
     out
 }

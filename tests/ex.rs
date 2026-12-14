@@ -391,3 +391,33 @@ fn hidden_commands_are_not_offered_or_documented() {
     h.keys(":help :copen<CR>");
     assert!(h.message().is_some_and(|m| m.starts_with("E149")));
 }
+
+#[test]
+fn set_alone_lists_the_on_off_options() {
+    use lvi::commands::ex::set::{OPTION_SPECS, OptionKind};
+
+    let mut h = Harness::new("|a\n");
+    h.keys(":set nowrap noautopairs<CR>");
+    h.keys(":set<CR>");
+    let message = h.message().expect("a listing");
+    let lines: Vec<&str> = message.lines().collect();
+    let bools: Vec<_> = OPTION_SPECS
+        .iter()
+        .filter(|o| matches!(o.kind, OptionKind::Bool(..)))
+        .collect();
+    assert_eq!(lines.len(), bools.len() + 1, "a header and one row each");
+    for spec in &bools {
+        assert!(
+            lines.iter().any(|l| l.contains(spec.name)),
+            "{} is listed",
+            spec.name
+        );
+    }
+    assert!(
+        !message.contains("tabstop"),
+        "number options are not listed"
+    );
+    let row = |name: &str| *lines.iter().find(|l| l.contains(name)).expect("a row");
+    assert!(row("autopairs").starts_with("off"));
+    assert!(row("cursorline").starts_with("on "));
+}

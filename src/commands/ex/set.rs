@@ -11,6 +11,7 @@
 //! | `:set nu!`, `:set invnu` | toggle it |
 //! | `:set ts=2` | set a number option |
 //! | `:set ts?`, `:set nu?` | show the value |
+//! | `:set` | list the on/off options and their state |
 
 use super::{ExArgs, ExCommand};
 use crate::config::options::Options;
@@ -21,7 +22,7 @@ pub static COMMANDS: [ExCommand; 1] = [ExCommand {
     name: "set",
     abbrev: "se",
     aliases: &["option"],
-    doc: "Set or show options: :set nu nonu nu! ts=2 ts?",
+    doc: "Set or show options: :set nu nonu nu! ts=2 ts? (alone: list on/off options)",
     bang: false,
     takes_args: true,
     run: set,
@@ -142,6 +143,11 @@ pub fn find_option(name: &str) -> Option<&'static OptionSpec> {
 }
 
 fn set(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
+    if args.args.trim().is_empty() {
+        let list = bool_listing(&editor.config.options);
+        editor.set_info(list);
+        return Ok(());
+    }
     let mut shown = Vec::new();
     for word in args.args.split_whitespace() {
         if let Some(text) = apply(&mut editor.config.options, word)? {
@@ -152,6 +158,33 @@ fn set(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
         editor.set_info(shown.join("  "));
     }
     Ok(())
+}
+
+/// The on/off options, one per line: the state, the names and the
+/// description. `:set` without arguments shows this.
+///
+/// ```text
+/// on   autopairs      ap     Insert the closing bracket or quote ...
+/// off  wrap           wrap   Wrap long lines across screen rows
+/// ```
+pub fn bool_listing(options: &Options) -> String {
+    let rows: Vec<String> = OPTION_SPECS
+        .iter()
+        .filter_map(|spec| {
+            let OptionKind::Bool(get, _) = spec.kind else {
+                return None;
+            };
+            let state = if get(options) { "on " } else { "off" };
+            Some(format!(
+                "{state}  {:<14} {:<6} {}",
+                spec.name, spec.short, spec.doc
+            ))
+        })
+        .collect();
+    format!(
+        "On/off options: :set {{name}}  :set no{{name}}  :set {{name}}!\n{}",
+        rows.join("\n")
+    )
 }
 
 /// Apply one `:set` word. Return the text to show for a query.
