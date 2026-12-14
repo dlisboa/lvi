@@ -6,7 +6,9 @@
 use std::io::{self, Write};
 
 use super::decode::{DecodedInput, Decoder, ESC_TIMEOUT};
-use super::escape::{DISABLE_BRACKETED_PASTE, ENABLE_BRACKETED_PASTE};
+use super::escape::{
+    DISABLE_BRACKETED_PASTE, DISABLE_KEY_REPORTING, ENABLE_BRACKETED_PASTE, ENABLE_KEY_REPORTING,
+};
 use super::raw::{RawMode, install_panic_hook};
 use super::sys;
 use crate::input::key::KeyEvent;
@@ -25,11 +27,11 @@ pub fn run() -> io::Result<()> {
     let mut out = io::stdout();
     write!(
         out,
-        "{ENABLE_BRACKETED_PASTE}Press keys to see how lvi decodes them. Press q to quit.\r\n"
+        "{ENABLE_BRACKETED_PASTE}{ENABLE_KEY_REPORTING}Press keys to see how lvi decodes them. Press q to quit.\r\n"
     )?;
     out.flush()?;
     let result = key_loop(&mut out);
-    write!(out, "{DISABLE_BRACKETED_PASTE}")?;
+    write!(out, "{DISABLE_KEY_REPORTING}{DISABLE_BRACKETED_PASTE}")?;
     out.flush()?;
     result
 }

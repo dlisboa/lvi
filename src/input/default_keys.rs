@@ -458,16 +458,18 @@ fn bind_multicursor(normal: &mut Keymap, visual: &mut Keymap) {
     }
 }
 
-/// `<A-o>`, `<A-i>` and the `<Space>` leader. `<Space>` is not a motion in
+/// `<C-9>` and `<A-o>` (widen), `<C-0>` and `<A-i>` (narrow), and the `<Space>` leader. `<Space>` is not a motion in
 /// normal and visual mode; `d<Space>` still works.
 fn bind_leader(normal: &mut Keymap, visual: &mut Keymap) {
     for map in [&mut *normal, &mut *visual] {
+        map.bind("<C-9>", Action::Command(&widen::widen));
         map.bind("<A-o>", Action::Command(&widen::widen));
         map.unbind("<Space>");
         map.label("<Space>", "leader");
         map.bind("<Space>y", Action::Command(&leader::clipboard_yank));
         map.bind("<Space>p", Action::Command(&leader::clipboard_paste));
     }
+    visual.bind("<C-0>", Action::Command(&widen::narrow));
     visual.bind("<A-i>", Action::Command(&widen::narrow));
     normal.bind("<Space>/", Action::Command(&pickers::pick_grep));
     normal.bind("<C-l>", Action::Command(&leader::clear_highlight));

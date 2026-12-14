@@ -15,13 +15,15 @@ use lvi::testing::harness::Harness;
 
 const MAIN: &str = "fn main() {\n    let x = 1;\n}\n";
 
-/// A new Cargo project in `target/test-tmp/<name>` with `src/main.rs`.
+/// A new Cargo project with `.git` and `src/main.rs` under the temp
+/// directory. It has its own `.git`, so its project root is not the
+/// repository of lvi.
 fn project(name: &str) -> PathBuf {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("target/test-tmp")
-        .join(name);
+    let base = fs::canonicalize(std::env::temp_dir()).expect("the temp directory");
+    let dir = base.join(format!("lvi-lsp-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("src")).expect("create the project");
+    fs::create_dir_all(dir.join(".git")).expect("create .git");
     fs::write(dir.join("Cargo.toml"), "[package]\n").expect("write Cargo.toml");
     fs::write(dir.join("src/main.rs"), MAIN).expect("write main.rs");
     dir
@@ -175,7 +177,8 @@ fn no_server_for_plain_text() {
 #[test]
 fn health_lists_servers() {
     let config = Config::default();
-    let report = health(&config.lsp, &std::env::current_dir().expect("cwd"));
+    let cwd = std::env::current_dir().expect("cwd");
+    let report = health(&config.lsp, &cwd, &cwd);
     assert!(report.contains("rust-analyzer"), "{report}");
     assert!(report.contains("rust"));
     assert!(report.contains("root:"));

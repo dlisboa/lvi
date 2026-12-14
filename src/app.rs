@@ -37,7 +37,7 @@ use crate::input::keymap::{Action, Lookup};
 use crate::input::notation::parse_keys;
 use crate::input::pending::{Pending, Resolution, Resolved, Step};
 use crate::term::backend::{Backend, TerminalBackend, TestBackend};
-use crate::term::escape::{ENABLE_BRACKETED_PASTE, ENTER_ALT_SCREEN};
+use crate::term::escape::{ENABLE_BRACKETED_PASTE, ENABLE_KEY_REPORTING, ENTER_ALT_SCREEN};
 use crate::term::raw::{self, RawMode};
 use crate::term::sys;
 use crate::ui::compositor::Compositor;
@@ -520,7 +520,10 @@ pub fn run_in_terminal(mut editor: Editor) -> io::Result<()> {
     let raw_mode = RawMode::enable()?;
     crate::startup::mark("terminal: raw mode on");
     let mut out = io::stdout();
-    write!(out, "{ENTER_ALT_SCREEN}{ENABLE_BRACKETED_PASTE}")?;
+    write!(
+        out,
+        "{ENTER_ALT_SCREEN}{ENABLE_BRACKETED_PASTE}{ENABLE_KEY_REPORTING}"
+    )?;
     out.flush()?;
     let size = sys::terminal_size();
     crate::startup::mark("terminal: alternate screen entered");

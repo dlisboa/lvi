@@ -29,6 +29,13 @@ pub const DISABLE_BRACKETED_PASTE: &str = "\x1b[?2004l";
 pub const ENABLE_FOCUS_EVENTS: &str = "\x1b[?1004h";
 /// Stop reporting focus changes.
 pub const DISABLE_FOCUS_EVENTS: &str = "\x1b[?1004l";
+/// Ask the terminal to use the kitty keyboard protocol, level 1: keys that
+/// have no distinct legacy code (Ctrl with a digit, for example `<C-9>`)
+/// arrive as `ESC [ code ; mods u`. A terminal without the protocol ignores
+/// this. The sequence pushes a mode; `DISABLE_KEY_REPORTING` pops it.
+pub const ENABLE_KEY_REPORTING: &str = "\x1b[>1u";
+/// Go back to the key mode that the terminal had before.
+pub const DISABLE_KEY_REPORTING: &str = "\x1b[<u";
 /// Reset all text attributes and colors.
 pub const RESET_STYLE: &str = "\x1b[0m";
 /// Clear the whole screen.

@@ -38,6 +38,10 @@ pub struct Document {
     pub text: Rope,
     /// The file, or `None` for a new buffer.
     pub path: Option<PathBuf>,
+    /// The project root of the file (`editor::root`). The editor finds it
+    /// once, when it opens the file or when a save gives the buffer its
+    /// path. `None` for a buffer with no path.
+    pub root: Option<PathBuf>,
     /// The undo history.
     pub history: History,
     /// The line ending of the file on disk.
@@ -92,6 +96,7 @@ impl Document {
             had_final_newline: text.is_empty() || text.ends_with('\n'),
             text: Rope::from_str(&text),
             path: None,
+            root: None,
             history: History::default(),
             line_ending,
             mtime: None,
@@ -275,6 +280,10 @@ impl Document {
             )
         })?;
         if self.path.is_none() {
+            self.root = Some(crate::editor::root::project_root(
+                Some(&target),
+                &crate::editor::root::working_dir(),
+            ));
             self.path = Some(target.clone());
         }
         if self.path.as_deref() == Some(target.as_path()) {

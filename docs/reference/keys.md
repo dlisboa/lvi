@@ -61,6 +61,7 @@
 | `.` | Repeat the last change (.) |
 | `/` | Search forward |
 | `0` | Start of line |
+| `<C-9>` | Widen the selection to the next text object (<C-9>) |
 | `:` | Open the command line for an ex command (:) |
 | `;` | Repeat f/t/F/T |
 | `<lt>` | Dedent (operator) |
@@ -149,7 +150,7 @@
 | `<A-n>` | Select every match of the word under the cursor (<A-n>, gC) |
 | `o` | Open a new line below, with the same indent, and insert (o) |
 | `<C-o>` | Go to the previous position in the jumplist (<C-o>) |
-| `<A-o>` | Widen the selection to the next text object (<A-o>) |
+| `<A-o>` | Widen the selection to the next text object (<C-9>) |
 | `p` | Paste after the cursor, or below the line for lines |
 | `q` | Record keys into a register; q again stops (q{a-z}) |
 | `r` | Replace the char under the cursor with the next typed char |

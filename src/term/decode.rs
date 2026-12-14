@@ -419,6 +419,16 @@ mod tests {
     }
 
     #[test]
+    fn decode_ctrl_digits_from_the_kitty_protocol() {
+        // `<C-9>` and `<C-0>` have no legacy code. They arrive as CSI u,
+        // also with Caps Lock or Num Lock bits in the modifier parameter.
+        assert_eq!(
+            decode(b"\x1b[57;5u\x1b[48;5u\x1b[57;69u"),
+            ["<C-9>", "<C-0>", "<C-9>"]
+        );
+    }
+
+    #[test]
     fn decode_focus_events() {
         let out = Decoder::default().feed(b"\x1b[I\x1b[O");
         assert_eq!(

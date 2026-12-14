@@ -132,6 +132,8 @@ sequence that is not here, a test fails. Add each new sequence here and in `esca
 | `DISABLE_BRACKETED_PASTE` | `ESC [?2004l` | Stop marking pasted text. |
 | `ENABLE_FOCUS_EVENTS` | `ESC [?1004h` | Report focus changes. |
 | `DISABLE_FOCUS_EVENTS` | `ESC [?1004l` | Stop reporting focus changes. |
+| `ENABLE_KEY_REPORTING` | `ESC [>1u` | Kitty keyboard protocol, level 1: `Ctrl`+digit and other keys with no legacy code arrive as `ESC [ code ; mods u`. A terminal without it ignores this. |
+| `DISABLE_KEY_REPORTING` | `ESC [<u` | Go back to the earlier key mode. |
 | `RESET_STYLE` | `ESC [0m` | Reset colors and attributes. |
 | `CLEAR_SCREEN` | `ESC [2J` | Clear the screen. |
 | `move_to(x, y)` | `ESC [ y+1 ; x+1 H` | Move the cursor. |

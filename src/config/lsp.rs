@@ -18,8 +18,10 @@ pub struct ServerSpec {
     pub languages: Vec<&'static str>,
     /// The program and its arguments.
     pub command: Vec<String>,
-    /// Files or directories that mark the project root. The search goes up
-    /// from the file; the nearest directory with a marker is the root.
+    /// Files or directories that mark the root of a server. If none of
+    /// them (`.git` excluded) is in the project root of the file, the
+    /// nearest directory above the file with a marker is the server root.
+    /// See `lsp::registry::server_root`.
     pub roots: Vec<&'static str>,
     /// The `initializationOptions` of `initialize`.
     pub init_options: Option<Json>,

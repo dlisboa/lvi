@@ -32,11 +32,11 @@ pub struct View {
     pub left_col: usize,
     /// The screen area, with the status line in its last row.
     pub area: Rect,
-    /// The ranges of `<A-o>`, for `<A-i>` (see `commands::widen`).
+    /// The ranges of `<C-9>`, for `<C-0>` (see `commands::widen`).
     pub widen: WidenStacks,
 }
 
-/// The ranges that `<A-o>` passed through, one stack per cursor. The top
+/// The ranges that `<C-9>` passed through, one stack per cursor. The top
 /// of each stack is the current selection of its cursor.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WidenStacks {

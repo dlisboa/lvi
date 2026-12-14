@@ -3,9 +3,10 @@
 `<Space>/`, `<Space>g`, |:grep|
 
 Open the grep picker. Type the text to search for: lvi searches the
-project root (see |<Space>f|) for it and lists the matches with their
-file and line, and a preview of the file. The list is the result of the
-search. It is not filtered again, so type more text to get fewer
+project root of the focused file (see |<Space>f|) for it and lists the
+matches with their file and line, and a preview of the file. The list
+is the result of the search. It is not filtered again, so type more
+text to get fewer
 matches.
 
 The search starts 150 ms after the last key, not at each key. A change

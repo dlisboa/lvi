@@ -110,6 +110,17 @@ impl Pty {
         self.master.flush()
     }
 
+    /// Write `bytes` to the terminal as they are, for sequences that Vim
+    /// notation cannot say (for example `ESC [ 111 ; 3 u`).
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub fn write_raw(&mut self, bytes: &[u8]) -> io::Result<()> {
+        self.master.write_all(bytes)?;
+        self.master.flush()
+    }
+
     /// Read all output until no byte arrives for `quiet`, or the child
     /// closes the terminal.
     ///
@@ -212,6 +223,15 @@ fn open_pty(size: (u16, u16)) -> io::Result<(File, File)> {
 /// The bytes that a terminal sends for `key`. The inverse of
 /// `term::decode` for the keys that tests use.
 pub fn encode_key(key: KeyEvent) -> Vec<u8> {
+    // Ctrl with a digit has no legacy byte. A terminal that has the kitty
+    // keyboard protocol on sends `CSI code ; mods u` (see `escape::ENABLE_KEY_REPORTING`).
+    if let KeyCode::Char(c) = key.code
+        && c.is_ascii_digit()
+        && key.mods.contains(Mods::CTRL)
+    {
+        let mods = 1 + 4 + if key.mods.contains(Mods::ALT) { 2 } else { 0 };
+        return format!("\x1b[{};{mods}u", u32::from(c)).into_bytes();
+    }
     let mut out = Vec::new();
     if key.mods.contains(Mods::ALT) {
         out.push(0x1b);
@@ -257,7 +277,7 @@ mod tests {
     fn encode_then_decode_roundtrips() {
         for k in [
             "a", "é", "<C-w>", "<Esc>", "<CR>", "<BS>", "<Tab>", "<Up>", "<A-j>", "<Del>",
-            "<S-Tab>",
+            "<S-Tab>", "<C-9>", "<C-0>",
         ] {
             let mut d = Decoder::default();
             let mut out = d.feed(&encode_key(key(k)));

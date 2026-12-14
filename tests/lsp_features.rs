@@ -14,14 +14,15 @@ use lvi::ui::style::Style;
 const MAIN: &str = "fn main() {\n    let x = 1;\n}\n";
 const LIB: &str = "pub fn x() {}\n";
 
-/// A new Cargo project in `target/test-tmp/<name>` with `src/main.rs`
-/// and `src/lib.rs`.
+/// A new Cargo project with `.git`, `src/main.rs` and `src/lib.rs`
+/// under the temp directory. It has its own `.git`, so its project root
+/// is not the repository of lvi.
 fn project(name: &str) -> PathBuf {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("target/test-tmp")
-        .join(name);
+    let base = fs::canonicalize(std::env::temp_dir()).expect("the temp directory");
+    let dir = base.join(format!("lvi-lsp-features-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("src")).expect("create the project");
+    fs::create_dir_all(dir.join(".git")).expect("create .git");
     fs::write(dir.join("Cargo.toml"), "[package]\n").expect("write Cargo.toml");
     fs::write(dir.join("src/main.rs"), MAIN).expect("write main.rs");
     fs::write(dir.join("src/lib.rs"), LIB).expect("write lib.rs");
@@ -107,9 +108,12 @@ fn gr_fills_quickfix() {
     });
     h.keys("gr");
     h.wait_until(|h| h.app.editor.quickfix.items.len() == 2);
-    let screen = h.screen();
-    assert!(screen.contains("main.rs:2:9"), "{screen}");
-    assert!(screen.contains("lib.rs:1:8"), "{screen}");
+    // The listing names the files from the working directory. The project
+    // is under the temp directory, so the full names do not fit on the
+    // screen: read the message.
+    let listing = h.message().unwrap_or_default();
+    assert!(listing.contains("src/main.rs:2:9"), "{listing}");
+    assert!(listing.contains("src/lib.rs:1:8"), "{listing}");
     assert_eq!(cursor(&h), 20, "the first item");
     h.keys("<CR>]q");
     assert!(current_name(&h).ends_with("lib.rs"));

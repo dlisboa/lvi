@@ -25,10 +25,14 @@ All skip `node_modules`, `target`, `Library`, `.Trash` and `.cache`.
 The listing stops at 100000 files. The filter sees all loaded files,
 but the picker keeps and shows only the best 200 matches.
 
-The project root is the nearest directory above the file that lvi
-started with that holds `.git`, or whose parent is a `.config`
-directory (`~/.config/nvim/lua/x.lua` gives `~/.config/nvim`). Without
-a match, it is the working directory. Opening another file does not
-change it. |:cd| sets it. The list shows paths from the root.
+Each file has its own project root, and the picker lists the root of
+the file in the focused window. The root is the nearest directory
+above the file that holds `.git`, or whose parent is a `.config`
+directory (`~/.config/nvim/after/ftplugin/c.vim` gives
+`~/.config/nvim`). Without a match, it is the working directory at the
+time the file opened. lvi finds the root once, when it opens the file.
+|:cd| changes the working directory only, not the root of a file. A
+buffer with no file uses the same walk from the working directory.
+The list shows paths from the root.
 
 See also: |leader| |:find-file| |<Space>b| |:cd|

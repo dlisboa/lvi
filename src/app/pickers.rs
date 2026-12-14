@@ -120,8 +120,9 @@ impl<B: Backend> App<B> {
         let Some(request) = self.editor.picker_request.take() else {
             return;
         };
-        // The project root, not the working directory: see `editor::root`.
-        let cwd = self.editor.root.clone();
+        // The project root of the focused document, not the working
+        // directory: see `editor::root`.
+        let cwd = self.editor.project_root();
         if let PickerRequest::Grep(pattern) = request {
             // Live grep: the picker searches again for each change of its query.
             let wake = self.waker();

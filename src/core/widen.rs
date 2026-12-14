@@ -1,4 +1,4 @@
-//! Widen a selection to the next larger text object (`<A-o>`).
+//! Widen a selection to the next larger text object (`<C-9>`).
 //!
 //! A `SelectionLadder` gives, for a range, the next larger range.
 //! `TextObjectLadder` collects the text objects at the start of the range

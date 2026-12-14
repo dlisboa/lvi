@@ -314,21 +314,14 @@ pub fn encoding(registry: &Registry, id: ServerId) -> Encoding {
 
 /// Sync one document. See the module doc.
 fn sync_doc(lsp: &mut LspState, editor: &mut Editor, id: DocId) {
+    if editor.docs.get(&id).is_some_and(|d| d.lsp.is_none()) {
+        attach_doc(lsp, editor, id);
+        return;
+    }
     let Some(doc) = editor.docs.get_mut(&id) else {
         return;
     };
     let Some(state) = doc.lsp.as_ref() else {
-        if !lsp.no_server.contains(&id) {
-            match attach(lsp, doc.path.as_deref(), &doc.text) {
-                Some(server) => {
-                    doc.lsp = Some(DocLsp {
-                        server,
-                        ..DocLsp::default()
-                    });
-                }
-                None => _ = lsp.no_server.insert(id),
-            }
-        }
         return;
     };
     let server = ServerId(state.server);
@@ -395,11 +388,37 @@ fn send_changes(
     }
 }
 
-/// Start or find the server for the document at `path`.
-fn attach(lsp: &mut LspState, path: Option<&Path>, text: &ropey::Rope) -> Option<u32> {
+/// Give document `id` a server, or mark it in `no_server`. Only a
+/// document with a path needs its root: for a document with no stored
+/// root, the walk reads the file system.
+fn attach_doc(lsp: &mut LspState, editor: &mut Editor, id: DocId) {
+    let Some(doc) = editor.docs.get(&id) else {
+        return;
+    };
+    if lsp.no_server.contains(&id) {
+        return;
+    }
+    let root = doc.path.is_some().then(|| editor.root_of(doc));
+    let attached = root.and_then(|root| attach(lsp, doc.path.as_deref(), &root, &doc.text));
+    match (attached, editor.docs.get_mut(&id)) {
+        (Some(server), Some(doc)) => {
+            doc.lsp = Some(DocLsp {
+                server,
+                ..DocLsp::default()
+            });
+        }
+        _ => _ = lsp.no_server.insert(id),
+    }
+}
+
+/// Start or find the server for a document at `path` with the project
+/// root `root`. Return its id.
+fn attach(lsp: &mut LspState, path: Option<&Path>, root: &Path, text: &ropey::Rope) -> Option<u32> {
     let path = std::path::absolute(path?).ok()?;
     let language = language_for(&path, &first_line(text))?;
-    lsp.registry.ensure_for(language, &path).map(|id| id.0)
+    lsp.registry
+        .ensure_for(language, &path, root)
+        .map(|id| id.0)
 }
 
 fn first_line(text: &ropey::Rope) -> String {

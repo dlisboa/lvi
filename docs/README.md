@@ -18,7 +18,7 @@ this codebase. They do not explain Rust, terminals or vi in general.
    [windows.md](windows.md): the layout tree, `<C-w>`, several views of one document.
    [multicursor.md](multicursor.md): the cursor keys, the merge rule, operators and registers at several cursors.
    [surround.md](surround.md): `ys`, `ds`, `cs`, visual `S`, and how `Pending` resolves them.
-   [widen.md](widen.md): `<A-o>`/`<A-i>`, the text-object ladder, and the `<Space>` leader.
+   [widen.md](widen.md): `<C-9>`/`<C-0>`, the text-object ladder, and the `<Space>` leader.
    [lsp.md](lsp.md): JSON, the transport, the client threads, document sync and the LSP commands.
    [help.md](help.md): `:help`, the packed `help/` pages, tags and lookup, and how to write a page.
    [themes.md](themes.md): dark and light palettes, shades of the terminal background, scopes.

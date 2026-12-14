@@ -3,8 +3,13 @@
 //! `ensure_for` finds the server for a file, and starts it if needed:
 //!
 //! 1. Find the first `ServerSpec` for the language whose command starts.
-//! 2. Find the root: the nearest directory above the file with one of the
-//!    spec's markers (`Cargo.toml`, `.git` …), else the file's directory.
+//! 2. Find the root with `server_root`. Usually it is the project root of
+//!    the document (`editor::root`), so all files of one project share
+//!    one server. A monorepo is the exception: if no marker of the spec
+//!    (`Cargo.toml`, `Gemfile` …, but not `.git`) is directly in the
+//!    project root, the root is the nearest directory above the file with
+//!    a marker, else the file's directory. The nearest marker also wins
+//!    for a file outside the project root.
 //! 3. Start the client and send `initialize`.
 //!
 //! Until the reply to `initialize` arrives, the server is not `ready`:
@@ -105,14 +110,20 @@ impl Registry {
         self.servers.iter().any(|s| s.alive && !s.ready)
     }
 
-    /// The server for a file of `language` at `path` (absolute), started
-    /// if needed. `None` if no server for the language starts.
-    pub fn ensure_for(&mut self, language: &str, path: &Path) -> Option<ServerId> {
+    /// The server for a file of `language` at `path` (absolute) in the
+    /// project `project_root`, started if needed. `None` if no server for
+    /// the language starts.
+    pub fn ensure_for(
+        &mut self,
+        language: &str,
+        path: &Path,
+        project_root: &Path,
+    ) -> Option<ServerId> {
         let specs: Vec<usize> = (0..self.config.servers.len())
             .filter(|&i| self.config.servers[i].languages.contains(&language))
             .collect();
         for spec in specs {
-            let root = find_root(path, &self.config.servers[spec].roots);
+            let root = server_root(&self.config.servers[spec].roots, path, project_root);
             if let Some(s) = self
                 .servers
                 .iter()
@@ -293,9 +304,23 @@ pub fn find_root(path: &Path, markers: &[&str]) -> PathBuf {
         .to_path_buf()
 }
 
+/// The root of a server with the root `markers` for the file `path` in
+/// the project `project_root`. See the module doc. `.git` in `markers`
+/// does not count for the test of the project root.
+pub fn server_root(markers: &[&str], path: &Path, project_root: &Path) -> PathBuf {
+    let mut own = markers.iter().filter(|m| **m != ".git").peekable();
+    let has_own = own.peek().is_some();
+    let in_root = own.any(|m| project_root.join(m).exists());
+    if path.starts_with(project_root) && (in_root || !has_own) {
+        project_root.to_path_buf()
+    } else {
+        find_root(path, markers)
+    }
+}
+
 /// The `lvi --health` report: each server, whether its program is on
-/// `PATH`, and the root for `cwd`.
-pub fn health(config: &LspConfig, cwd: &Path) -> String {
+/// `PATH`, and its root for `cwd`, whose project root is `project_root`.
+pub fn health(config: &LspConfig, cwd: &Path, project_root: &Path) -> String {
     let mut out = format!("Language servers (cwd {}):\n", cwd.display());
     for spec in &config.servers {
         let found = find_program(spec.program());
@@ -303,7 +328,7 @@ pub fn health(config: &LspConfig, cwd: &Path) -> String {
             || "not found".to_string(),
             |p| format!("found, {}", p.display()),
         );
-        let root = find_root(cwd, &spec.roots);
+        let root = server_root(&spec.roots, cwd, project_root);
         let _ = writeln!(
             out,
             "\n  {}\n    status:    {status}",

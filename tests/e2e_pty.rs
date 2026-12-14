@@ -276,3 +276,24 @@ fn startuptime_shows_the_language_server_starting_after_the_first_frame() {
     assert!(ready < lsp, "{text}");
     assert!(line_of("lsp: enabled").is_some_and(|i| i > ready), "{text}");
 }
+
+/// Alt and Ctrl-digit keys reach the real editor through the real decoder,
+/// in each form that a terminal can send: `ESC o`, kitty `CSI 111;3u` and
+/// kitty `CSI 57;5u` for `<C-9>`.
+#[test]
+fn widen_keys_arrive_in_every_encoding() {
+    for (name, bytes) in [
+        ("esc_prefix", b"\x1bo".as_slice()),
+        ("kitty_alt", b"\x1b[111;3u".as_slice()),
+        ("kitty_ctrl_9", b"\x1b[57;5u".as_slice()),
+    ] {
+        let path = tmp_copy(&format!("widen_{name}"));
+        let (mut pty, mut screen) = start(&path, (40, 8));
+        pty.write_raw(bytes).expect("write");
+        screen.feed(&pty.read_until_quiet(QUIET).expect("read"));
+        let status = rows(&screen)[6].clone();
+        assert!(status.contains("VIS"), "{name}: {status:?}");
+        pty.write_keys("<Esc>:q<CR>").expect("keys");
+        assert!(pty.wait(Duration::from_secs(2)).expect("wait").success());
+    }
+}

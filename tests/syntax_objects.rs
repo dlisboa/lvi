@@ -1,4 +1,4 @@
-//! Syntax-aware `<A-o>`, text objects and function motions.
+//! Syntax-aware `<C-9>`, text objects and function motions.
 
 use std::path::PathBuf;
 
@@ -32,23 +32,23 @@ fn selection(h: &Harness) -> String {
 #[test]
 fn alt_o_rust_expr_to_stmt_to_block_to_fn() {
     let mut h = rust("synobj_widen", "2Gfb");
-    h.keys("<A-o>");
+    h.keys("<C-9>");
     assert_eq!(selection(&h), "b");
-    h.keys("<A-o>");
+    h.keys("<C-9>");
     assert_eq!(selection(&h), "b * 2");
-    h.keys("<A-o>");
+    h.keys("<C-9>");
     assert_eq!(selection(&h), "a + b * 2");
-    h.keys("<A-o>");
+    h.keys("<C-9>");
     assert_eq!(selection(&h), "let s = a + b * 2;");
-    h.keys("<A-o>");
+    h.keys("<C-9>");
     assert!(
         selection(&h).starts_with("{\n    let s"),
         "{}",
         selection(&h)
     );
-    h.keys("<A-o>");
+    h.keys("<C-9>");
     assert!(selection(&h).starts_with("fn add"), "{}", selection(&h));
-    h.keys("<A-i>");
+    h.keys("<C-0>");
     assert!(selection(&h).starts_with("{\n"));
 }
 

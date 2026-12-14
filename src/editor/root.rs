@@ -1,5 +1,12 @@
-//! The project root: the directory that the file pickers and the grep
-//! picker search.
+//! The project root: the directory that the file picker, the grep
+//! picker and the workspace symbol picker search, and the default root
+//! of a language server.
+//!
+//! Each document has its own root (`Document::root`). `Editor` finds it
+//! once, when it opens the file, and does not change it after: `:cd`
+//! changes the working directory only. A document with no path uses the
+//! root of the working directory. `Editor::project_root` gives the root
+//! of the focused document.
 //!
 //! `project_root` walks up from the start file and stops at the first
 //! directory that matches one of two rules:
@@ -10,7 +17,8 @@
 //!    `~/.config/nvim/lua/x.lua` gives `~/.config/nvim`.
 //!
 //! The nearest match wins. If no directory matches, the root is the
-//! working directory. The walk does not resolve symlinks.
+//! working directory at the time of the walk. The walk does not resolve
+//! symlinks.
 
 use std::ffi::OsStr;
 use std::path::{Component, Path, PathBuf};
@@ -34,6 +42,12 @@ pub fn project_root(file: Option<&Path>, cwd: &Path) -> PathBuf {
         .ancestors()
         .find(|dir| is_root(dir))
         .map_or_else(|| cwd.to_path_buf(), Path::to_path_buf)
+}
+
+/// The working directory of the process, or `/` if it is not known
+/// (for example, if it was deleted).
+pub fn working_dir() -> PathBuf {
+    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/"))
 }
 
 /// True if `dir` holds `.git` or is a child of a `.config` directory.

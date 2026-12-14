@@ -17,4 +17,4 @@ TypeScript, Go and C:
 
 In a file without a grammar they select nothing.
 
-See also: |text-objects| |]f| |<A-o>|
+See also: |text-objects| |]f| |<C-9>|
