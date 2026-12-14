@@ -53,7 +53,7 @@ popup, multiple cursors, syntax-aware selection widening, and a good-looking def
 | **Syntax colors** | tree-sitter for Rust, TOML, Markdown, JSON, Python, JavaScript, TypeScript, Go, Bash, Fish, C, Lua, HTML, CSS, YAML, Ruby and Dockerfile. |
 | **Surround** | `ys`, `ds`, `cs` and visual `S`, without a plugin. |
 | **Multiple cursors** | `<C-n>` picks the next match, `<A-n>` picks them all, `<A-j>` adds a cursor below. |
-| **Widen the selection** | `<A-o>` grows the selection by syntax node, `<A-i>` shrinks it. |
+| **Widen the selection** | `<C-9>` grows the selection by syntax node, `<C-0>` shrinks it. |
 | **Which-key** | Pause after `<Space>` or `g` and a popup lists what comes next. |
 | **Pickers** | Fuzzy pickers for files, buffers, symbols, diagnostics, the jump list and live grep, with a highlighted preview. |
 | **Live `:s`** | See the substitution on screen while you type it. |

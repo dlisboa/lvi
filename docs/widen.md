@@ -7,8 +7,8 @@ Code: `src/core/widen.rs` (the ladder), `src/commands/widen.rs` (the commands),
 
 | Key | Mode | Action |
 |---|---|---|
-| `<A-o>` | normal, visual | Select the next larger text object at each cursor. Enter charwise visual mode. |
-| `<A-i>` | visual | Go back to the range before the last `<A-o>`. Below the first step, leave visual mode. |
+| `<C-9>` | normal, visual | Select the next larger text object at each cursor. Enter charwise visual mode. |
+| `<C-0>` | visual | Go back to the range before the last `<C-9>`. Below the first step, leave visual mode. |
 
 ### The ladder
 
@@ -39,11 +39,11 @@ The plan put a `widen_stack` in each `Cursor`. `Cursor` is `Copy`, and many comm
 the stacks are in the view instead: `View::widen` holds one stack per cursor and the history
 revision of the document.
 
-- `<A-o>` finds the stack whose top is the cursor's selection, or starts one, and pushes the next
+- `<C-9>` finds the stack whose top is the cursor's selection, or starts one, and pushes the next
   range.
-- `<A-i>` finds the same stack and pops it.
+- `<C-0>` finds the same stack and pops it.
 - A cursor that moved does not match its stack any more. An edit changes the revision, and the next
-  `<A-o>` or `<A-i>` drops all stacks.
+  `<C-9>` or `<C-0>` drops all stacks.
 
 ## The `<Space>` leader
 

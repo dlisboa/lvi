@@ -1,5 +1,5 @@
 //! Syntax text objects (`af`, `ic`, `aa` …), the syntax ladder for
-//! `<A-o>`, and the function and class motions.
+//! `<C-9>`, and the function and class motions.
 //!
 //! The objects come from the text object query of the language
 //! (`queries/<lang>.scm`): `@function.outer`, `@function.inner`,
@@ -146,7 +146,7 @@ pub fn next_start(
     }
 }
 
-/// The ladder of `<A-o>` on syntax nodes: the smallest named node that
+/// The ladder of `<C-9>` on syntax nodes: the smallest named node that
 /// strictly contains the range.
 #[derive(Debug, Clone, Copy)]
 pub struct SyntaxLadder<'a>(pub &'a Syntax);

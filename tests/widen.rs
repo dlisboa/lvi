@@ -1,4 +1,4 @@
-//! Widen and narrow the selection (`<A-o>`, `<A-i>`), and the `<Space>`
+//! Widen and narrow the selection (`<C-9>`, `<C-0>`), and the `<Space>`
 //! leader.
 
 use lvi::editor::mode::{Mode, VisualKind};
@@ -14,14 +14,14 @@ fn text_after(before: &str, keys: &str) -> String {
 #[test]
 fn alt_o_word_then_quotes_then_parens() {
     let mut h = Harness::new("f(\"a|bc d\")");
-    h.keys("<A-o>");
+    h.keys("<C-9>");
     assert_eq!(h.app.editor.mode, Mode::Visual(VisualKind::Char));
-    assert_eq!(text_after("f(\"a|bc d\")", "<A-o>d"), "f(\" d\")");
-    assert_eq!(text_after("f(\"a|bc d\")", "<A-o><A-o>d"), "f(\"d\")");
-    assert_eq!(text_after("f(\"a|bc d\")", "<A-o><A-o><A-o>d"), "f(\"\")");
-    assert_eq!(text_after("f(\"a|bc d\")", "<A-o><A-o><A-o><A-o>d"), "f()");
+    assert_eq!(text_after("f(\"a|bc d\")", "<C-9>d"), "f(\" d\")");
+    assert_eq!(text_after("f(\"a|bc d\")", "<C-9><C-9>d"), "f(\"d\")");
+    assert_eq!(text_after("f(\"a|bc d\")", "<C-9><C-9><C-9>d"), "f(\"\")");
+    assert_eq!(text_after("f(\"a|bc d\")", "<C-9><C-9><C-9><C-9>d"), "f()");
     assert_eq!(
-        text_after("f(\"a|bc d\")", "<A-o><A-o><A-o><A-o><A-o>d"),
+        text_after("f(\"a|bc d\")", "<C-9><C-9><C-9><C-9><C-9>d"),
         "f"
     );
 }
@@ -30,20 +30,20 @@ fn alt_o_word_then_quotes_then_parens() {
 fn alt_o_multiline_block_then_paragraph() {
     let before = "fn x() {\n    a|b\n}\n\nnext\n";
     assert_eq!(
-        text_after(before, "<A-o><A-o><A-o>d"),
+        text_after(before, "<C-9><C-9><C-9>d"),
         "fn x() {\n}\n\nnext\n"
     );
     assert_eq!(
-        text_after(before, "<A-o><A-o><A-o><A-o>d"),
+        text_after(before, "<C-9><C-9><C-9><C-9>d"),
         "fn x() \n\nnext\n"
     );
-    assert_eq!(text_after(before, "<A-o><A-o><A-o><A-o><A-o>d"), "\nnext\n");
+    assert_eq!(text_after(before, "<C-9><C-9><C-9><C-9><C-9>d"), "\nnext\n");
 }
 
 #[test]
 fn alt_o_ends_at_whole_file() {
     let mut h = Harness::new("a|b\n\ncd\n");
-    h.keys("<A-o><A-o><A-o><A-o><A-o><A-o>");
+    h.keys("<C-9><C-9><C-9><C-9><C-9><C-9>");
     h.keys("d");
     assert_eq!(h.text(), "");
 }
@@ -51,24 +51,24 @@ fn alt_o_ends_at_whole_file() {
 #[test]
 fn alt_i_steps_back() {
     assert_eq!(
-        text_after("f(\"a|bc d\")", "<A-o><A-o><A-o><A-i><A-i>d"),
+        text_after("f(\"a|bc d\")", "<C-9><C-9><C-9><C-0><C-0>d"),
         "f(\" d\")"
     );
     let mut h = Harness::new("f(a|b)");
-    h.keys("<A-o><A-i>");
+    h.keys("<C-9><C-0>");
     assert_eq!(h.app.editor.mode, Mode::Normal);
     assert_eq!(h.markup(), "f(a|b)");
 }
 
 #[test]
 fn alt_o_multicursor_each_own_stack() {
-    assert_eq!(text_after("(|a) [b|b]", "<A-o><A-o>d"), " ");
-    assert_eq!(text_after("(|a) [b|b]", "<A-o><A-o><A-i>d"), "() []");
+    assert_eq!(text_after("(|a) [b|b]", "<C-9><C-9>d"), " ");
+    assert_eq!(text_after("(|a) [b|b]", "<C-9><C-9><C-0>d"), "() []");
 }
 
 #[test]
 fn alt_o_then_d() {
-    assert_eq!(text_after("x [o|ne two] y", "<A-o><A-o><A-o>d"), "x [] y");
+    assert_eq!(text_after("x [o|ne two] y", "<C-9><C-9><C-9>d"), "x [] y");
 }
 
 #[test]

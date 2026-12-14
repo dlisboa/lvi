@@ -12,4 +12,4 @@ the delimiters or the blanks); `a` is "around" (with them).
 |it| |at|             tag blocks: `<b>...</b>`
 |af| |if|             functions (syntax); also |ac| |aa| |a/| (|o_af|)
 
-|<A-o>| grows the selection through these objects (|widen|).
+|<C-9>| grows the selection through these objects (|widen|).

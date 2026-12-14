@@ -85,11 +85,11 @@ search layers. A span that crosses lines is clipped to each line.
 
 ![Rust in the light theme](screenshots/p3-theme-light.png)
 
-## Syntax objects and `<A-o>`
+## Syntax objects and `<C-9>`
 
 Code: `src/syntax/objects.rs`, `src/syntax/queries/*.scm`, `src/commands/objects.rs`.
 
-- **`<A-o>`** uses `SyntaxLadder` when the buffer has a tree: the smallest named node that
+- **`<C-9>`** uses `SyntaxLadder` when the buffer has a tree: the smallest named node that
   strictly contains the selection (`b` → `b * 2` → `a + b * 2` → the statement → the block → the
   function). Without a tree it uses the text-object ladder (`docs/widen.md`).
 - **Text objects** `af if ac ic aa ia a/ i/` come from the text object query of the language

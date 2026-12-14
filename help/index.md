@@ -18,7 +18,7 @@ Examples: `:help bd`, `:help dd`, `:help <C-w>s`, `:help v_S`,
 |scrolling|      scroll the view
 |text-objects|   `iw`, `i(`, `it` and the others
 |visual|         visual modes: `v`, `V`, `<C-v>`
-|widen|          `<A-o>` and `<A-i>`: grow and shrink the selection
+|widen|          `<C-9>` and `<C-0>`: grow and shrink the selection
 
 ## Changing text
 

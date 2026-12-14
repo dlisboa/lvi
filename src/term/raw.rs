@@ -49,6 +49,7 @@ impl Drop for RawMode {
 fn restore_sequence() -> String {
     [
         escape::RESET_STYLE,
+        escape::DISABLE_KEY_REPORTING,
         escape::DISABLE_BRACKETED_PASTE,
         escape::DISABLE_FOCUS_EVENTS,
         escape::DEFAULT_CURSOR_SHAPE,
@@ -104,9 +105,10 @@ pub fn resume() -> io::Result<()> {
     let mut out = io::stdout();
     write!(
         out,
-        "{}{}",
+        "{}{}{}",
         escape::ENTER_ALT_SCREEN,
-        escape::ENABLE_BRACKETED_PASTE
+        escape::ENABLE_BRACKETED_PASTE,
+        escape::ENABLE_KEY_REPORTING
     )?;
     out.flush()
 }

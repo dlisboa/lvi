@@ -1,11 +1,11 @@
-//! Widen and narrow the selection: `<A-o>` and `<A-i>`.
+//! Widen and narrow the selection: `<C-9>` and `<C-0>`.
 //!
-//! `<A-o>` asks the ladder (`core::widen::TextObjectLadder`) for the next
+//! `<C-9>` asks the ladder (`core::widen::TextObjectLadder`) for the next
 //! larger range at each cursor, and enters charwise visual mode. Each
 //! cursor has its own stack of the ranges it passed through, in
-//! `View::widen`. `<A-i>` finds the stack whose top is the cursor's
+//! `View::widen`. `<C-0>` finds the stack whose top is the cursor's
 //! selection, pops it, and selects the range below. Below the first step
-//! is the empty range of normal mode: `<A-i>` there leaves visual mode.
+//! is the empty range of normal mode: `<C-0>` there leaves visual mode.
 //!
 //! A stack is matched by its top range, so a cursor that moved no longer
 //! matches its stack. An edit clears all stacks: `View::widen` keeps the
@@ -21,7 +21,7 @@ use crate::syntax::objects::SyntaxLadder;
 
 command!(
     widen,
-    "Widen the selection to the next text object (<A-o>)",
+    "Widen the selection to the next text object (<C-9>)",
     |cx| {
         step(cx.editor, true);
     }
@@ -29,7 +29,7 @@ command!(
 
 command!(
     narrow,
-    "Narrow the selection to the previous range of <A-o> (<A-i>)",
+    "Narrow the selection to the previous range of <C-9> (<C-0>)",
     |cx| {
         step(cx.editor, false);
     }
