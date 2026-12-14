@@ -168,3 +168,73 @@ fn output_over_the_line_limit_is_cut_and_the_command_stops() {
     h.keys(":sh yes<CR>");
     assert!(h.screen().contains("truncated"), "{}", h.screen());
 }
+
+/// A project directory `target/test-tmp/{name}` with `my file.txt`, which
+/// the harness has open.
+fn open_file(name: &str) -> (Harness, std::path::PathBuf) {
+    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("target/test-tmp")
+        .join(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join(".git")).expect("create dir");
+    std::fs::write(dir.join("my file.txt"), "x\n").expect("write");
+    let mut h = Harness::with_size("", 300, 20);
+    h.keys(&format!(":e {}<CR>", dir.join("my file.txt").display()));
+    (h, dir)
+}
+
+#[test]
+fn name_variables_expand_to_the_parts_of_the_path() {
+    let (mut h, dir) = open_file("sh_vars_parts");
+    h.keys(":sh echo name={filename}. dir={filedir}. path={filepath}.<CR>");
+    let screen = h.screen();
+    assert!(screen.contains("name=my file.txt."), "{screen}");
+    assert!(
+        screen.contains(&format!("dir={}.", dir.display())),
+        "{screen}"
+    );
+    assert!(
+        screen.contains(&format!("path={}.", dir.join("my file.txt").display())),
+        "{screen}"
+    );
+}
+
+#[test]
+fn variables_work_inside_command_substitution() {
+    let (mut h, dir) = open_file("sh_vars_cp");
+    h.keys(":sh cp {filepath} {filedir}/$(basename {filedir})-foobar-{filename}<CR>");
+    assert!(h.screen().contains("exit 0"), "{}", h.screen());
+    assert!(dir.join("sh_vars_cp-foobar-my file.txt").exists());
+}
+
+#[test]
+fn a_backslash_keeps_a_variable_literal() {
+    let (mut h, _dir) = open_file("sh_vars_escape");
+    h.keys(":sh echo \\{filename} \\%<CR>");
+    assert!(h.screen().contains("│ {filename} %"), "{}", h.screen());
+}
+
+#[test]
+fn braces_that_are_not_a_variable_stay() {
+    let (mut h, _dir) = open_file("sh_vars_braces");
+    h.keys(":sh echo {a,b} ${HOME:+yes} {filenam}<CR>");
+    assert!(h.screen().contains("│ a b yes {filenam}"), "{}", h.screen());
+}
+
+#[test]
+fn a_file_variable_without_a_file_is_an_error() {
+    let mut h = Harness::with_size("|a\n", 60, 20);
+    h.keys(":sh echo {filename}<CR>");
+    assert!(
+        h.message().is_some_and(|m| m.contains("E499")),
+        "{:?}",
+        h.message()
+    );
+    assert!(!h.app.layers.has("shell-output"));
+    h.keys(":!echo {filedir}<CR>");
+    assert!(
+        h.message().is_some_and(|m| m.contains("E499")),
+        "{:?}",
+        h.message()
+    );
+}

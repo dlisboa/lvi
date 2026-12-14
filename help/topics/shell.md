@@ -6,5 +6,6 @@
 |:sh|       `:sh cmd` shows the output of a command in a popup
 
 Commands run with `$SHELL -c` (`/bin/zsh` if it is not set). In a command,
-`%` is the path of the current file. A filter that fails does not change
+`%` and `{filepath}` are the path of the current file; `{filedir}` and
+`{filename}` are its parts (see |:sh|). A filter that fails does not change
 the buffer.

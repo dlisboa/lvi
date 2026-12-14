@@ -137,7 +137,11 @@ Code: `src/commands/ex/shell.rs`, `src/app/ex_requests.rs`.
 | `:sh cmd` | run `cmd` in the background and show its output in a popup (see below) |
 
 Commands run with `$SHELL -c` (`/bin/zsh` if `SHELL` is not set). In a command, `%` is the path of the
-current file, in single quotes, and `\%` is a literal `%`. A filter that exits with an error does
+current file, in single quotes, and `\%` is a literal `%`. `{filepath}` is the same as `%`;
+`{filedir}` and `{filename}` are the directory and the name with extension. `expand` in
+`src/commands/ex/shell.rs` does this for `:!`, `:r !` and `:sh`, before the shell runs. A `{` that
+does not start one of these names stays (`{a,b}`, `${HOME}`), and `\{` is a literal `{`. With no
+file, `%` is empty and a named variable gives `E499`. A filter that exits with an error does
 not change the buffer; its stderr is the message (`E485`). A filter is one undo step.
 
 `:!cmd` needs the terminal. The backend decides (`Backend::interactive`):

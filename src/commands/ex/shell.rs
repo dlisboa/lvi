@@ -1,9 +1,8 @@
 //! Shell commands: `:!cmd`, `:r !cmd`, `:r file`, `:{range}!filter`, and
 //! `:sh cmd`.
 //!
-//! Commands run with `$SHELL -c` (`/bin/zsh` if `SHELL` is not set). In a
-//! command, `%` is the path of the current file, shell-quoted; `\%` is a
-//! literal `%`.
+//! Commands run with `$SHELL -c` (`/bin/zsh` if `SHELL` is not set). `expand`
+//! replaces `%`, `{filename}`, `{filedir}` and `{filepath}` first.
 //!
 //! In the real terminal (`Editor::shell_interactive`), `:!cmd` needs the
 //! terminal: it pushes an `ExRequest::Shell`, and the app suspends the
@@ -16,6 +15,7 @@
 //! job and shows the output in a popup (`ui::shell_output`).
 
 use std::io::Write;
+use std::path::Path;
 use std::process::{Command, Stdio};
 
 use super::{ExArgs, ExCommand};
@@ -67,25 +67,78 @@ pub fn shell_program() -> String {
     std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string())
 }
 
-/// Replace each `%` with the shell-quoted, absolute path of the current
-/// file.
-pub fn expand_percent(command: &str, editor: &Editor) -> String {
-    let path = editor.current().1.path.as_ref().map(|p| {
-        root::absolute(p, &root::working_dir())
-            .display()
-            .to_string()
-    });
-    let quoted = path.map_or_else(String::new, |p| format!("'{}'", p.replace('\'', "'\\''")));
+/// The variables of a command: `{filename}` (the file name), `{filedir}`
+/// (the directory) and `{filepath}` (the absolute path).
+const FILE_VARS: [&str; 3] = ["filename", "filedir", "filepath"];
+
+/// Shell-quote `text` in single quotes.
+fn quote(text: &str) -> String {
+    format!("'{}'", text.replace('\'', "'\\''"))
+}
+
+/// The value of a file variable for `path`, quoted, or `None` for a name
+/// that is not a variable.
+fn file_var(name: &str, path: &Path) -> Option<String> {
+    let part = match name {
+        "filepath" => Some(path),
+        "filedir" => path.parent(),
+        "filename" => path.file_name().map(Path::new),
+        _ => return None,
+    };
+    Some(quote(&part.unwrap_or(Path::new("")).display().to_string()))
+}
+
+/// Expand the variables in a shell command:
+///
+/// - `%` and `{filepath}`: the absolute path of the current file;
+/// - `{filedir}`: its directory, `{filename}`: its name with extension;
+/// - `\%` and `\{`: a literal `%` or `{`.
+///
+/// Each value is shell-quoted, so the user does not quote it. `{` that
+/// starts no variable name stays as it is (`{a,b}`, `${HOME}`). `%` with
+/// no file is empty, as in vi; a `{...}` variable with no file is an
+/// error, because `cp {filepath} dir` would run with a missing argument.
+///
+/// # Errors
+///
+/// `E499` if the command has a file variable and the buffer has no file.
+pub fn expand(command: &str, editor: &Editor) -> Result<String, String> {
+    let path = editor
+        .current()
+        .1
+        .path
+        .as_ref()
+        .map(|p| root::absolute(p, &root::working_dir()));
     let mut out = String::new();
-    let mut chars = command.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '\\' if chars.peek() == Some(&'%') => out.push(chars.next().unwrap_or('%')),
-            '%' => out.push_str(&quoted),
-            c => out.push(c),
+    let mut rest = command;
+    while let Some(c) = rest.chars().next() {
+        let next = rest[c.len_utf8()..].chars().next();
+        if c == '\\' && matches!(next, Some('%' | '{')) {
+            out.push(next.unwrap_or(c));
+            rest = &rest[c.len_utf8() + 1..];
+        } else if c == '%' {
+            out.push_str(
+                &path
+                    .as_deref()
+                    .map_or_else(String::new, |p| quote(&p.display().to_string())),
+            );
+            rest = &rest[1..];
+        } else if let Some(name) = rest.strip_prefix('{').and_then(|r| {
+            FILE_VARS
+                .iter()
+                .find(|v| r.starts_with(**v) && r[v.len()..].starts_with('}'))
+        }) {
+            let Some(path) = &path else {
+                return Err(format!("E499: Empty file name for {{{name}}}"));
+            };
+            out.extend(file_var(name, path));
+            rest = &rest[name.len() + 2..];
+        } else {
+            out.push(c);
+            rest = &rest[c.len_utf8()..];
         }
     }
-    out
+    Ok(out)
 }
 
 /// Run `command` with `input` on stdin, and capture its output.
@@ -115,7 +168,7 @@ fn capture(command: &str, input: Option<&str>) -> Result<Output, String> {
 
 /// `:!cmd` (run) or `:{range}!cmd` (filter).
 fn bang(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
-    let command = expand_percent(&args.args, editor);
+    let command = expand(&args.args, editor)?;
     if let Some(range) = args.range {
         return filter(editor, range.start, range.end, &command);
     }
@@ -175,7 +228,7 @@ fn read(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
     let arg = args.args.trim();
     let content = match arg.strip_prefix('!') {
         Some(command) => {
-            let command = expand_percent(command, editor);
+            let command = expand(command, editor)?;
             let out = capture(&command, None)?;
             if !out.ok && out.stdout.is_empty() {
                 return Err(format!("E485: {}", out.stderr.trim()));
@@ -216,7 +269,7 @@ fn sh(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
     if args.args.trim().is_empty() {
         return Err("E471: Argument required".to_string());
     }
-    let command = expand_percent(args.args.trim(), editor);
+    let command = expand(args.args.trim(), editor)?;
     editor.ex_requests.push(ExRequest::ShellPopup { command });
     Ok(())
 }

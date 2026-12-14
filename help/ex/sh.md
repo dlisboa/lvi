@@ -21,8 +21,21 @@ is. The popup takes all keys until you close it:
 A command that writes more than 10000 lines is stopped. A second `:sh`
 replaces the popup and stops the first command.
 
-In {cmd}, `%` is the path of the current file (quoted, absolute) and `\%`
-is a literal `%`.
+Variables in {cmd}. lvi replaces them before the shell runs:
+
+    {filepath}   absolute path of the current file
+    {filedir}    the directory of the file
+    {filename}   the name of the file, with its extension
+    %            the same as {filepath}
+
+    :sh cp {filepath} /tmp/$(basename {filedir})-foobar/{filename}
+
+Each value is quoted for the shell. Do not put quotes around it: a space
+in a path is safe. `\%` and `\{` give a literal `%` and `{`. A `{` that
+does not start one of the names above stays as it is: `{a,b}` and
+`${HOME}` work. In a buffer with no file, `%` is empty and the named
+variables give the error E499. The same variables work in `:!` and
+`:r !`.
 
 The popup is in the middle of the screen. To put it above the command
 line, set `cfg.options.shell_popup = ShellPopup::AboveCmdline` in
