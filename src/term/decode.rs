@@ -16,6 +16,7 @@
 use std::time::Duration;
 
 use crate::input::key::{KeyCode, KeyEvent, Mods};
+use crate::input::mouse::MouseEvent;
 use crate::ui::theme::Rgb;
 
 /// How long to wait after a lone `ESC` before it is the Esc key.
@@ -42,6 +43,8 @@ pub enum DecodedInput {
     /// The terminal changed its color scheme (mode 2031). The new
     /// background is not known yet: the app asks for it.
     SchemeChanged,
+    /// A mouse report (mode 1002 with SGR coordinates, 1006).
+    Mouse(MouseEvent),
     /// The reply to an OSC 11 query: the background color.
     Background(Rgb),
 }
@@ -236,6 +239,17 @@ fn parse_osc(buf: &[u8]) -> Parse {
     }
 }
 
+/// `ESC [ < code ; x ; y M` (or `m`): an SGR mouse report. `body` is the
+/// text between `<` and the final byte; `n` is the length of the report.
+fn parse_mouse(body: &[u8], final_byte: u8, n: usize) -> Parse {
+    let p = csi_params(body);
+    let event = match p[..] {
+        [code, x, y] => MouseEvent::from_sgr(code, x, y, final_byte),
+        _ => None,
+    };
+    event.map_or(Parse::Skip(n), |e| Parse::Got(n, DecodedInput::Mouse(e)))
+}
+
 /// `ESC O x`: arrows, Home, End and F1 to F4 in application mode.
 fn parse_ss3(buf: &[u8]) -> Parse {
     let Some(&b) = buf.get(2) else {
@@ -263,6 +277,9 @@ fn parse_csi(buf: &[u8]) -> Parse {
     };
     if buf[fin] == b'n' && buf[2..fin].starts_with(b"?997;") {
         return Parse::Got(fin + 1, DecodedInput::SchemeChanged);
+    }
+    if buf[2] == b'<' && matches!(buf[fin], b'M' | b'm') {
+        return parse_mouse(&buf[3..fin], buf[fin], fin + 1);
     }
     let params = csi_params(&buf[2..fin]);
     let mods = Mods::from_xterm_param(params.get(1).copied().unwrap_or(1));
@@ -390,6 +407,28 @@ mod tests {
         assert_eq!(
             d.feed(b"/ff\x1b\\"),
             vec![DecodedInput::Background((255, 255, 255))]
+        );
+    }
+
+    #[test]
+    fn mouse_reports() {
+        use crate::input::mouse::MouseKind;
+        let mut d = Decoder::default();
+        let got = d.feed(b"\x1b[<0;12;4M\x1b[<0;12;4m\x1b[<65;1;1M\x1b[<2;3;3M");
+        let kinds: Vec<_> = got
+            .iter()
+            .map(|e| match e {
+                DecodedInput::Mouse(m) => (m.kind, m.x, m.y),
+                other => panic!("not a mouse event: {other:?}"),
+            })
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                (MouseKind::Down, 11, 3),
+                (MouseKind::Up, 11, 3),
+                (MouseKind::ScrollDown, 0, 0)
+            ]
         );
     }
 

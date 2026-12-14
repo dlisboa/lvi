@@ -47,6 +47,8 @@ pub enum Event {
     Resize,
     /// The terminal got or lost the focus.
     Focus(bool),
+    /// A mouse click, drag or wheel turn.
+    Mouse(crate::input::mouse::MouseEvent),
     /// The terminal may have changed its color scheme (mode 2031). The
     /// app asks for the background color again.
     SchemeChanged,
@@ -67,6 +69,7 @@ impl From<DecodedInput> for Event {
             DecodedInput::Paste(text) => Event::Paste(text),
             DecodedInput::FocusGained => Event::Focus(true),
             DecodedInput::FocusLost => Event::Focus(false),
+            DecodedInput::Mouse(m) => Event::Mouse(m),
             DecodedInput::SchemeChanged => Event::SchemeChanged,
             DecodedInput::Background(rgb) => Event::Background(rgb),
         }

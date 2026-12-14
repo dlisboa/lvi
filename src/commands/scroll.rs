@@ -10,6 +10,7 @@ use crate::command;
 use crate::core::motion::{Motion, MotionCtx, apply_motion};
 use crate::core::position::last_line;
 use crate::editor::Editor;
+use crate::editor::view::ViewId;
 
 command!(
     scroll_half_down,
@@ -88,6 +89,15 @@ command!(
         cx.editor.current_mut().0.top_line = (line + so + 1).saturating_sub(h);
     }
 );
+
+/// Scroll view `id` by `n` lines for the mouse wheel, and keep its cursor
+/// in the visible rows. The focus does not change.
+pub fn scroll_lines(editor: &mut Editor, id: ViewId, n: usize, down: bool) {
+    let focus = std::mem::replace(&mut editor.focus, id);
+    move_top(editor, n, down);
+    keep_cursor_in_band(editor);
+    editor.focus = focus;
+}
 
 /// Move the view and the cursor by `n` lines.
 fn scroll_with_cursor(cx: &mut Context, n: usize, down: bool) {

@@ -80,6 +80,7 @@ These commands are in the code, but they are hidden: they do not run, and they a
 | `relativenumber` | `rnu` | on/off | Show relative line numbers |
 | `cursorline` | `cul` | on/off | Highlight the cursor line |
 | `wrap` | `wrap` | on/off | Wrap long lines across screen rows |
+| `mouse` | `mouse` | on/off | Use the mouse: click, drag and wheel |
 | `list` | `list` | on/off | Show whitespace markers (spaces, tabs, line breaks) |
 | `indentguides` | `ig` | on/off | Show vertical indent guides |
 | `matchbrackets` | `mb` | on/off | Highlight matching brackets under the cursor |

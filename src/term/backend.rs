@@ -57,6 +57,9 @@ pub trait Backend {
         Ok(())
     }
 
+    /// Turn the mouse reports on or off (`Options::mouse`).
+    fn set_mouse(&mut self, _on: bool) {}
+
     /// Ask the terminal for its background color (OSC 11). The reply
     /// comes on stdin and arrives as `Event::Background`. A backend
     /// without a terminal does nothing.
@@ -69,6 +72,7 @@ pub struct TerminalBackend<W: Write> {
     out: W,
     size: (u16, u16),
     truecolor: bool,
+    mouse: bool,
 }
 
 impl<W: Write> TerminalBackend<W> {
@@ -78,6 +82,7 @@ impl<W: Write> TerminalBackend<W> {
             out,
             size,
             truecolor: true,
+            mouse: false,
         }
     }
 
@@ -121,7 +126,25 @@ impl<W: Write> Backend for TerminalBackend<W> {
     }
 
     fn resume(&mut self) -> io::Result<()> {
-        super::raw::resume()
+        super::raw::resume()?;
+        if self.mouse {
+            self.out.write_all(escape::ENABLE_MOUSE.as_bytes())?;
+            self.out.flush()?;
+        }
+        Ok(())
+    }
+
+    fn set_mouse(&mut self, on: bool) {
+        if on != self.mouse {
+            self.mouse = on;
+            let seq = if on {
+                escape::ENABLE_MOUSE
+            } else {
+                escape::DISABLE_MOUSE
+            };
+            let _ = self.out.write_all(seq.as_bytes());
+            let _ = self.out.flush();
+        }
     }
 
     fn request_background(&mut self) {

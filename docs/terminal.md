@@ -132,6 +132,8 @@ sequence that is not here, a test fails. Add each new sequence here and in `esca
 | `DISABLE_BRACKETED_PASTE` | `ESC [?2004l` | Stop marking pasted text. |
 | `ENABLE_FOCUS_EVENTS` | `ESC [?1004h` | Report focus changes. |
 | `DISABLE_FOCUS_EVENTS` | `ESC [?1004l` | Stop reporting focus changes. |
+| `ENABLE_MOUSE` | `ESC [?1002h ESC [?1006h` | Report the left button, the wheel and drags, with SGR coordinates (`ESC [ < b ; x ; y M`, or `m` for a release). |
+| `DISABLE_MOUSE` | `ESC [?1006l ESC [?1002l` | Stop reporting the mouse. |
 | `ENABLE_SCHEME_EVENTS` | `ESC [?2031h` | Report color scheme changes as `ESC [ ? 997 ; n n`. A terminal without it ignores this. |
 | `DISABLE_SCHEME_EVENTS` | `ESC [?2031l` | Stop reporting color scheme changes. |
 | `QUERY_BACKGROUND` | `ESC ] 11 ; ? ESC \\` | Ask for the background color. |
@@ -145,7 +147,30 @@ sequence that is not here, a test fails. Add each new sequence here and in `esca
 | `sgr(style)` | `ESC [ … m` | Colors and attributes (Task 1.6). |
 
 The restore sequence (`raw::restore_terminal`) is: `RESET_STYLE`, `DISABLE_BRACKETED_PASTE`,
-`DISABLE_FOCUS_EVENTS`, `DISABLE_SCHEME_EVENTS`, `DEFAULT_CURSOR_SHAPE`, `SHOW_CURSOR`, `SYNC_END`, `LEAVE_ALT_SCREEN`.
+`DISABLE_MOUSE`, `DISABLE_FOCUS_EVENTS`, `DISABLE_SCHEME_EVENTS`, `DEFAULT_CURSOR_SHAPE`, `SHOW_CURSOR`, `SYNC_END`, `LEAVE_ALT_SCREEN`.
+
+## Mouse
+
+`Options::mouse` (default on) makes the backend send `ENABLE_MOUSE`. The decoder turns each SGR
+report into `Event::Mouse` (`input::mouse::MouseEvent::from_sgr`). Coordinates start at 1 on the
+wire and at 0 in lvi. Other buttons, and events with Shift, Alt or Ctrl, are dropped. With
+reporting on, the terminal keeps its own text selection for Shift+drag.
+
+`app::mouse` handles the events. It ignores them while a popup, the command line or a confirm
+prompt is open.
+
+| Event | Action |
+|---|---|
+| Down on text | Focus the window. One cursor at the cell. Ends a visual mode. |
+| Down on a gutter or status line | Focus the window only. |
+| Drag | Visual mode from the Down cell to the cell under the pointer. Not in insert mode. |
+| Wheel | Scroll the window under the pointer by 3 lines. The focus stays. |
+
+`mouse::text_pos` maps a cell to a char index: it adds `top_line` and `left_col`, and with `wrap`
+it walks the wrapped rows as `ui::editor_view` does. A cell past a line end gives the line end,
+and a cell below the text gives the last line.
+
+`:set mouse` and `:set nomouse` send the sequence at once (`App::handle_event`).
 
 ## Theme follows the terminal
 

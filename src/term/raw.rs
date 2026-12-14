@@ -51,6 +51,7 @@ fn restore_sequence() -> String {
         escape::RESET_STYLE,
         escape::DISABLE_KEY_REPORTING,
         escape::DISABLE_BRACKETED_PASTE,
+        escape::DISABLE_MOUSE,
         escape::DISABLE_FOCUS_EVENTS,
         escape::DISABLE_SCHEME_EVENTS,
         escape::DEFAULT_CURSOR_SHAPE,

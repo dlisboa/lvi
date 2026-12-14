@@ -29,6 +29,12 @@ pub const DISABLE_BRACKETED_PASTE: &str = "\x1b[?2004l";
 pub const ENABLE_FOCUS_EVENTS: &str = "\x1b[?1004h";
 /// Stop reporting focus changes.
 pub const DISABLE_FOCUS_EVENTS: &str = "\x1b[?1004l";
+/// Ask the terminal to report the left button, the wheel and motion with
+/// the button down (1002), with SGR coordinates (1006): `ESC [ < b ; x ; y M`.
+/// The terminal then keeps the text selection for `Shift`+drag.
+pub const ENABLE_MOUSE: &str = "\x1b[?1002h\x1b[?1006h";
+/// Stop reporting the mouse.
+pub const DISABLE_MOUSE: &str = "\x1b[?1006l\x1b[?1002l";
 /// Ask the terminal to report a change of its color scheme (mode 2031,
 /// `ESC [ ? 997 ; n n`). A terminal without the mode ignores this.
 pub const ENABLE_SCHEME_EVENTS: &str = "\x1b[?2031h";

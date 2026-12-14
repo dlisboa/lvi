@@ -139,6 +139,9 @@ pub struct Options {
     pub colorcolumn: Option<usize>,
     /// Wrap long lines onto multiple screen rows.
     pub soft_wrap: bool,
+    /// Use the mouse: click to move the cursor, drag to select, wheel to
+    /// scroll. When off, the terminal keeps the mouse.
+    pub mouse: bool,
     /// When to render inline diagnostic text at end of line.
     pub inline_diagnostics: InlineDiagnostics,
     /// Where the output popup of `:sh` goes.
@@ -184,6 +187,7 @@ impl Default for Options {
             show_whitespace: false,
             colorcolumn: None,
             soft_wrap: false,
+            mouse: true,
             inline_diagnostics: InlineDiagnostics::CursorLine,
             shell_popup: ShellPopup::Center,
             esc_timeout_ms: 25,

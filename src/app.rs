@@ -16,6 +16,7 @@ pub mod file_list;
 pub mod lsp;
 mod lsp_edits;
 mod lsp_features;
+pub mod mouse;
 mod pickers;
 mod repeat;
 pub mod shell_job;
@@ -86,6 +87,10 @@ pub struct App<B: Backend> {
     pub clock: Clock,
     /// When the pending keys started to wait, for the which-key delay.
     pending_since: Option<std::time::Instant>,
+    /// Where a mouse drag started (`app::mouse`).
+    drag_start: Option<mouse::DragStart>,
+    /// The value of `Options::mouse` that the backend has now.
+    mouse_applied: bool,
     /// When the spinner of the language servers showed its current frame.
     spinner_since: std::time::Instant,
     /// The LSP client, if enabled (`enable_lsp`).
@@ -106,6 +111,7 @@ pub struct App<B: Backend> {
 impl<B: Backend> App<B> {
     /// An app that draws `editor` on `backend`.
     pub fn new(mut editor: Editor, backend: B) -> Self {
+        let editor_mouse = editor.config.options.mouse;
         editor.shell_interactive = backend.interactive();
         Self {
             editor,
@@ -124,6 +130,8 @@ impl<B: Backend> App<B> {
             layers: Compositor::default(),
             clock: Clock::System,
             pending_since: None,
+            drag_start: None,
+            mouse_applied: editor_mouse,
             spinner_since: std::time::Instant::now(),
             lsp: None,
             deferred_lsp: None,
@@ -175,6 +183,11 @@ impl<B: Backend> App<B> {
     /// Handle one event.
     pub fn handle_event(&mut self, event: Event) {
         self.dispatch(event);
+        let mouse = self.editor.config.options.mouse;
+        if mouse != self.mouse_applied {
+            self.mouse_applied = mouse;
+            self.backend.set_mouse(mouse);
+        }
         self.handle_picker_request();
         if self.editor.show_start_screen {
             let doc = self.editor.current().1;
@@ -209,6 +222,7 @@ impl<B: Backend> App<B> {
                 }
                 self.backend.request_background();
             }
+            Event::Mouse(m) => self.on_mouse(m),
             Event::SchemeChanged => self.backend.request_background(),
             Event::Background(rgb) => self.on_background(rgb),
             // `handle_event` polls the layers after each event.
@@ -557,8 +571,9 @@ pub fn run_in_terminal(mut editor: Editor) -> io::Result<()> {
     let _input = spawn_input_thread(tx.clone(), esc_timeout);
     crate::startup::mark("terminal: input thread started");
     let lsp_config = editor.config.lsp.clone();
-    let backend =
+    let mut backend =
         TerminalBackend::new(io::stdout(), size).with_truecolor(crate::term::probe::truecolor());
+    backend.set_mouse(editor.config.options.mouse);
     let mut app = App::new(editor, backend);
     app.set_event_sender(tx.clone());
     crate::startup::mark("app: created");

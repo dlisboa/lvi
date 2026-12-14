@@ -138,7 +138,9 @@ impl Screen {
             ("?1049", 'l') => self.alt_screen = false,
             ("?25", 'l') => self.cursor_visible = false,
             ("?25", 'h') => self.cursor_visible = true,
-            ("?2026" | "?2004" | "?1004" | "?2031", 'h' | 'l') | ("", 'c') | (">1" | "<", 'u') => {}
+            ("?2026" | "?2004" | "?1004" | "?2031" | "?1002" | "?1006", 'h' | 'l')
+            | ("", 'c')
+            | (">1" | "<", 'u') => {}
             ("2", 'J') => self.surface.reset(),
             ("2 " | "0 ", 'q') => self.shape = CursorShape::Block,
             ("6 ", 'q') => self.shape = CursorShape::Bar,

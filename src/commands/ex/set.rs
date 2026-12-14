@@ -50,7 +50,7 @@ pub struct OptionSpec {
 }
 
 /// All options that `:set` knows.
-pub static OPTION_SPECS: [OptionSpec; 11] = [
+pub static OPTION_SPECS: [OptionSpec; 12] = [
     OptionSpec {
         name: "tabstop",
         short: "ts",
@@ -92,6 +92,12 @@ pub static OPTION_SPECS: [OptionSpec; 11] = [
         short: "wrap",
         kind: OptionKind::Bool(|o| o.soft_wrap, |o, v| o.soft_wrap = v),
         doc: "Wrap long lines across screen rows",
+    },
+    OptionSpec {
+        name: "mouse",
+        short: "mouse",
+        kind: OptionKind::Bool(|o| o.mouse, |o, v| o.mouse = v),
+        doc: "Use the mouse: click, drag and wheel",
     },
     OptionSpec {
         name: "list",
