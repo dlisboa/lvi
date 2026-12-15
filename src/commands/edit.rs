@@ -85,7 +85,7 @@ command!(redo, "Redo the last undone change", |cx| {
 /// Start insert mode in a new undo step, with no change before it.
 fn start_insert(editor: &mut Editor) {
     let (view, doc) = editor.current_mut();
-    doc.history.begin_step(&view.cursors);
+    doc.history.begin_session(&view.cursors);
     editor.mode = Mode::Insert;
 }
 

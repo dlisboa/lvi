@@ -222,7 +222,14 @@ Rules:
 - An insert session (from `i` to `Esc`) is one step. It records one changeset for each typed key.
   Thus `u` reverts the whole insert, as in vi.
 - Steps nest. `begin_step` inside an open step adds a level; only the outermost `end_step` closes
-  the step. A command that calls other commands (`:g` with `J`) makes one step.
+  the step. A command that calls other commands (`:g` with `J`) makes one step. The calls are
+  always in pairs, in the same function.
+- Insert and replace mode use a **session**, not a level. `begin_session` starts insert mode (`i`,
+  `o`, `c`, `R`), and `Editor::exit_insert` calls `end_session` on `<Esc>`. A session is a flag:
+  `o` starts the session before it adds the line break, then `begin_insert` starts it again, and
+  that does nothing. The step closes when the session ends and no `begin_step` level is open. With
+  levels, `o` opened two levels and `<Esc>` closed one: the step stayed open, and all later
+  changes joined it. One `u` then undid all of them.
 - A step without changes is dropped. A failed command does not add an empty undo entry.
 - `record` outside a step is a bug and panics. `Document::apply` (Task 1.7) opens a step when no
   step is open.

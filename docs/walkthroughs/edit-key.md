@@ -95,11 +95,11 @@ sequenceDiagram
   P-->>O: Run(OperatorMotion(Change, WordStart))
   O->>O: is_change_word → change_word_range (ce)
   O->>C: run_operator(Change, range)
-  C->>H: begin_step (stays open)
+  C->>H: begin_session (stays open)
   C->>C: Document::apply(delete) — joins the open step
   C->>A: mode = Insert
   Note over A,H: each typed key: insert_text → Document::apply joins the same step
-  A->>H: <Esc> → Editor::exit_insert → end_step
+  A->>H: <Esc> → Editor::exit_insert → end_session
 ```
 
 1. **Resolve.** `c` is `Action::Operator(Change)`, so `Pending` stores it and waits. `w` is found
@@ -107,8 +107,9 @@ sequenceDiagram
 2. **The `cw` rule.** `operate` calls `is_change_word`: the char under the cursor is not blank, so
    `cw` acts like `ce`. `change_word_range` computes the range to the end of the word. On the last
    char of a word, the range is only that char, because `ce` from there would go to the next word.
-3. **Open the step.** `change_range` calls `begin_step` **before** the delete. The delete then
-   joins the open step (`Document::apply` opens its own step only when none is open).
+3. **Open the step.** `change_range` calls `begin_session` **before** the delete. A session keeps
+   the step open until `<Esc>` (see [rope.md](../rope.md) §7). The delete then joins the open step
+   (`Document::apply` opens its own step only when none is open).
 4. **Delete and enter insert mode.** The range is deleted, the cursor goes to the start of the
    range, and `Editor::mode` becomes `Insert`. The step stays open.
 5. **Type.** In insert mode, `src/app.rs:insert_key` looks up the key in the insert keymap. `f`,
@@ -118,8 +119,8 @@ sequenceDiagram
    The changeset joins the open step. `edit_each` also appends the text to the `InsertSession`, for
    a count such as `3ihi<Esc>`.
 6. **`<Esc>`.** `src/app.rs:insert_key` calls `src/commands/insert.rs:finish_insert` (it repeats
-   the typed text for a count), then `src/editor/mod.rs:exit_insert`. That calls `end_step` with the
-   current cursors, moves each cursor one char left (as vi does), and returns to normal mode.
+   the typed text for a count), then `src/editor/mod.rs:exit_insert`. That calls `end_session` with
+   the current cursors, moves each cursor one char left (as vi does), and returns to normal mode.
 7. **One undo.** `u` now reverts the typed text and the delete together, because they are one step.
 
 ## Where the code is

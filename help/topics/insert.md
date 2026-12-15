@@ -21,6 +21,8 @@ Typing `(` `[` `{` `"` `'` or a backtick also inserts the closing char, and
 typing the closing char moves over it (|'autopairs'|).
 
 `<C-r>{reg}` inserts the text of a register. `<C-o>` runs one normal-mode
-command, then insert mode goes on.
+command, then insert mode goes on. Its changes are part of the same undo
+step. If the command starts insert mode itself (`<C-o>o`), that insert
+continues, and `<Esc>` ends it.
 
 With a count, the typed text repeats at `<Esc>`: `3ihi<Esc>`.

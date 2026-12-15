@@ -313,7 +313,7 @@ changeset, so typing at several cursors (Phase 2C) needs no new code.
 | `<C-w>` | Delete the blanks and the word before the cursor. At column 0, the line break. |
 | `<C-u>` | Delete from the start of the line to the cursor. |
 | arrows, `<Home>`, `<End>` | Move. The cursor can be at the end of the line. |
-| `<Esc>` | `finish_insert` repeats the typed text for a count (`3ihi<Esc>` → `hihihi`). Then `exit_insert` closes the step and moves the cursor one char left. |
+| `<Esc>` | `finish_insert` repeats the typed text for a count (`3ihi<Esc>` → `hihihi`). Then `exit_insert` ends the history session (one step) and moves the cursor one char left. |
 
 A bracketed paste (`Event::Paste`) is one change: in insert mode it is typed as one string; in
 normal mode it is inserted before the cursor.

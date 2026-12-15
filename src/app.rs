@@ -303,12 +303,26 @@ impl<B: Backend> App<B> {
                 self.run_resolved(resolved);
             }
         }
-        if step != Step::Wait && self.one_normal_command && self.editor.mode == Mode::Normal {
-            self.one_normal_command = false;
-            // The command can show a buffer that is not modifiable.
-            if self.editor.current().1.modifiable {
-                self.editor.mode = Mode::Insert;
+        if step != Step::Wait && self.one_normal_command {
+            self.end_one_normal_command();
+        }
+    }
+
+    /// The command of `<C-o>` ran. Go back to insert mode. A command that
+    /// started insert or replace mode itself (`o`, `cw`) ends the `<C-o>`
+    /// too: else the next normal command starts insert mode again. In
+    /// visual mode, wait for the end of the visual command.
+    fn end_one_normal_command(&mut self) {
+        match self.editor.mode {
+            Mode::Normal => {
+                self.one_normal_command = false;
+                // The command can show a buffer that is not modifiable.
+                if self.editor.current().1.modifiable {
+                    self.editor.mode = Mode::Insert;
+                }
             }
+            Mode::Insert | Mode::Replace => self.one_normal_command = false,
+            Mode::Visual(_) | Mode::Command => {}
         }
     }
 

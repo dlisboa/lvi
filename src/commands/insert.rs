@@ -208,10 +208,11 @@ command!(
     }
 );
 
-/// Enter insert mode: open a history step and start a session.
+/// Enter insert mode: start a history session (one undo step until
+/// `<Esc>`) and an insert session.
 pub fn begin_insert(editor: &mut Editor, count: usize, repeat_prefix: String) {
     let (view, doc) = editor.current_mut();
-    doc.history.begin_step(&view.cursors);
+    doc.history.begin_session(&view.cursors);
     editor.mode = Mode::Insert;
     editor.insert = Some(InsertSession {
         count,
@@ -324,7 +325,9 @@ fn open_line(cx: &mut Context, below: bool) {
         .char_to_line(view.cursors.primary().pos.min(text.len_chars()))
         .min(last_line(text));
     let indent = indent_before(text, line_end_char(text, line));
-    doc.history.begin_step(&view.cursors);
+    // The line break and the typed text are one step: start the session
+    // before the change. `begin_insert` then finds the session open.
+    doc.history.begin_session(&view.cursors);
     let (at, insert, cursor) = if below {
         let at = line_end_char(text, line);
         (at, format!("\n{indent}"), at + 1 + indent.chars().count())

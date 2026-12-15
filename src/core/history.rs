@@ -14,6 +14,18 @@
 //!   redo stack: [step 5, step 4]              inverses in reverse order
 //! ```
 //!
+//! Two kinds of callers keep a step open:
+//!
+//! - A command that makes several changes wraps them in `begin_step` and
+//!   `end_step` in the same function. These calls nest and are always in
+//!   pairs: `:g` opens a step, and each `J` that it runs opens and closes
+//!   a nested level.
+//! - Insert and replace mode keep the step open over many keys. They call
+//!   `begin_session` when they start and `end_session` on `<Esc>`. A
+//!   session is a flag, not a level: a second `begin_session` (`o` opens
+//!   one, then starts insert mode) does nothing. The step closes when the
+//!   session ends and no `begin_step` level is open.
+//!
 //! A new step clears the redo stack: vibi has a linear history, not an undo
 //! tree.
 //!
@@ -43,6 +55,7 @@ pub struct History {
     redo: Vec<Step>,
     open: Option<Step>,
     depth: usize,
+    session: bool,
     last_id: usize,
 }
 
@@ -52,6 +65,31 @@ impl History {
     /// closes it.
     pub fn begin_step(&mut self, cursors: &Cursors) {
         self.depth += 1;
+        self.open_step(cursors);
+    }
+
+    /// Start a session (insert or replace mode): keep the step open until
+    /// `end_session`. Open a step if none is open. In a session, this
+    /// does nothing.
+    pub fn begin_session(&mut self, cursors: &Cursors) {
+        self.session = true;
+        self.open_step(cursors);
+    }
+
+    /// End the session. Close the step if no `begin_step` level is open.
+    pub fn end_session(&mut self, cursors: &Cursors) {
+        self.session = false;
+        if self.depth == 0 {
+            self.commit(cursors);
+        }
+    }
+
+    /// True if a session is open.
+    pub fn in_session(&self) -> bool {
+        self.session
+    }
+
+    fn open_step(&mut self, cursors: &Cursors) {
         if self.open.is_none() {
             self.open = Some(Step {
                 id: 0,
@@ -81,12 +119,16 @@ impl History {
     }
 
     /// Close one level of the open step. The outermost level closes the
-    /// step. A step without changes is dropped.
+    /// step, unless a session is open. A step without changes is dropped.
     pub fn end_step(&mut self, cursors: &Cursors) {
         self.depth = self.depth.saturating_sub(1);
-        if self.depth > 0 {
-            return;
+        if self.depth == 0 && !self.session {
+            self.commit(cursors);
         }
+    }
+
+    /// Close the open step, if any, with `cursors` as its end cursors.
+    fn commit(&mut self, cursors: &Cursors) {
         let Some(mut step) = self.open.take() else {
             return;
         };
@@ -108,7 +150,7 @@ impl History {
     /// If a step is open, close it first, with its start cursors as its end
     /// cursors.
     pub fn undo(&mut self, text: &mut Rope) -> Option<(Cursors, Vec<ChangeSet>)> {
-        self.close_open_step();
+        self.close();
         let step = self.undo.pop()?;
         let applied: Vec<ChangeSet> = step
             .changes
@@ -128,7 +170,7 @@ impl History {
     /// the step and the applied changesets, or `None` if there is nothing
     /// to redo.
     pub fn redo(&mut self, text: &mut Rope) -> Option<(Cursors, Vec<ChangeSet>)> {
-        self.close_open_step();
+        self.close();
         let step = self.redo.pop()?;
         let applied: Vec<ChangeSet> = step
             .changes
@@ -148,11 +190,14 @@ impl History {
         self.undo.last().map_or(0, |step| step.id)
     }
 
-    fn close_open_step(&mut self) {
+    /// Close the open step now, with its start cursors as its end cursors.
+    /// End all `begin_step` levels and the session.
+    pub fn close(&mut self) {
+        self.depth = 0;
+        self.session = false;
         if let Some(step) = &self.open {
             let cursors = step.cursors_before.clone();
-            self.depth = 1;
-            self.end_step(&cursors);
+            self.commit(&cursors);
         }
     }
 }
@@ -246,6 +291,55 @@ mod tests {
         edit(&mut history, &mut text, ChangeSet::insert(0, 0, "a"));
         history.end_step(&Cursors::single(1));
         assert!(history.is_open());
+        edit(&mut history, &mut text, ChangeSet::insert(1, 1, "b"));
+        history.end_step(&Cursors::single(2));
+        assert!(!history.is_open());
+        history.undo(&mut text);
+        assert_eq!(text, "");
+    }
+
+    #[test]
+    fn a_session_is_a_flag_not_a_level() {
+        let mut text = Rope::from_str("a");
+        let mut history = History::default();
+        history.begin_session(&Cursors::single(0));
+        edit(&mut history, &mut text, ChangeSet::insert(1, 1, "\n"));
+        history.begin_session(&Cursors::single(2));
+        edit(&mut history, &mut text, ChangeSet::insert(2, 2, "b"));
+        history.end_session(&Cursors::single(2));
+        assert!(!history.is_open(), "one end_session closes the step");
+        one_step(&mut history, &mut text, ChangeSet::delete(3, 2..3), 2);
+        history.undo(&mut text);
+        assert_eq!(text, "a\nb", "the next change is a step of its own");
+        history.undo(&mut text);
+        assert_eq!(text, "a");
+    }
+
+    #[test]
+    fn a_session_keeps_the_step_open_past_end_step() {
+        let mut text = Rope::from_str("");
+        let mut history = History::default();
+        history.begin_step(&Cursors::single(0));
+        edit(&mut history, &mut text, ChangeSet::insert(0, 0, "a"));
+        history.begin_session(&Cursors::single(1));
+        history.end_step(&Cursors::single(1));
+        assert!(history.is_open(), "the session keeps the step open");
+        edit(&mut history, &mut text, ChangeSet::insert(1, 1, "b"));
+        history.end_session(&Cursors::single(2));
+        assert!(!history.is_open());
+        history.undo(&mut text);
+        assert_eq!(text, "");
+    }
+
+    #[test]
+    fn a_session_in_a_step_closes_at_the_end_step() {
+        let mut text = Rope::from_str("");
+        let mut history = History::default();
+        history.begin_step(&Cursors::single(0));
+        history.begin_session(&Cursors::single(0));
+        edit(&mut history, &mut text, ChangeSet::insert(0, 0, "a"));
+        history.end_session(&Cursors::single(1));
+        assert!(history.is_open(), "the step level is still open");
         edit(&mut history, &mut text, ChangeSet::insert(1, 1, "b"));
         history.end_step(&Cursors::single(2));
         assert!(!history.is_open());
