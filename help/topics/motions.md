@@ -34,5 +34,5 @@ operator acts on (|operators|). Most take a [count].
 |'| |`|             go to a mark (|marks|)
 |/| |?| |n| |N|     search (|search|)
 
-Jumps (`G`, `gg`, `%`, `/`, `n`, `'a`, `H`, `gd`) go into the jump list;
-|<C-o>| goes back.
+Jumps (`G`, `gg`, `%`, `/`, `n`, `'a`, `H`, `gd`, and changes of buffer)
+go into the jump list; |<C-o>| goes back (|marks|).

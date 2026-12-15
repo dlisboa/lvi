@@ -15,7 +15,20 @@ A mark follows its text when lines change above it.
 ## The jump list
 
 A jump is a motion that can go far: |G| |gg| |%| |/| |n| |'| |H| |gd| and
-`:42`. Each jump saves the old position.
+`:42`. A change of buffer or help page is a jump too: |:edit| |:buffer|
+|:bnext| |<C-^>|, a picker (|<Space>f| |<Space>b| |<Space>o| |<Space>s|),
+|:help| and |<C-]>|. Each jump saves the old position and its buffer.
 
 |<C-o>|    go back in the jump list
 |<C-i>|    go forward (`<Tab>` is the same key)
+|<Space>j| pick a position of this buffer from the jump list
+
+An entry in another buffer shows that buffer: in the window that shows
+it already, else in this window. An entry in a help page shows the page
+again in the help window. `<C-o>` and `<C-i>` skip an entry whose buffer
+is deleted.
+
+As in vim, a jump after `<C-o>` keeps the newer entries: the new entry
+goes at the end of the list. Two jumps in a row from the same line make
+one entry. An entry follows its text when lines change above it. The
+list keeps 100 entries.

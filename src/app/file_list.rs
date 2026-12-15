@@ -63,11 +63,10 @@ impl PickerItem for FileItem {
 
     fn on_accept(&self, ed: &mut Editor, how: Open) {
         split_for(ed, how);
-        if let Err(err) = ed.open_path(&self.path) {
-            ed.set_error(err);
-            return;
-        }
-        jump_to_line_col(ed, 0, 0);
+        ed.with_jump(|ed| match ed.open_path(&self.path) {
+            Ok(_) => jump_to_line_col(ed, 0, 0),
+            Err(err) => ed.set_error(err),
+        });
     }
 }
 

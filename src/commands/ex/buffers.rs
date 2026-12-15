@@ -178,7 +178,7 @@ fn cycle(editor: &mut Editor, forward: bool) {
     } else {
         (at + n - 1) % n
     };
-    editor.show_doc(ids[next]);
+    editor.with_jump(|ed| ed.show_doc(ids[next]));
 }
 
 #[expect(
@@ -232,7 +232,7 @@ fn buffer(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
         return Ok(());
     }
     let id = find_buffer(editor, arg)?;
-    editor.show_doc(id);
+    editor.with_jump(|ed| ed.show_doc(id));
     Ok(())
 }
 
@@ -330,6 +330,6 @@ pub fn alternate(editor: &mut Editor, _args: &ExArgs) -> Result<(), String> {
         .alternate
         .filter(|id| editor.docs.contains_key(id))
         .ok_or("E23: No alternate file")?;
-    editor.show_doc(id);
+    editor.with_jump(|ed| ed.show_doc(id));
     Ok(())
 }

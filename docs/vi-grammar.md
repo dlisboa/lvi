@@ -542,10 +542,35 @@ A missing mark gives `E20: Mark not set`, and an operator with it is cancelled.
 
 ### Jumplist
 
-A jump motion (`Motion::is_jump`: `G`, `gg`, `%`, `{`, `}`, `(`, `)`, `H`, `M`, `L`, marks, search
-matches) and `:N`, `n`, `N`, `*`, `#` call `Editor::push_jump` first. `<C-o>` goes back in the list;
-the first `<C-o>` also stores the current position, so that `<C-i>` (or `<Tab>`) can come back to
-it.
+The code is in `src/editor/jumplist.rs` (the list) and `src/commands/marks.rs` (`<C-o>`, `<C-i>`).
+All jumps record the old place through `Editor::record_jump`. There are two ways to call it:
+
+| Call | Callers |
+|---|---|
+| `Editor::push_jump`: record the place now, before the motion | a jump motion (`Motion::is_jump`: `G`, `gg`, `%`, `{`, `}`, `(`, `)`, `H`, `M`, `L`, marks, search matches), `:N`, `n`, `N`, `*`, `#`, `]f`, `]d` |
+| `Editor::with_jump(f)`: run `f`, then record the old place if the cursor is on another line or in another buffer | `:e`, `:enew`, `:b`, `:bn`, `:bp`, `<C-^>`, `:e#`, the accept of a picker (files, buffers, recent files, symbols, grep, locations), `gd` and `]q` (`jump_to_item`), `:lsp-log`, `:help`, `<C-]>` |
+
+Thus `:e` on the current file is not a jump. `:args` and the files of the command line are not
+jumps: they open before the first place.
+
+A `Jump` names its document (`DocId`), its char position and, for a help page, its help file
+(`Document::help_path`). Each `:help` and `<C-]>` makes a new help document and drops the old one,
+so `Editor::jump_doc` finds an entry by its `DocId`, or else by a help document of the same file.
+If no document is open for a help entry, `<C-o>` renders the page again (`help::show_page`).
+
+| Rule | Behavior |
+|---|---|
+| New entry | It goes at the end; the entries after `jump_index` stay (vim, not `jumpoptions=stack`) |
+| Same line | If the last entry is on the same line of the same buffer, the new entry replaces it |
+| Size | `JUMPLIST_MAX` (100) entries; the oldest go first |
+| Edits | `Editor::sync_views` maps the positions through the change log of their document. An entry skips the changesets that were in the log when it was made (`Jump::logged`): one event can edit and then jump (`@q`) |
+| First `<C-o>` | It records the current place, so that `<C-i>` can come back to it |
+| Other buffer | Go to the window that shows it; else show it in the focused window |
+| Deleted buffer | `<C-o>` and `<C-i>` skip the entry |
+
+vim removes each older entry for the same line, not only the last one. vibi does not, so that `G`
+`gg` `<C-o>` `<C-o>` goes back to the start of the file. The list is global, not one list for each
+window as in vim. Thus `<C-o>` in a help window can go back to the file window.
 
 ### Edits
 
