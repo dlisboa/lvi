@@ -163,7 +163,7 @@ fn delete(editor: &mut Editor, ranges: &[(OpRange, bool)]) {
 
 fn change(editor: &mut Editor, ranges: &[(OpRange, bool)]) {
     let (view, doc) = editor.current_mut();
-    doc.history.begin_step(&view.cursors);
+    doc.history.begin_session(&view.cursors);
     let edits: Vec<Edit> = ranges
         .iter()
         .map(|(r, _)| change_edit(&doc.text, *r))

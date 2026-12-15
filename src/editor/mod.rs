@@ -140,6 +140,8 @@ pub enum PickerRequest {
     Recent,
     /// Live grep across workspace files (`<Space>g`, `:grep {pat}`).
     Grep(String),
+    /// The undo tree of the focused document (`:undo`).
+    UndoTree,
 }
 
 /// Work that an ex command asks the app to do, because it needs to send
@@ -721,17 +723,35 @@ impl Editor {
         }
     }
 
+    /// Give the time `now` to the new revisions of each undo tree. The
+    /// app calls this after each event, with its clock (fake in tests).
+    pub fn stamp_history(&mut self, now: std::time::Instant) {
+        for doc in self.docs.values_mut() {
+            doc.history.stamp(now);
+        }
+    }
+
     /// True if any document has changes that are not saved.
     pub fn any_modified(&self) -> bool {
         self.docs.values().any(Document::is_modified)
     }
 
-    /// Leave insert mode: close the undo step of the insert session and
-    /// move each cursor one char left, as vi does.
+    /// Leave insert mode: end the history session and move each cursor
+    /// one char left, as vi does.
+    ///
+    /// A command in the session (`<C-o>` and a picker) can show another
+    /// document. Then the session of the first document also ends here,
+    /// else its step stays open and takes all its later changes.
     pub fn exit_insert(&mut self) {
         self.last_insert_pos = Some(self.current().0.cursors.primary().pos);
+        let focused = self.current().1.id;
+        for doc in self.docs.values_mut().filter(|d| d.id != focused) {
+            if doc.history.in_session() {
+                doc.history.close();
+            }
+        }
         let (view, doc) = self.current_mut();
-        doc.history.end_step(&view.cursors);
+        doc.history.end_session(&view.cursors);
         for cursor in view.cursors.iter_mut() {
             let line_start = doc
                 .text

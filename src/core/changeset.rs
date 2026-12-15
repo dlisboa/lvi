@@ -166,6 +166,29 @@ impl ChangeSet {
         None
     }
 
+    /// The changed parts of the new text, in order. An insert gives the
+    /// range of its text. A delete with no insert gives an empty range at
+    /// the gap.
+    pub fn changed_ranges(&self) -> Vec<Range<usize>> {
+        let mut ranges: Vec<Range<usize>> = Vec::new();
+        let mut new = 0;
+        for op in &self.ops {
+            match op {
+                Op::Retain(n) => new += n,
+                Op::Delete(_) => ranges.push(new..new),
+                Op::Insert(s) => {
+                    let end = new + s.chars().count();
+                    match ranges.last_mut() {
+                        Some(last) if last.end == new => last.end = end,
+                        _ => ranges.push(new..end),
+                    }
+                    new = end;
+                }
+            }
+        }
+        ranges
+    }
+
     /// True if the changeset changes nothing.
     pub fn is_empty(&self) -> bool {
         self.ops.iter().all(|op| matches!(op, Op::Retain(_)))
@@ -401,6 +424,24 @@ mod tests {
         cs.push(Op::Insert("x".into()));
         cs.push(Op::Delete(2));
         assert_eq!(cs.ops(), &[Op::Delete(2), Op::Insert("x".into())]);
+    }
+
+    #[test]
+    fn changed_ranges_are_in_the_new_text() {
+        let cs = ChangeSet::from_edits(
+            8,
+            [
+                edit(0, 1, Some("XY")),
+                edit(3, 5, None),
+                edit(6, 6, Some("Z")),
+            ],
+        );
+        assert_eq!(applied("abcdefgh", &cs), "XYbcfZgh");
+        assert_eq!(cs.changed_ranges(), vec![0..2, 4..4, 5..6]);
+        assert_eq!(
+            ChangeSet::identity(3).changed_ranges(),
+            Vec::<Range<usize>>::new()
+        );
     }
 
     #[test]

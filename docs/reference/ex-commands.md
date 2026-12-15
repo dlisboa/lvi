@@ -58,6 +58,7 @@ A command matches its full name, any prefix of the name that starts with the abb
 | `:symbols` | `:symbols` | `:symbol-picker` |  | Open the document symbol picker |
 | `:grep` | `:gr` | `:Grep`, `:global-search` |  | Search the project for text in a live picker: :grep [text] |
 | `:recent` | `:recent` | `:oldfiles` |  | Open the recent-files picker |
+| `:undo` | `:undo` | `:undotree` |  | Open the undo tree picker: preview and go to any text state |
 | `:nohlsearch` | `:noh` | `:clear`, `:clear-search-highlight` |  | Hide the search highlight until the next search |
 
 ## Hidden commands

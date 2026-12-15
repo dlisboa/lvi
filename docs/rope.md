@@ -195,7 +195,7 @@ With this form, equal edits give equal changesets, and tests can compare changes
 | build: `identity`, `from_edits`, `insert`, `delete`, `replace` | `src/core/changeset.rs` |
 | use: `apply`, `invert`, `map_pos`, `is_empty` | `src/core/changeset.rs` |
 | canonical form: `push`, `merge_or_push` | `src/core/changeset.rs` |
-| history: `Step`, undo and redo | `src/core/history.rs` |
+| history: steps, the undo tree, undo, redo and `jump` | `src/core/history.rs` |
 | the full path from a key to a changeset | [walkthroughs/edit-key.md](walkthroughs/edit-key.md) (Task 1.9) |
 
 ## 7. Undo history
@@ -222,17 +222,92 @@ Rules:
 - An insert session (from `i` to `Esc`) is one step. It records one changeset for each typed key.
   Thus `u` reverts the whole insert, as in vi.
 - Steps nest. `begin_step` inside an open step adds a level; only the outermost `end_step` closes
-  the step. A command that calls other commands (`:g` with `J`) makes one step.
+  the step. A command that calls other commands (`:g` with `J`) makes one step. The calls are
+  always in pairs, in the same function.
+- Insert and replace mode use a **session**, not a level. `begin_session` starts insert mode (`i`,
+  `o`, `c`, `R`), and `Editor::exit_insert` calls `end_session` on `<Esc>`. A session is a flag:
+  `o` starts the session before it adds the line break, then `begin_insert` starts it again, and
+  that does nothing. The step closes when the session ends and no `begin_step` level is open. With
+  levels, `o` opened two levels and `<Esc>` closed one: the step stayed open, and all later
+  changes joined it. One `u` then undid all of them.
+- An undo, a redo or a jump closes the open step, but keeps the session. After `<C-o>u` in insert
+  mode, the typing until `<Esc>` is again one step.
 - A step without changes is dropped. A failed command does not add an empty undo entry.
 - `record` outside a step is a bug and panics. `Document::apply` (Task 1.7) opens a step when no
   step is open.
-- A new step clears the redo stack. The history is linear. There is no undo tree.
-- Each step gets a unique id. `revision()` gives the id of the newest step on the undo stack. A
-  document stores the revision at its last save. If the two are different, the document is
-  modified. The ids are unique, so a new branch after an undo never matches the saved revision:
+- A closed step becomes a **revision**: a node of the **undo tree**. See §7.1.
 
-| Action | Undo stack | `revision()` | Saved at 1: modified? |
+### 7.1 The undo tree
+
+Revision 0 is the root: the text at load. Each closed step adds a child to the current revision,
+and the child becomes the current revision. The number of a revision is its index in the list of
+revisions. Thus the numbers count up in the order of the changes (the sequence number of Vim), and
+a parent always has a smaller number than its child.
+
+```text
+  0 ── 1 ── 2 ── 3        after 3 changes, `u` `u` goes to 1
+            │
+            └─── 4        a new change at 1 adds child 4: 2 and 3 stay
+```
+
+| Key | Move | How |
+|---|---|---|
+| `u` | to the parent | apply the inverses of the step, in reverse order |
+| `<C-r>` | to `last_child` | apply the forward changesets of the child |
+| `g-`, `g+` | to the number one lower or one higher | `jump` |
+| `:undo` picker | to any revision | `jump` (see §7.2) |
+
+- `last_child` is the child that redo goes to. A new change sets it to the new child. An undo sets
+  it to the child that the undo came from. Thus `u` then `<C-r>` always comes back.
+- `jump(target)` walks up from the current revision to the common ancestor (inverses), then down
+  to the target (forward changesets). A parent has a smaller number than its child, so the walk
+  moves the larger of the two numbers up until they meet. No set and no depth field are necessary.
+  Each parent on the path points its `last_child` at the path.
+- **Memory.** The tree stores changesets only, never a full text. A changeset holds the inserted
+  text and the lengths of the kept and deleted parts. The inverse holds the deleted text.
+  `text_at(id)` builds the text of any revision: clone the current rope (the clone shares all
+  nodes, see §4), then apply the changesets on the path. The `:undo` picker uses it for its
+  preview. It needs no cache: a text is built only for the revision that the picker shows.
+- `changed_lines(id)` gives the lines of a revision that its step changed. Each changeset gives
+  its changed ranges (`ChangeSet::changed_ranges`), and the later changesets of the step map them.
+- **Time.** The core has no clock. After each event, the app calls `History::stamp` with its
+  clock, and each new revision gets that time. Tests use a fake clock, so the times in the picker
+  are exact.
+- `revision()` is the number of the current revision. A document stores the revision at its last
+  save. If the two are different, the document is modified. A new change always gets a new number.
+  An undo back to the saved revision makes the document not modified again:
+
+| Action | Tree | `revision()` | Saved at 1: modified? |
 |---|---|---|---|
-| edit A | [1] | 1 | no |
-| `u` | [] | 0 | yes |
-| edit B | [2] | 2 | yes, B is not A |
+| edit A | 0 ── 1 | 1 | no |
+| `u` | 0 ── 1 | 0 | yes |
+| edit B | 0 ── 1, 0 ── 2 | 2 | yes, B is not A |
+| `g-` | 0 ── 1, 0 ── 2 | 1 | no, back at A |
+
+### 7.2 The `:undo` picker
+
+`:undo` (`:undotree`) sets `PickerRequest::UndoTree`. `App::open_undo_tree` opens a
+`ui::undo_tree::UndoTree` layer for the focused document.
+
+```text
+╭─ undo tree ────────────────────────────────────────╮
+│ @ 3  1m ago          │ 1 one                       │
+│ | * 2  3m ago  saved │ 2▎three                     │
+│ |/                   │                             │
+│ * 1  4m ago          │                             │
+│ * 0  original        │                             │
+╰────────────────────────────────────────────────────╯
+```
+
+- **Left pane.** `ui::undo_graph::layout` gives one row for each revision and one row for each
+  join of two lanes. The order is a depth-first walk from the root, older child first, reversed.
+  Each node then comes after all of its descendants, and each subtree is a block of adjacent rows.
+  A leaf gets a new lane at the right. The lanes that wait for a node are always the rightmost
+  lanes, so a join (`/`) never crosses a lane.
+- **Right pane.** `History::text_at` of the selected revision, with a `▎` on each line of
+  `History::changed_lines`. The picker keeps the text of the selected revision only.
+- **Ages.** The app gives its clock time when it opens the picker. The revisions have the app
+  clock time from `History::stamp`, so the ages in a test are exact.
+- `<Esc>` closes the layer and changes nothing. `<CR>` calls the `accept` function that the app
+  gives (`app::pickers::jump_to_revision`): `Document::jump_to_revision`, then the cursors of the
+  last step. The UI layer does not change the editor itself.

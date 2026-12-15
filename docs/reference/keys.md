@@ -22,6 +22,7 @@
 | `<Space>p` | Paste from the clipboard (<Space>p) |
 | `<Space>r` | Rename the symbol under the cursor (<Space>r) |
 | `<Space>s` | Open the document symbol picker (<Space>s) |
+| `<Space>u` | Open the undo tree picker (<Space>u) |
 | `<Space>w+` | Make the window taller by the count (<C-w>+) |
 | `<Space>w-` | Make the window shorter by the count (<C-w>-) |
 | `<Space>w<lt>` | Make the window narrower by the count (<C-w><) |
@@ -116,6 +117,8 @@
 | `<C-e>` | Scroll the view down; the cursor stays if it can (<C-e>) |
 | `f` | Find char forward (f) |
 | `<C-f>` | Scroll down one screen (<C-f>) |
+| `g+` | Newer text state, across undo branches (g+) |
+| `g-` | Older text state, across undo branches (g-) |
 | `gC` | Select every match of the word under the cursor (<A-n>, gC) |
 | `gD` | Go to the declaration (gD) |
 | `gE` | Previous WORD end |

@@ -14,6 +14,7 @@ use regex::RegexBuilder;
 use super::App;
 use super::file_list::{file_job, list_paths};
 use crate::commands::cmdline;
+use crate::commands::edit::set_history_cursors;
 use crate::commands::ex::EX_COMMANDS;
 use crate::core::cursor::Cursors;
 use crate::core::position::clamp_normal;
@@ -26,6 +27,7 @@ use crate::event::Event;
 use crate::job::{self, Job, Sink, Waker};
 use crate::term::backend::Backend;
 use crate::ui::picker::{MAX_ROWS, Open, Picker, PickerItem, PreviewTarget};
+use crate::ui::undo_tree::UndoTree;
 
 /// The most matches of the workspace symbol scan.
 const SYMBOL_LIMIT: usize = 500;
@@ -130,6 +132,19 @@ fn go_to_pos(ed: &mut Editor, pos: usize) {
     view.cursors = Cursors::single(clamp_normal(&doc.text, pos));
 }
 
+/// `<CR>` in the `:undo` picker: go to `revision` of `doc`, if it is
+/// still the focused document. The jump closes an open step first
+/// (`History::jump`).
+fn jump_to_revision(ed: &mut Editor, doc: DocId, revision: usize) {
+    if ed.current().1.id != doc || !ed.check_modifiable() {
+        return;
+    }
+    let (view, document) = ed.current_mut();
+    if let Some(cursors) = document.jump_to_revision(revision) {
+        set_history_cursors(view, document, cursors);
+    }
+}
+
 /// Split the window first if `how` asks for a split.
 pub(super) fn split_for(ed: &mut Editor, how: Open) {
     match how {
@@ -170,6 +185,9 @@ impl<B: Backend> App<B> {
                 .push(Box::new(Picker::live("grep", &pattern, search)));
             return;
         }
+        if request == PickerRequest::UndoTree {
+            return self.open_undo_tree();
+        }
         if request == PickerRequest::Files {
             let job = file_job(&self.file_lister, &cwd, self.waker());
             self.layers.remove("picker");
@@ -186,7 +204,7 @@ impl<B: Backend> App<B> {
             PickerRequest::WorkspaceSymbols => {
                 ("workspace symbols", workspace_symbol_entries(&cwd))
             }
-            PickerRequest::Grep(_) | PickerRequest::Files => return,
+            PickerRequest::Grep(_) | PickerRequest::Files | PickerRequest::UndoTree => return,
         };
         if items.is_empty() {
             self.editor.set_info(format!("No {title} found"));
@@ -194,6 +212,21 @@ impl<B: Backend> App<B> {
         }
         self.layers.remove("picker");
         self.layers.push(Box::new(Picker::new(title, items)));
+    }
+
+    /// `:undo`: open the undo tree of the focused document. The ages in
+    /// it are measured with the app clock.
+    fn open_undo_tree(&mut self) {
+        let doc = self.editor.current().1.id;
+        if self.editor.current().1.history.is_empty() {
+            self.editor.set_info("No changes to show");
+            return;
+        }
+        let now = self.clock.now();
+        if let Some(tree) = UndoTree::new(&self.editor, doc, now, jump_to_revision) {
+            self.layers.remove("undo-tree");
+            self.layers.push(Box::new(tree));
+        }
     }
 
     /// Open a picker of the locations of a goto (`gr`, `gd`, ...). Each row

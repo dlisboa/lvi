@@ -6,7 +6,7 @@ Undo the last [count] changes. One change is what one command did: an
 insert session from `i` to `<Esc>`, one `:s`, one `:g`, one code action.
 The cursors go back to where they were before the change.
 
-The history is linear: a change after an undo drops the changes that you
-can redo.
+The history is a tree. A change after an undo starts a new branch, and the
+changes that you undid stay in the tree: |g-| and |:undo| go back to them.
 
-See also: |<C-r>| |.|
+See also: |<C-r>| |g-| |g+| |:undo| |.|

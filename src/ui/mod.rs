@@ -22,4 +22,6 @@ pub mod statusline;
 pub mod style;
 pub mod surface;
 pub mod theme;
+pub mod undo_graph;
+pub mod undo_tree;
 pub mod which_key;

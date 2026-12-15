@@ -440,7 +440,7 @@ fn delete_range(editor: &mut Editor, range: OpRange) {
 /// linewise change keeps the indent of the first line and one line break.
 fn change_range(editor: &mut Editor, range: OpRange) {
     let (view, doc) = editor.current_mut();
-    doc.history.begin_step(&view.cursors);
+    doc.history.begin_session(&view.cursors);
     let text = &doc.text;
     let (start, end) = if range.linewise {
         let indent = text

@@ -69,8 +69,9 @@ sequenceDiagram
    3. `src/core/changeset.rs:apply` walks the ops with one index and calls `Rope::remove(2..3)`.
       The rope updates the counts on the path to the root (see [rope.md](../rope.md) §4).
    4. `Cursors::map` moves every cursor through the changeset with `map_pos`.
-   5. `src/core/history.rs:record` stores the pair, and `end_step` pushes the step on the undo
-      stack and clears the redo stack.
+   5. `src/core/history.rs:record` stores the pair, and `end_step` closes the step. The step
+      becomes a new revision in the undo tree: a child of the current revision (see
+      [rope.md](../rope.md) §7.1).
 8. **Place the cursor.** `delete_range` sets the cursor to `clamp_normal(2)`: position 2, now the
    `d`. After `x` on the last char of a line, the clamp moves the cursor one char left.
 8. **Draw.** The next frame differs in the text row and the status line (`[+]`). The backend
@@ -78,9 +79,9 @@ sequenceDiagram
 
 ### `u` after `x`
 
-`edit::undo` calls `src/core/history.rs:undo`. It pops the step, applies the inverses in reverse
-order (`Insert "c"` at 2), pushes the step on the redo stack, and returns the cursors from before
-the step. `history_steps` clamps them and puts them in the view. `revision()` is again the
+`edit::undo` calls `src/core/history.rs:undo`. It goes to the parent revision: it applies the
+inverses of the step in reverse order (`Insert "c"` at 2), sets the `last_child` of the parent to
+the revision of `x` (for `<C-r>`), and returns the cursors from before the step. `history_steps` clamps them and puts them in the view. `revision()` is again the
 revision of the last save, so `[+]` goes away.
 
 ## 2. `cwfoo<Esc>`
@@ -95,11 +96,11 @@ sequenceDiagram
   P-->>O: Run(OperatorMotion(Change, WordStart))
   O->>O: is_change_word → change_word_range (ce)
   O->>C: run_operator(Change, range)
-  C->>H: begin_step (stays open)
+  C->>H: begin_session (stays open)
   C->>C: Document::apply(delete) — joins the open step
   C->>A: mode = Insert
   Note over A,H: each typed key: insert_text → Document::apply joins the same step
-  A->>H: <Esc> → Editor::exit_insert → end_step
+  A->>H: <Esc> → Editor::exit_insert → end_session
 ```
 
 1. **Resolve.** `c` is `Action::Operator(Change)`, so `Pending` stores it and waits. `w` is found
@@ -107,8 +108,9 @@ sequenceDiagram
 2. **The `cw` rule.** `operate` calls `is_change_word`: the char under the cursor is not blank, so
    `cw` acts like `ce`. `change_word_range` computes the range to the end of the word. On the last
    char of a word, the range is only that char, because `ce` from there would go to the next word.
-3. **Open the step.** `change_range` calls `begin_step` **before** the delete. The delete then
-   joins the open step (`Document::apply` opens its own step only when none is open).
+3. **Open the step.** `change_range` calls `begin_session` **before** the delete. A session keeps
+   the step open until `<Esc>` (see [rope.md](../rope.md) §7). The delete then joins the open step
+   (`Document::apply` opens its own step only when none is open).
 4. **Delete and enter insert mode.** The range is deleted, the cursor goes to the start of the
    range, and `Editor::mode` becomes `Insert`. The step stays open.
 5. **Type.** In insert mode, `src/app.rs:insert_key` looks up the key in the insert keymap. `f`,
@@ -118,8 +120,8 @@ sequenceDiagram
    The changeset joins the open step. `edit_each` also appends the text to the `InsertSession`, for
    a count such as `3ihi<Esc>`.
 6. **`<Esc>`.** `src/app.rs:insert_key` calls `src/commands/insert.rs:finish_insert` (it repeats
-   the typed text for a count), then `src/editor/mod.rs:exit_insert`. That calls `end_step` with the
-   current cursors, moves each cursor one char left (as vi does), and returns to normal mode.
+   the typed text for a count), then `src/editor/mod.rs:exit_insert`. That calls `end_session` with
+   the current cursors, moves each cursor one char left (as vi does), and returns to normal mode.
 7. **One undo.** `u` now reverts the typed text and the delete together, because they are one step.
 
 ## Where the code is

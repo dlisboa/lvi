@@ -16,7 +16,7 @@ command!(
     "Start replace mode: typed chars overwrite the text (R)",
     |cx| {
         let (view, doc) = cx.editor.current_mut();
-        doc.history.begin_step(&view.cursors);
+        doc.history.begin_session(&view.cursors);
         cx.editor.replace_stack.clear();
         cx.editor.mode = Mode::Replace;
     }

@@ -1,4 +1,4 @@
-//! Simple edit commands: `x X D C Y s r p P J u <C-r>`.
+//! Simple edit commands: `x X D C Y s r p P J u <C-r> g- g+`.
 //!
 //! Most of them are short forms of an operator with a motion, as in vi:
 //! `x` is `dl`, `D` is `d$`, `s` is `cl`.
@@ -13,6 +13,7 @@ use crate::core::position::{clamp_normal, last_line, line_end_char, line_len_no_
 use crate::editor::Editor;
 use crate::editor::document::Document;
 use crate::editor::mode::Mode;
+use crate::editor::view::View;
 
 command!(delete_char, "Delete the char under the cursor (dl)", |cx| {
     operate(cx.editor, Operator::Delete, Motion::Right, cx.count);
@@ -82,10 +83,22 @@ command!(redo, "Redo the last undone change", |cx| {
     history_steps(cx.editor, cx.count_or(1), false);
 });
 
+command!(
+    earlier,
+    "Older text state, across undo branches (g-)",
+    |cx| {
+        time_travel(cx.editor, cx.count_or(1), false);
+    }
+);
+
+command!(later, "Newer text state, across undo branches (g+)", |cx| {
+    time_travel(cx.editor, cx.count_or(1), true);
+});
+
 /// Start insert mode in a new undo step, with no change before it.
 fn start_insert(editor: &mut Editor) {
     let (view, doc) = editor.current_mut();
-    doc.history.begin_step(&view.cursors);
+    doc.history.begin_session(&view.cursors);
     editor.mode = Mode::Insert;
 }
 
@@ -248,17 +261,37 @@ fn join_edit(text: &ropey::Rope, line: usize) -> (usize, usize, &'static str) {
     (eol, next + indent, sep)
 }
 
+/// `g-` and `g+`: go `count` revisions back or `forward`.
+fn time_travel(editor: &mut Editor, count: usize, forward: bool) {
+    let (view, doc) = editor.current_mut();
+    if let Some(cursors) = doc.time_travel(count, forward) {
+        set_history_cursors(view, doc, cursors);
+    } else {
+        editor.set_error(if forward {
+            "Already at newest change"
+        } else {
+            "Already at oldest change"
+        });
+    }
+}
+
+/// Put the cursors of an undo, a redo or a jump in the view, clamped to
+/// the text.
+pub fn set_history_cursors(view: &mut View, doc: &Document, mut cursors: Cursors) {
+    for cursor in cursors.iter_mut() {
+        cursor.pos = clamp_normal(&doc.text, cursor.pos);
+    }
+    view.cursors = cursors;
+}
+
 /// Undo (`backward = true`) or redo up to `count` steps.
 fn history_steps(editor: &mut Editor, count: usize, backward: bool) {
     let mut done = 0;
     let (view, doc) = editor.current_mut();
     for _ in 0..count {
         let cursors = if backward { doc.undo() } else { doc.redo() };
-        let Some(mut cursors) = cursors else { break };
-        for cursor in cursors.iter_mut() {
-            cursor.pos = clamp_normal(&doc.text, cursor.pos);
-        }
-        view.cursors = cursors;
+        let Some(cursors) = cursors else { break };
+        set_history_cursors(view, doc, cursors);
         done += 1;
     }
     if done == 0 {

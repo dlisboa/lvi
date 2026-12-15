@@ -1,6 +1,6 @@
 //! Fuzzy picker commands (`<Space>f`, `<Space>b`, `<Space>s`, `<Space>d`, …)
 //! and their ex-command equivalents (`:find-file`, `:buffer-picker`, `:symbols`,
-//! `:grep`, `:recent`).
+//! `:grep`, `:recent`), and the undo tree picker (`:undo`).
 
 use crate::command;
 use crate::commands::ex::{ExArgs, ExCommand};
@@ -62,6 +62,10 @@ command!(
     }
 );
 
+command!(pick_undo, "Open the undo tree picker (<Space>u)", |cx| {
+    cx.editor.picker_request = Some(PickerRequest::UndoTree);
+});
+
 command!(
     pick_grep,
     "Search the project for text, live in a picker (<Space>/, <Space>g)",
@@ -71,7 +75,7 @@ command!(
 );
 
 /// Ex commands for opening fuzzy pickers.
-pub static EX_PICKER_COMMANDS: [ExCommand; 5] = [
+pub static EX_PICKER_COMMANDS: [ExCommand; 6] = [
     ExCommand {
         name: "find-file",
         abbrev: "find-file",
@@ -117,6 +121,15 @@ pub static EX_PICKER_COMMANDS: [ExCommand; 5] = [
         takes_args: false,
         run: ex_recent,
     },
+    ExCommand {
+        name: "undo",
+        abbrev: "undo",
+        aliases: &["undotree"],
+        doc: "Open the undo tree picker: preview and go to any text state",
+        bang: false,
+        takes_args: false,
+        run: ex_undo,
+    },
 ];
 
 #[expect(clippy::unnecessary_wraps, reason = "matches ExFn signature")]
@@ -141,6 +154,12 @@ fn ex_symbols(editor: &mut Editor, _args: &ExArgs) -> Result<(), String> {
 fn ex_grep(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
     let pattern = args.args.trim().to_string();
     editor.picker_request = Some(PickerRequest::Grep(pattern));
+    Ok(())
+}
+
+#[expect(clippy::unnecessary_wraps, reason = "matches ExFn signature")]
+fn ex_undo(editor: &mut Editor, _args: &ExArgs) -> Result<(), String> {
+    editor.picker_request = Some(PickerRequest::UndoTree);
     Ok(())
 }
 
