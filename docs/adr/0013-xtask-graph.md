@@ -20,6 +20,10 @@ a symbol is, or where a function body starts.
   data alone cannot give them.
 - The task writes `modules`, `types` and `functions` as `.svg` pictures and as `.json` graphs
   (nodes, weighted edges, fan-in, fan-out, closeness). The files go to `target/graph/` by default.
+- `index.html` is one file. It holds the text, the layout and the metrics of the three graphs as
+  JSON, and a small viewer script (pan, zoom, search, click for details). It uses no network and no
+  library, so it works offline and cannot go out of date: the task writes it from the same data
+  as the pictures.
 - The layout is computed in Rust: a force layout of the groups, then a force layout of the nodes
   inside each group. No graph library or graph tool is needed.
 

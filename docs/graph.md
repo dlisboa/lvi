@@ -18,6 +18,11 @@ cargo xtask graph --keep-isolated      # keep types and functions that have no e
 | `types` | a struct, enum, union, trait or type alias | A has a field of type B, a method of A takes or returns B, or A implements B |
 | `functions` | a function or a method, grouped by type (or by module for free functions) | A calls B |
 
+The task also writes `index.html`: one page that explains the three graphs (how to read them, the
+metrics, the caveats) and lets you click through them. Open it first. It needs no network. A click on
+a circle shows who uses it, what it uses, and its blast radius as rings on the map. It is not written
+when you use `--only`.
+
 Each graph has two files: `NAME.svg` and `NAME.json`. Open the `.svg` in a browser. The size of a
 circle is the number of nodes that use it. A mouse over a node shows its edges and its neighbors.
 The picture follows the light or dark setting of the system.

@@ -11,7 +11,8 @@
 //! | `functions` | a function or a method | A calls B |
 //!
 //! Each graph is written as `NAME.svg` (the picture) and `NAME.json` (nodes,
-//! edges and metrics, for queries). See ADR 0013.
+//! edges and metrics, for queries). `index.html` explains the graphs and lets
+//! you click through them. See ADR 0013.
 //!
 //! ```text
 //! cargo xtask graph [--out DIR] [--lsif FILE] [--only NAME] [--tests] [--keep-isolated]
@@ -19,6 +20,7 @@
 
 mod analysis;
 mod builders;
+mod html;
 mod json;
 mod layout;
 mod lsif;
@@ -58,6 +60,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         project.refs.len()
     );
     fs::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
+    let mut drawn = Vec::new();
     for name in ["modules", "types", "functions"] {
         if options.only.as_deref().is_some_and(|only| only != name) {
             continue;
@@ -70,7 +73,10 @@ pub fn run(args: &[String]) -> Result<(), String> {
         if name != "modules" && !options.keep_isolated {
             graph.drop_isolated();
         }
-        write_graph(name, &graph, &options)?;
+        drawn.push(write_graph(name, graph, &options)?);
+    }
+    if options.only.is_none() {
+        write_explainer(&drawn, &project, &options)?;
     }
     Ok(())
 }
@@ -125,10 +131,10 @@ fn rust_analyzer_dump(root: &std::path::Path) -> Result<String, String> {
 }
 
 /// Lay out one graph, then write its picture and its data.
-fn write_graph(name: &str, graph: &Graph, options: &Options) -> Result<(), String> {
+fn write_graph(name: &'static str, graph: Graph, options: &Options) -> Result<html::Drawn, String> {
     let metrics = graph.metrics();
-    let style = style_of(name, graph, &metrics);
-    let (visual, space) = svg::radii(graph, &metrics, &style);
+    let style = style_of(name, &graph, &metrics);
+    let (visual, space) = svg::radii(&graph, &metrics, &style);
     let (groups, _) = graph.group_indices();
     let edges: Vec<(usize, usize, f64)> = graph
         .edges
@@ -136,7 +142,7 @@ fn write_graph(name: &str, graph: &Graph, options: &Options) -> Result<(), Strin
         .map(|e| (e.from, e.to, f64::from(e.weight)))
         .collect();
     let placed = layout::place(&groups, &space, &edges);
-    let picture = svg::render(graph, &metrics, &placed, &visual, &style);
+    let picture = svg::render(&graph, &metrics, &placed, &visual, &style);
     let svg_path = options.out.join(format!("{name}.svg"));
     let json_path = options.out.join(format!("{name}.json"));
     fs::write(&svg_path, picture).map_err(|e| format!("{}: {e}", svg_path.display()))?;
@@ -148,8 +154,53 @@ fn write_graph(name: &str, graph: &Graph, options: &Options) -> Result<(), Strin
         graph.edges.len(),
         svg_path.display()
     );
-    print_widest(graph, &metrics);
+    print_widest(&graph, &metrics);
+    Ok(html::Drawn {
+        key: name,
+        graph,
+        metrics,
+        placed,
+        visual,
+        style,
+    })
+}
+
+/// Write `index.html`.
+fn write_explainer(
+    drawn: &[html::Drawn],
+    project: &Project,
+    options: &Options,
+) -> Result<(), String> {
+    let page = html::page(drawn, &project.tops, &git_version());
+    let path = options.out.join("index.html");
+    fs::write(&path, page).map_err(|e| format!("{}: {e}", path.display()))?;
+    println!("graph: explainer -> {}", path.display());
     Ok(())
+}
+
+/// The short commit of the work tree, with a mark for uncommitted changes.
+fn git_version() -> String {
+    let git = |args: &[&str]| {
+        Command::new("git")
+            .args(args)
+            .current_dir(crate::root())
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+    };
+    let Some(commit) = git(&["rev-parse", "--short", "HEAD"]) else {
+        return "an unknown version of the code".to_string();
+    };
+    let dirty = git(&["status", "--porcelain"]).is_some_and(|s| !s.is_empty());
+    format!(
+        "commit {commit}{}",
+        if dirty {
+            " (with uncommitted changes)"
+        } else {
+            ""
+        }
+    )
 }
 
 /// The drawing style of each graph.

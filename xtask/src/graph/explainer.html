@@ -1,0 +1,1084 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vibi code graphs</title>
+<style>
+:root {
+  --bg: #0d1117; --panel: #151b23; --panel-2: #1b232d; --ink: #e6edf3; --mute: #9aa4af;
+  --rule: #2a323c; --accent: #6cb6ff; --hot: #ff8a4c; --cool: #4cc9c0; --ok: #7ee787;
+  --code-bg: #1b232d; --shadow: 0 1px 0 rgba(255,255,255,.03), 0 8px 24px rgba(0,0,0,.35);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #fbfbfa; --panel: #ffffff; --panel-2: #f3f4f2; --ink: #1f2328; --mute: #5d6670;
+    --rule: #dcdfe3; --accent: #0b62c4; --hot: #c4480c; --cool: #0a7d77; --ok: #1a7f37;
+    --code-bg: #eef0ef; --shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.06);
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.6 ui-sans-serif, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--accent); }
+code, kbd, .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .9em; }
+code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+kbd { background: var(--code-bg); border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 .35em; }
+pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+pre code { background: none; padding: 0; }
+
+nav.top {
+  position: sticky; top: 0; z-index: 20; display: flex; gap: 4px; align-items: center; flex-wrap: wrap;
+  padding: 10px 24px; background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--rule);
+}
+nav.top strong { margin-right: 12px; letter-spacing: -.01em; }
+nav.top a { color: var(--mute); text-decoration: none; padding: 4px 10px; border-radius: 999px; font-size: 14px; }
+nav.top a:hover { color: var(--ink); background: var(--panel-2); }
+
+main { max-width: 1480px; margin: 0 auto; padding: 0 24px 80px; }
+.prose { max-width: 76ch; }
+section { padding-top: 56px; }
+h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.08; letter-spacing: -.025em; margin: 56px 0 16px; }
+h2 { font-size: 28px; letter-spacing: -.015em; margin: 0 0 12px; }
+h3 { font-size: 18px; margin: 28px 0 6px; }
+.lede { font-size: 19px; color: var(--mute); max-width: 68ch; }
+.eyebrow { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); font-weight: 600; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 28px 0 32px; }
+.stat { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; text-decoration: none; color: inherit; box-shadow: var(--shadow); }
+.stat:hover { border-color: var(--accent); }
+.stat b { display: block; font-size: 30px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--mute); font-size: 14px; }
+.stat em { font-style: normal; display: block; margin-top: 6px; font-size: 13px; color: var(--mute); }
+
+ol.steps { padding-left: 1.2em; }
+ol.steps li { margin: 4px 0; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 16px 0; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; }
+.card h4 { margin: 0 0 4px; font-size: 15px; }
+.card p { margin: 0; font-size: 14.5px; color: var(--mute); }
+.card .def { font-size: 13px; color: var(--ink); margin-top: 8px; }
+
+table.plain { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+table.plain th, table.plain td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+table.plain th { color: var(--mute); font-weight: 600; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; }
+
+.callout { border-left: 3px solid var(--accent); background: var(--panel); padding: 10px 16px; border-radius: 0 10px 10px 0; margin: 16px 0; max-width: 76ch; }
+.callout.warn { border-color: var(--hot); }
+.callout p { margin: 4px 0; }
+.callout .t { font-weight: 650; }
+
+figure { margin: 16px 0; }
+figure svg { max-width: 100%; height: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; }
+figcaption { color: var(--mute); font-size: 13.5px; margin-top: 6px; max-width: 76ch; }
+
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+
+/* ---- viewer ---- */
+.viewer { background: var(--panel); border: 1px solid var(--rule); border-radius: 14px; box-shadow: var(--shadow); margin: 20px 0 8px; overflow: hidden; }
+.vbar { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--rule); background: var(--panel-2); }
+.vbar label { font-size: 13px; color: var(--mute); display: inline-flex; gap: 6px; align-items: center; }
+.vbar input[type=search] { background: var(--bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; padding: 6px 10px; width: 230px; font: inherit; font-size: 14px; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.seg button { background: var(--bg); color: var(--mute); border: 0; padding: 6px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed=true] { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seg.hot button[aria-pressed=true] { background: var(--hot); }
+.seg.cool button[aria-pressed=true] { background: var(--cool); }
+.btn { background: var(--bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.spacer { flex: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--rule); }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; border: 1px solid var(--rule); border-radius: 999px; padding: 2px 9px 2px 7px; background: var(--bg); color: var(--ink); cursor: pointer; font-family: inherit; }
+.chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); display: inline-block; }
+.chip[aria-pressed=true] { border-color: var(--ink); }
+.vbody { display: grid; grid-template-columns: minmax(0, 1fr) 380px; height: min(80vh, 860px); min-height: 520px; }
+@media (max-width: 1000px) { .vbody { grid-template-columns: 1fr; height: auto; } .canvas-wrap { height: 70vh; } .side { max-height: none; } }
+.canvas-wrap { position: relative; background: var(--bg); min-width: 0; }
+.canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; user-select: none; }
+.canvas.drag { cursor: grabbing; }
+.hint { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--mute); background: color-mix(in srgb, var(--bg) 82%, transparent); padding: 3px 8px; border-radius: 6px; pointer-events: none; }
+.tip { position: absolute; pointer-events: none; z-index: 5; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; box-shadow: var(--shadow); max-width: 320px; display: none; }
+.tip b { display: block; font-size: 13.5px; }
+.tip .m { color: var(--mute); }
+.side { border-left: 1px solid var(--rule); overflow: auto; padding: 16px 18px 24px; background: var(--panel); }
+@media (max-width: 1000px) { .side { border-left: 0; border-top: 1px solid var(--rule); } }
+.side h3 { margin: 0 0 2px; font-size: 20px; letter-spacing: -.01em; word-break: break-word; }
+.side .where { color: var(--mute); font-size: 12.5px; word-break: break-all; }
+.side h4 { margin: 18px 0 6px; font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--mute); }
+.badges { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
+.badge { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--rule); background: var(--panel-2); }
+.badge.role { border-color: var(--accent); color: var(--accent); }
+.badge.grp { cursor: pointer; background: none; font-family: inherit; color: var(--ink); }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
+.tile { background: var(--panel-2); border-radius: 10px; padding: 8px 11px; }
+.tile b { display: block; font-size: 22px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.tile span { font-size: 12px; color: var(--mute); }
+.tile small { display: block; font-size: 11.5px; color: var(--mute); }
+.tile.hot b { color: var(--hot); }
+.tile.cool b { color: var(--cool); }
+.read { font-size: 14px; color: var(--ink); }
+.read p { margin: 6px 0; }
+.bars { display: grid; grid-template-columns: auto 1fr auto; gap: 3px 8px; align-items: center; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.bars .bar { height: 8px; border-radius: 4px; background: var(--hot); min-width: 2px; }
+.bars.cool .bar { background: var(--cool); }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { margin: 0; }
+.item { display: flex; gap: 8px; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--rule); padding: 5px 2px; color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
+.item:hover { background: var(--panel-2); }
+.item .nm { font-weight: 550; word-break: break-word; }
+.item .sb { color: var(--mute); font-size: 12px; flex: 1; word-break: break-word; }
+.item .w { color: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.item .k { color: var(--mute); font-size: 11.5px; }
+.more { margin-top: 6px; }
+.empty { color: var(--mute); font-size: 14px; }
+.tabs2 { display: flex; gap: 4px; margin: 10px 0 4px; flex-wrap: wrap; }
+.tabs2 button { background: none; border: 1px solid var(--rule); color: var(--mute); border-radius: 999px; padding: 3px 11px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.tabs2 button[aria-pressed=true] { color: var(--ink); border-color: var(--ink); }
+.rank table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rank td { padding: 3px 2px; border-bottom: 1px solid var(--rule); }
+.rank td.n { text-align: right; color: var(--mute); font-variant-numeric: tabular-nums; width: 3.2em; }
+.rank button { background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; text-align: left; padding: 0; }
+.rank button:hover { color: var(--accent); text-decoration: underline; }
+.rank .sb { color: var(--mute); font-size: 11.5px; }
+
+/* ---- graph drawing ---- */
+.bg { fill: var(--bg); }
+.canvas text { font-family: ui-sans-serif, -apple-system, "SF Pro Text", Arial, sans-serif; fill: var(--ink); }
+.gl { text-anchor: middle; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; fill: var(--c) !important; cursor: pointer; }
+.bubble { fill: var(--c); fill-opacity: .055; stroke: var(--c); stroke-opacity: .3; }
+.e { fill: none; stroke: var(--c); stroke-linecap: round; pointer-events: none; }
+.n circle { fill: var(--c); stroke: var(--bg); stroke-width: 1.5; cursor: pointer; }
+.n:hover circle { stroke: var(--ink); }
+.l { text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; font-weight: 500; pointer-events: none; }
+.s { text-anchor: middle; fill: var(--mute) !important; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; pointer-events: none; }
+.l.minor, .s.minor { display: none; }
+.zoomed .l.minor, .zoomed .s.minor, .n[data-d="0"] .minor, .n[data-d="1"] .minor, .n[data-m] .minor, .n[data-h] .minor, .n:hover .minor { display: block; }
+.noedges .e:not(.hl):not(.hh) { display: none; }
+.canvas { --ring: var(--hot); }
+.canvas[data-mode=dependencies] { --ring: var(--cool); }
+.selecting .n { opacity: .1; } .selecting .n[data-d] { opacity: 1; }
+.selecting .e { opacity: .04; } .selecting .e.hl { opacity: 1; stroke: var(--ring); stroke-opacity: .85; }
+.n[data-d] circle { stroke: var(--ring); stroke-width: 2.8; }
+.n[data-d="2"] circle { stroke-opacity: .8; } .n[data-d="3"] circle { stroke-opacity: .6; } .n[data-d="4"] circle { stroke-opacity: .45; }
+.n[data-d="0"] circle { stroke: var(--ink); stroke-width: 3.6; }
+.marking .n { opacity: .12; } .marking .n[data-m] { opacity: 1; }
+.marking .e { opacity: .05; }
+.hovering .n { opacity: .2; } .hovering .n[data-h] { opacity: 1; }
+.hovering .e { opacity: .05; } .hovering .e.hh { opacity: 1; stroke-opacity: .9; }
+
+.mini-legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--mute); margin: 6px 2px 0; }
+.mini-legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -2px; border: 3px solid var(--hot); background: transparent; }
+.mini-legend .dep::before { border-color: var(--cool); }
+.mini-legend .sel::before { border-color: var(--ink); }
+
+table.matrix { border-collapse: separate; border-spacing: 2px; font-size: 12px; font-variant-numeric: tabular-nums; margin: 10px 0; }
+table.matrix th { font-weight: 600; color: var(--mute); padding: 2px 6px; white-space: nowrap; }
+table.matrix thead th { writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; height: 92px; }
+table.matrix th.r { text-align: right; }
+table.matrix td { min-width: 34px; height: 24px; text-align: center; border-radius: 4px; color: var(--ink); background: color-mix(in srgb, var(--accent) calc(var(--v) * 1%), var(--panel-2)); }
+table.matrix td.z { color: transparent; }
+table.matrix td.diag { background: repeating-linear-gradient(45deg, var(--panel-2), var(--panel-2) 4px, var(--bg) 4px, var(--bg) 8px); color: transparent; }
+.scroll-x { overflow-x: auto; }
+footer { color: var(--mute); font-size: 13.5px; border-top: 1px solid var(--rule); margin-top: 64px; padding-top: 18px; }
+#err { display: none; background: #5a1d1d; color: #fff; padding: 10px 16px; font-family: ui-monospace, monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="err"></div>
+<nav class="top">
+  <strong>vibi code graphs</strong>
+  <a href="#read">How to read</a>
+  <a href="#metrics">Metrics</a>
+  <a href="#modules">Modules</a>
+  <a href="#types">Types</a>
+  <a href="#functions">Functions</a>
+  <a href="#caveats">Caveats</a>
+  <a href="#data">Data</a>
+</nav>
+
+<main>
+<header>
+  <h1>Three maps of the same code</h1>
+  <p class="lede">Each map shows what depends on what in vibi. The first map has modules. The second has types. The third has functions. Use them to answer two questions: <strong>what belongs together</strong>, and <strong>what is risky to change</strong>.</p>
+  <div class="stats" id="stats"></div>
+  <div class="prose">
+    <p class="eyebrow">Start here</p>
+    <ol class="steps">
+      <li>Read <a href="#read">How to read</a> and <a href="#metrics">Metrics</a>. It takes two minutes.</li>
+      <li>Open a map. <strong>Click the biggest circle.</strong> The side panel shows who uses it.</li>
+      <li>The orange rings are the <em>blast radius</em>: everything that can be reached from the circle by following uses backwards. Switch to <em>Depends on</em> to see the other direction.</li>
+    </ol>
+  </div>
+</header>
+
+<section id="read">
+  <div class="prose">
+    <p class="eyebrow">Orientation</p>
+    <h2>How to read the maps</h2>
+    <p>All three maps use the same visual language. Learn it once.</p>
+  </div>
+  <div class="two">
+    <div class="prose">
+      <h3>Arrows mean “depends on”</h3>
+      <p>An arrow <strong>A → B</strong> means that A uses something that B defines. If B changes, A can break. The arrowhead points at the thing that is depended on. Follow arrows to go <em>down</em> to the foundations. Follow them backwards to find the code that a change can hurt.</p>
+      <h3>Circle size means “many things use me”</h3>
+      <p>The area of a circle grows with its <strong>fan-in</strong>: the number of other nodes that use it directly. A big circle with many arrowheads on it is a foundation. A small circle with many arrows leaving it is a consumer.</p>
+      <h3>Colors and bubbles are groups</h3>
+      <p>In the module and type maps, a color is a top-level module (<code>core</code>, <code>editor</code>, <code>ui</code>…). In the function map, a bubble is a type (for methods) or a module (for free functions), and the color is the top-level module of its code.</p>
+      <h3>Lines</h3>
+      <p>A thicker, darker line means more uses between the same two nodes. A dashed line, in the type map, is the weaker relation: a method takes or returns the type, but no field holds it. A line that bends is only a drawing aid: two opposite arrows bend to opposite sides so you can tell them apart.</p>
+      <h3>Position is not a measure</h3>
+      <p>A <em>force layout</em> places the nodes. Groups that talk a lot end up near each other. That is all it says. Do not read “up” as “higher level” or a long distance as “far apart in design”. Judge by the arrows and the numbers.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 520 330" width="520" role="img" aria-label="A legend: a group bubble, two circles and an arrow">
+        <defs><marker id="lg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0.5,0.8 L7.2,4 L0.5,7.2 z" fill="#6cb6ff"/></marker></defs>
+        <circle cx="170" cy="150" r="125" fill="#6cb6ff" fill-opacity=".07" stroke="#6cb6ff" stroke-opacity=".4"/>
+        <text x="170" y="20" text-anchor="middle" font-size="12" font-weight="700" letter-spacing=".06em" fill="#6cb6ff" font-family="sans-serif">GROUP (TOP-LEVEL MODULE)</text>
+        <circle cx="105" cy="105" r="9" fill="#6cb6ff"/><text x="105" y="132" text-anchor="middle" font-size="11" fill="currentColor" font-family="sans-serif">cmdline</text>
+        <circle cx="130" cy="215" r="9" fill="#6cb6ff"/><text x="130" y="242" text-anchor="middle" font-size="11" fill="currentColor" font-family="sans-serif">picker</text>
+        <circle cx="230" cy="150" r="32" fill="#6cb6ff"/><text x="230" y="205" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor" font-family="sans-serif">style</text>
+        <path d="M114,108 Q160,100 196,140" stroke="#6cb6ff" stroke-width="1.6" fill="none" marker-end="url(#lg)" stroke-opacity=".8"/>
+        <path d="M139,211 Q180,205 203,172" stroke="#6cb6ff" stroke-width="2.6" fill="none" marker-end="url(#lg)" stroke-opacity=".8"/>
+        <circle cx="420" cy="90" r="9" fill="#e6a23c"/><text x="420" y="116" text-anchor="middle" font-size="11" fill="currentColor" font-family="sans-serif">editor</text>
+        <path d="M411,92 Q330,95 270,140" stroke="#e6a23c" stroke-width="1.6" fill="none" marker-end="url(#lg)" stroke-opacity=".8"/>
+        <g font-size="12" font-family="sans-serif" fill="currentColor">
+          <text x="330" y="205">① arrow = “uses” (A → B)</text>
+          <text x="330" y="225">② big circle = many users</text>
+          <text x="330" y="245">③ thick line = many uses</text>
+          <text x="330" y="265">④ color = top-level module</text>
+          <text x="330" y="285">⑤ bubble = group</text>
+        </g>
+      </svg>
+      <figcaption>Two modules in <code>ui</code> use <code>style</code>. <code>style</code> is also used from <code>editor</code>. A change in <code>style</code> reaches all three.</figcaption>
+    </figure>
+  </div>
+
+  <div class="prose">
+    <h3>What you can do in a map</h3>
+    <table class="plain">
+      <tr><th>Action</th><th>Result</th></tr>
+      <tr><td>Hover a circle</td><td>Shows its direct neighbors and a tooltip with its numbers.</td></tr>
+      <tr><td>Click a circle</td><td>Selects it. The side panel shows the details, and the rings show its blast radius. <kbd>Esc</kbd> clears.</td></tr>
+      <tr><td>Click an item in the side panel</td><td>Selects that node and moves the view to it.</td></tr>
+      <tr><td>Click a group name on the map, or a color chip</td><td>Shows the group, its members and its links to other groups.</td></tr>
+      <tr><td>Drag, or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + scroll, or pinch</td><td>Moves and zooms. At a high zoom level, all labels appear.</td></tr>
+      <tr><td>Search box</td><td>Finds a node by name.</td></tr>
+      <tr><td>Address bar</td><td>The link to a selection (<code>#types:42</code>) is stable for one run of the task. Send it to a colleague who has the same file.</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="metrics">
+  <div class="prose">
+    <p class="eyebrow">Numbers</p>
+    <h2>Metrics</h2>
+    <p>Every node has four numbers. They are in the side panel, in the tooltip and in the JSON files.</p>
+  </div>
+  <div class="cards">
+    <div class="card"><h4>Fan-in</h4><p>The number of <em>different</em> nodes that use this node directly.</p><p class="def">High fan-in: many places depend on the shape of this node. Changing its interface is expensive.</p></div>
+    <div class="card"><h4>Fan-out</h4><p>The number of different nodes that this node uses directly.</p><p class="def">High fan-out: the node knows a lot. It is exposed to changes in all of them. It is often an orchestrator.</p></div>
+    <div class="card"><h4>Blast radius</h4><p>The number of nodes that use this node directly <em>or through a chain</em> of other nodes. It counts every node that has a path of arrows to this node.</p><p class="def">The size of the set that a change <em>can</em> reach. This is a ceiling, not a prediction.</p></div>
+    <div class="card"><h4>Closeness</h4><p>Harmonic closeness centrality, from 0 to 1. For each other node, take 1 ÷ (the shortest distance, ignoring arrow direction). The average of these is the closeness.</p><p class="def">High closeness: the node is a short walk from most of the code. It is a connector. It does not mean that it is important or risky.</p></div>
+  </div>
+
+  <div class="two">
+    <div class="prose">
+      <h3>A worked example</h3>
+      <p>Take four nodes. A and B use C. C uses D.</p>
+      <table class="plain">
+        <tr><th>Node</th><th>Fan-in</th><th>Fan-out</th><th>Blast radius</th><th>Closeness</th></tr>
+        <tr><td>A</td><td>0</td><td>1</td><td>0</td><td>0.67</td></tr>
+        <tr><td>B</td><td>0</td><td>1</td><td>0</td><td>0.67</td></tr>
+        <tr><td>C</td><td>2</td><td>1</td><td>2</td><td>1.00</td></tr>
+        <tr><td>D</td><td>1</td><td>0</td><td>3</td><td>0.67</td></tr>
+      </table>
+      <p>D has a fan-in of only 1, but its blast radius is 3: C uses it, and A and B use C. This is why the two numbers are both useful. <strong>Fan-in</strong> measures the direct pull. <strong>Blast radius</strong> measures the reach through layers.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 420 250" width="420" role="img" aria-label="Four nodes: A and B point to C, C points to D">
+        <defs><marker id="m2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0.5,0.8 L7.2,4 L0.5,7.2 z" fill="#9aa4af"/></marker></defs>
+        <g stroke="#9aa4af" stroke-width="2" fill="none" marker-end="url(#m2)">
+          <path d="M70,60 L168,112" marker-end="url(#m2)"/><path d="M70,190 L168,138" marker-end="url(#m2)"/><path d="M222,125 L316,125" marker-end="url(#m2)"/>
+        </g>
+        <g font-family="sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#0d1117">
+          <circle cx="50" cy="50" r="20" fill="#6cb6ff"/><text x="50" y="56">A</text>
+          <circle cx="50" cy="200" r="20" fill="#6cb6ff"/><text x="50" y="206">B</text>
+          <circle cx="195" cy="125" r="27" fill="#e6a23c"/><text x="195" y="131">C</text>
+          <circle cx="345" cy="125" r="20" fill="#ff8a4c"/><text x="345" y="131">D</text>
+        </g>
+        <text x="345" y="170" font-family="sans-serif" font-size="12" text-anchor="middle" fill="currentColor">blast radius 3</text>
+        <text x="195" y="175" font-family="sans-serif" font-size="12" text-anchor="middle" fill="currentColor">fan-in 2</text>
+      </svg>
+      <figcaption>Select D in a real map, in the mode <em>Who depends on it</em>. The rings run outward: C is at depth 1, A and B at depth 2.</figcaption>
+    </figure>
+  </div>
+
+  <div class="prose">
+    <h3>Typical shapes</h3>
+    <table class="plain">
+      <tr><th>Fan-in</th><th>Fan-out</th><th>Name in the panel</th><th>What it usually is</th></tr>
+      <tr><td>High</td><td>Low</td><td><b>Foundation</b></td><td>A small shared piece (a position type, a style). Stable by design. Costly to change.</td></tr>
+      <tr><td>Low</td><td>High</td><td><b>Orchestrator</b></td><td>Wiring code, an entry point, a command table. Cheap to change. Exposed to everything it calls.</td></tr>
+      <tr><td>High</td><td>High</td><td><b>Hub</b></td><td>Both a dependency and a dependent. Changes spread in both directions. Look here first for a split.</td></tr>
+      <tr><td>Zero</td><td>Some</td><td><b>Leaf consumer</b></td><td>Nothing in the map uses it. An entry point, a test helper, or code that is only reached through a trait or a macro.</td></tr>
+      <tr><td>Low</td><td>Low</td><td><b>Ordinary</b></td><td>Most nodes.</td></tr>
+    </table>
+    <p>“High” means in the top quarter of the graph, and at least 3. The panel shows the class of a node, and the reason.</p>
+    <div class="callout"><p class="t">Look at the pair, not one number.</p><p>In a dense graph, nearly every node depends on a few foundations. Their blast radius is then close to the whole map. Use the blast radius to <em>rank</em> nodes, and the fan-in to size the <em>direct</em> impact.</p></div>
+  </div>
+</section>
+
+<section id="modules">
+  <div class="prose">
+    <p class="eyebrow">Map 1</p>
+    <h2>Modules</h2>
+    <p>A node is a Rust module. In vibi, one module is one file, and a <code>mod.rs</code> takes the name of its folder. The color is the top-level module, so you can see the layers.</p>
+    <p><strong>An edge A → B</strong> exists when code in A names anything that B defines: a function, a type, a constant, a method, a field. Its weight is the number of such names. Uses that are only a <code>mod x;</code> line are not counted. Test code is left out.</p>
+  </div>
+  <div class="viewer" data-graph="modules"></div>
+  <div class="prose">
+    <div class="mini-legend"><span class="sel">selected</span><span>depends on the selected node, directly or through a chain</span><span class="dep">is depended on by the selected node (mode “Depends on”)</span></div>
+    <div class="callout" id="snap-modules"></div>
+    <h3>What to look for</h3>
+    <ul>
+      <li><strong>Layers.</strong> The project rule says <code>core</code> imports nothing from the project, <code>editor</code> imports <code>core</code>, and <code>ui</code> reads <code>editor</code>. In the matrix below, the cell at row X and column Y is the number of uses from X to Y. A number where the rule says “none” is a breach.</li>
+      <li><strong>Foundations.</strong> Big circles near the center of a group. Be careful when you change their public names.</li>
+      <li><strong>Cycles.</strong> Two arrows between the same pair in opposite directions. The two modules cannot change alone.</li>
+      <li><strong>Strangers.</strong> A module with many arrows to a group that is far from its own. Perhaps it lives in the wrong place.</li>
+    </ul>
+    <h3>Group matrix</h3>
+    <p class="mono" style="color:var(--mute);font-size:13px">Uses from the row group (user) to the column group (used). Darker is more.</p>
+  </div>
+  <div class="scroll-x" id="matrix"></div>
+  <div class="prose">
+    <h3>Caveats for this map</h3>
+    <ul>
+      <li>One file is one node. A module with an inline <code>mod tests</code> is still one node, and its test uses are left out. Inline non-test modules count with their file.</li>
+      <li>The weight counts <em>names</em>, including names in <code>use</code> lines. A module that imports ten names and uses each once has a weight of 20. Weight shows coupling strength, not the number of call sites.</li>
+      <li>A name that <code>rust-analyzer</code> cannot resolve is not an edge. This includes code that a macro generates.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="types">
+  <div class="prose">
+    <p class="eyebrow">Map 2</p>
+    <h2>Types</h2>
+    <p>A node is a struct, an enum, a union, a trait or a type alias that vibi defines. The groups are top-level modules.</p>
+    <p><strong>An edge A → B</strong> exists in these cases:</p>
+  </div>
+  <div class="prose">
+    <table class="plain">
+      <tr><th>Kind</th><th>Line</th><th>Meaning</th></tr>
+      <tr><td><code>field</code></td><td>solid</td><td>A has a field (or an enum variant field) of type B.</td></tr>
+      <tr><td><code>alias</code></td><td>solid</td><td>A is a type alias for B.</td></tr>
+      <tr><td><code>impl</code></td><td>solid</td><td>A implements the trait B (<code>impl B for A</code>). Only for traits that vibi defines.</td></tr>
+      <tr><td><code>param</code></td><td>dashed</td><td>A method of A (an <code>impl</code> block of A, or a method that the trait A declares) takes B as a parameter.</td></tr>
+      <tr><td><code>return</code></td><td>dashed</td><td>A method of A returns B.</td></tr>
+      <tr><td><code>bound</code></td><td>dashed</td><td>A names B in a generic bound, a <code>where</code> clause or a supertrait list.</td></tr>
+    </table>
+  </div>
+  <div class="viewer" data-graph="types"></div>
+  <div class="prose">
+    <div class="callout" id="snap-types"></div>
+    <h3>What to look for</h3>
+    <ul>
+      <li><strong>Core data types.</strong> A type with a high fan-in is part of many signatures. Adding a field is cheap. Changing a field type or a method signature is not.</li>
+      <li><strong>Solid versus dashed.</strong> A solid edge is <em>structural</em>: the type holds the other type. A dashed edge is only a <em>signature</em> link.</li>
+      <li><strong>God types.</strong> A type with a very high fan-out that holds half the system (the editor state is the usual case).</li>
+    </ul>
+    <h3>Caveats for this map</h3>
+    <ul>
+      <li><strong>Uses inside function bodies are not edges.</strong> A type that is only created or used inside bodies has no edge. If a type has no edge at all, the map hides it. The module and function maps do show that use.</li>
+      <li>A free function is not a type, so its signature gives no edge. Only methods give <code>param</code> and <code>return</code> edges.</li>
+      <li>An <code>impl</code> block for a type that vibi does not define (<code>impl From&lt;X&gt; for String</code>) gives no edge.</li>
+      <li>Generic arguments count. <code>Vec&lt;Cursor&gt;</code> in a field is an edge to <code>Cursor</code>. The container is not a node, because it is not defined in vibi.</li>
+      <li>Names like <code>Rgb</code> or <code>Line</code> can appear twice when two modules define a type with the same name. The tooltip shows the full path.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="functions">
+  <div class="prose">
+    <p class="eyebrow">Map 3</p>
+    <h2>Functions</h2>
+    <p>A node is a function or a method. A <em>bubble</em> is the type that owns the method, or the module for a free function. The color is the top-level module.</p>
+    <p><strong>An edge A → B</strong> means that the body of A calls B, or names it as a value (<code>map(helper)</code>). A closure counts for the function that contains it. Its weight is the number of call sites. A function that calls itself has no edge.</p>
+  </div>
+  <div class="viewer" data-graph="functions"></div>
+  <div class="prose">
+    <div class="callout" id="snap-functions"></div>
+    <h3>What to look for</h3>
+    <ul>
+      <li><strong>Choke points.</strong> A large circle in the middle of a bubble: a helper that the whole bubble calls. Examples: <code>current</code>, <code>current_mut</code>. A change to its behavior touches all of its callers.</li>
+      <li><strong>Utility spines.</strong> Small functions with a high blast radius that live in a foundation module. They look harmless and they are not.</li>
+      <li><strong>Chatty bubbles.</strong> Many thick lines between two bubbles. Perhaps the two types should be one, or the calls should go through one method.</li>
+      <li><strong>Islands.</strong> A bubble with no lines to others is self-contained, so it is a good candidate to move or test alone.</li>
+    </ul>
+    <h3>Caveats for this map</h3>
+    <ul>
+      <li><strong>Calls are static.</strong> A call through a trait (<code>dyn Trait</code> or a generic bound) goes to the <em>trait’s declaration</em>. The <code>impl</code> methods are separate nodes, and they look like they have no callers. They are not dead.</li>
+      <li>Code that a macro generates is not in the index. A call that you write inside a macro call (<code>assert!(f(x))</code>) is found.</li>
+      <li>A function that is only a value, such as a function pointer that is stored and called later, shows an edge from where it is <em>named</em>, not from where it is called.</li>
+      <li>Only the most-called functions have a visible name. Zoom in, or hover, to read the others. Many methods share a name (<code>new</code>, <code>fmt</code>, <code>default</code>): use the tooltip or the panel to see the owner.</li>
+      <li>A function with no edge is hidden. Test functions are left out.</li>
+      <li>The map is big. Use the search box, or select a function and turn on <em>Hide other lines</em>.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="caveats">
+  <div class="prose">
+    <p class="eyebrow">Read this before you decide</p>
+    <h2>Caveats that apply to all three maps</h2>
+    <div class="callout warn"><p class="t">The blast radius is a ceiling.</p><p>It counts <em>every path</em> of uses. A real change usually breaks only a part: a private change breaks nothing, a rename breaks every direct user, a change of behavior can break things the compiler cannot see. Use the number to compare nodes, not to predict an outage.</p></div>
+    <ul>
+      <li><strong>It is a snapshot.</strong> The data comes from one run of <code>rust-analyzer</code> on one state of the files (see the footer). Run <code>cargo xtask graph</code> again after a change.</li>
+      <li><strong>It is static.</strong> The maps know what the code <em>names</em>, not what it <em>does</em> at run time. Dynamic dispatch, callbacks that are stored, configuration by string, plugin or LSP messages and key-binding tables are all invisible or partly visible.</li>
+      <li><strong>Uses are not equal.</strong> One mention of a type in a <code>use</code> line and a hundred calls in a hot loop are different kinds of coupling. The weight is a count of mentions, nothing more.</li>
+      <li><strong>Test code is out.</strong> Items under <code>#[cfg(test)]</code>, functions marked <code>#[test]</code> and the <code>tests/</code> folder are left out. A function that only tests call looks unused.</li>
+      <li><strong>Generated and external code is out.</strong> A use of the standard library or of another crate is not an edge. The maps show vibi’s own structure only.</li>
+      <li><strong>Closeness is about position, not importance.</strong> A small module that touches many groups has a high closeness. It may be a harmless adapter.</li>
+      <li><strong>The layout is a picture.</strong> Run the task twice and you get the same picture, but a small code change can move big groups. Trust the numbers and the arrows. Do not trust distances.</li>
+      <li><strong>Name matching is by resolution, not by text.</strong> <code>rust-analyzer</code> resolves each name to its definition. If it fails (broken code, a macro), the use is missing. The count of unresolved names is not shown.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="data">
+  <div class="prose">
+    <p class="eyebrow">Beyond the pictures</p>
+    <h2>Query the data</h2>
+    <p>The task also writes <code>modules.json</code>, <code>types.json</code> and <code>functions.json</code> next to the pictures. Each node has its metrics, and each edge has a weight and kinds. Use any tool. For example, with <code>jq</code>:</p>
+<pre><code># the ten functions with the widest blast radius
+jq -r '.nodes | sort_by(-.blast) | .[:10][] | "\(.blast)\t\(.label)\t\(.detail)"' target/graph/functions.json
+
+# the modules that nothing uses
+jq -r '.nodes[] | select(.fan_in == 0) | .detail' target/graph/modules.json
+
+# who uses node 42 in the type map?
+jq '[.edges[] | select(.to == 42)]' target/graph/types.json</code></pre>
+    <p>To go further (shortest path, betweenness, communities), load the JSON into any graph library. Node numbers (<code>id</code>, <code>from</code>, <code>to</code>) are positions in the <code>nodes</code> list.</p>
+    <p>Options: <code>cargo xtask graph --only types</code>, <code>--tests</code> (include <code>tests/</code>), <code>--keep-isolated</code>, <code>--lsif FILE</code>, <code>--out DIR</code>. See <code>docs/graph.md</code> and ADR 0013.</p>
+  </div>
+</section>
+
+<footer>
+  Made by <code>cargo xtask graph</code> from <span id="commit">__COMMIT__</span>. Source: <code>rust-analyzer lsif</code> for names, tree-sitter for what each name is. This page is one file and works offline.
+</footer>
+</main>
+
+<script type="application/json" id="graph-data">__DATA__</script>
+<script>
+(function () {
+'use strict';
+var errBox = document.getElementById('err');
+function fail(e) { errBox.style.display = 'block'; errBox.textContent = 'Page error: ' + (e && e.stack || e); }
+window.addEventListener('error', function (ev) { fail(ev.error || ev.message); });
+try { main(); } catch (e) { fail(e); }
+
+function main() {
+const D = JSON.parse(document.getElementById('graph-data').textContent);
+const NS = 'http://www.w3.org/2000/svg';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const svgEl = (tag, attrs, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const KIND_HELP = {
+  use: 'uses a name that the other module defines',
+  call: 'calls or names the function',
+  field: 'has a field of this type',
+  alias: 'is a type alias for this type',
+  bound: 'names the type in a bound, a where clause or a supertrait',
+  param: 'a method takes this type',
+  return: 'a method returns this type',
+  impl: 'implements this trait'
+};
+const WEAK = new Set(['param', 'return', 'bound']);
+const UNIT = { modules: 'modules', types: 'types', functions: 'functions' };
+const ONE = { modules: 'module', types: 'type', functions: 'function' };
+
+/* ---- colors: one per top-level module ---- */
+(function injectColors() {
+  let max = 0;
+  for (const k in D.graphs) for (const n of D.graphs[k].nodes) max = Math.max(max, n.c + 1);
+  let css = '';
+  for (let i = 0; i < max; i++) {
+    const hue = (20 + 47 * i) % 360;
+    const dark = i % 2 === 0 ? 66 : 72, light = i % 2 === 0 ? 44 : 38;
+    css += `.c${i}{--c:hsl(${hue} 68% ${dark}%)}@media(prefers-color-scheme:light){.c${i}{--c:hsl(${hue} 70% ${light}%)}}\n`;
+  }
+  const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+})();
+
+/* ---- front page stats ---- */
+(function stats() {
+  const box = document.getElementById('stats');
+  const blurb = {
+    modules: 'Which files lean on which.',
+    types: 'Which types hold or take which.',
+    functions: 'Which functions call which.'
+  };
+  for (const key of ['modules', 'types', 'functions']) {
+    const g = D.graphs[key];
+    const a = document.createElement('a'); a.className = 'stat'; a.href = '#' + key;
+    a.innerHTML = `<b>${g.nodes.length.toLocaleString()}</b><span>${UNIT[key]} · ${g.edges.length.toLocaleString()} edges</span><em>${blurb[key]}</em>`;
+    box.appendChild(a);
+  }
+})();
+
+/* ---- viewer ---- */
+class Viewer {
+  constructor(host) {
+    this.host = host;
+    this.key = host.dataset.graph;
+    this.g = D.graphs[this.key];
+    const n = this.g.nodes.length;
+    this.out = Array.from({ length: n }, () => []);
+    this.inn = Array.from({ length: n }, () => []);
+    this.g.edges.forEach((e, k) => {
+      this.out[e[0]].push({ n: e[1], w: e[2], k: e[3], e: k });
+      this.inn[e[1]].push({ n: e[0], w: e[2], k: e[3], e: k });
+    });
+    this.mode = 'dependents';
+    this.sel = null; this.depth = null; this.grp = null; this.color = null; this.marked = null;
+    this.hoverNode = null;
+    this.computeRanks();
+    this.build();
+    this.fit();
+    this.home();
+  }
+
+  computeRanks() {
+    const nodes = this.g.nodes;
+    const rank = (key) => {
+      const order = nodes.map((_, i) => i).sort((a, b) => nodes[b][key] - nodes[a][key] || a - b);
+      const r = new Array(nodes.length); order.forEach((i, p) => { r[i] = p + 1; });
+      return { order, r };
+    };
+    this.rank = { b: rank('b'), fi: rank('fi'), cl: rank('cl') };
+    const sorted = fn => nodes.map(fn).sort((a, b) => a - b);
+    const q = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(arr.length * p))];
+    this.hiIn = Math.max(3, q(sorted(x => x.fi), 0.75));
+    this.hiOut = Math.max(3, q(sorted(x => x.fo), 0.75));
+  }
+
+  /* -- DOM -- */
+  build() {
+    const g = this.g, host = this.host;
+    host.innerHTML = `
+      <div class="vbar">
+        <input type="search" name="find" placeholder="Find a ${ONE[this.key]}…" list="dl-${this.key}" aria-label="Find a ${ONE[this.key]}">
+        <datalist id="dl-${this.key}"></datalist>
+        <span class="seg hot" role="group" aria-label="Highlight mode">
+          <button data-mode="dependents" aria-pressed="true" title="The nodes that can break if the selected node changes">Who depends on it</button>
+          <button data-mode="dependencies" aria-pressed="false" title="The nodes that the selected node relies on">Depends on</button>
+        </span>
+        <label><input type="checkbox" name="hide-edges" class="hide-edges"> Hide other lines</label>
+        <span class="spacer"></span>
+        <button class="btn z-out" title="Zoom out" aria-label="Zoom out">−</button>
+        <button class="btn z-in" title="Zoom in" aria-label="Zoom in">+</button>
+        <button class="btn z-fit">Fit</button>
+        <button class="btn clear">Clear</button>
+      </div>
+      <div class="legend"></div>
+      <div class="vbody">
+        <div class="canvas-wrap">
+          <svg class="canvas" data-mode="dependents" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="hint">Drag to move · <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+scroll to zoom · click a circle</div>
+          <div class="tip"></div>
+        </div>
+        <aside class="side" aria-live="polite"></aside>
+      </div>`;
+    this.svg = host.querySelector('.canvas');
+    this.side = host.querySelector('.side');
+    this.tip = host.querySelector('.tip');
+    this.wrap = host.querySelector('.canvas-wrap');
+    this.drawGraph();
+    this.fillSearch();
+    this.fillLegend();
+    this.bindToolbar();
+    this.bindCanvas();
+  }
+
+  drawGraph() {
+    const g = this.g, svg = this.svg;
+    const defs = svgEl('defs', {}, svg);
+    const maxC = Math.max(...g.nodes.map(n => n.c)) + 1;
+    for (let i = 0; i < maxC; i++) this.marker(defs, 'm' + i, `c${i}`, null, .8);
+    this.marker(defs, 'm-dependents', null, 'var(--hot)', 1);
+    this.marker(defs, 'm-dependencies', null, 'var(--cool)', 1);
+    const bubbles = svgEl('g', {}, svg);
+    this.edgeLayer = svgEl('g', {}, svg);
+    const nodes = svgEl('g', {}, svg);
+    g.groups.forEach((gr, gi) => {
+      if (!gr.b) return;
+      const grp = svgEl('g', { class: 'c' + gr.c }, bubbles);
+      svgEl('circle', { class: 'bubble', cx: gr.b[0], cy: gr.b[1], r: gr.b[2] }, grp);
+      const t = svgEl('text', { class: 'gl', x: gr.b[0], y: gr.b[1] - gr.b[2] - 6, 'font-size': g.font + 1.5, 'data-g': gi }, grp);
+      t.textContent = gr.l;
+    });
+    this.edgeEls = g.edges.map((e, k) => {
+      const [f, t, w, kinds] = e;
+      const a = g.nodes[f], b = g.nodes[t];
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.max(Math.hypot(dx, dy), 1e-6);
+      const ux = dx / len, uy = dy / len;
+      const sx = a.x + ux * (a.r + 1), sy = a.y + uy * (a.r + 1);
+      const ex = b.x - ux * (b.r + 2), ey = b.y - uy * (b.r + 2);
+      const bend = Math.min(Math.max(len * 0.14, 2), 70);
+      const cx = (a.x + b.x) / 2 + uy * bend, cy = (a.y + b.y) / 2 - ux * bend;
+      const lw = Math.log(1 + w);
+      const weak = Object.keys(kinds).every(x => WEAK.has(x));
+      const p = svgEl('path', {
+        class: 'e c' + a.c,
+        d: `M${sx.toFixed(1)},${sy.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`,
+        'stroke-width': Math.min(0.5 + 0.42 * lw, 3.2).toFixed(2),
+        'stroke-opacity': Math.min(0.13 + 0.075 * lw, 0.62).toFixed(2),
+        'marker-end': `url(#m${a.c})`
+      }, this.edgeLayer);
+      if (weak) p.setAttribute('stroke-dasharray', '5 4');
+      return p;
+    });
+    this.nodeEls = g.nodes.map((n, i) => {
+      const grp = svgEl('g', { class: 'n c' + n.c, 'data-i': i }, nodes);
+      svgEl('circle', { cx: n.x, cy: n.y, r: n.r }, grp);
+      const cls = n.lab ? '' : ' minor';
+      const t = svgEl('text', { class: 'l' + cls, x: n.x, y: n.y + n.r + g.font + 2, 'font-size': g.font }, grp);
+      t.textContent = n.l;
+      if (g.showSub) {
+        const s = svgEl('text', { class: 's' + cls, x: n.x, y: n.y + n.r + g.font * 2 + 3, 'font-size': g.font - 2 }, grp);
+        s.textContent = n.s;
+      }
+      return grp;
+    });
+  }
+
+  marker(defs, id, cls, fill, op) {
+    const m = svgEl('marker', { id, viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, markerUnits: 'userSpaceOnUse', orient: 'auto' }, defs);
+    if (cls) m.setAttribute('class', cls);
+    svgEl('path', { d: 'M0.5,0.8 L7.2,4 L0.5,7.2 z', fill: fill || 'var(--c)', 'fill-opacity': op }, m);
+  }
+
+  fillSearch() {
+    const dl = this.host.querySelector('datalist');
+    this.labels = this.g.nodes.map((n, i) => `${n.l} — ${n.s || this.g.groups[n.g].l}${this.g.nodes.some((m, j) => j !== i && m.l === n.l && m.s === n.s) ? ' #' + i : ''}`);
+    dl.innerHTML = this.labels.map(l => `<option value="${esc(l)}"></option>`).join('');
+  }
+
+  fillLegend() {
+    const box = this.host.querySelector('.legend');
+    const counts = new Map();
+    this.g.nodes.forEach((n, i) => {
+      const top = this.g.tops[n.c];
+      if (!counts.has(n.c)) counts.set(n.c, { top, n: 0 });
+      counts.get(n.c).n++;
+    });
+    [...counts.entries()].sort((a, b) => b[1].n - a[1].n).forEach(([c, v]) => {
+      const b = document.createElement('button');
+      b.className = 'chip c' + c; b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = `<i></i>${esc(v.top)} <span style="color:var(--mute)">${v.n}</span>`;
+      b.addEventListener('click', () => this.selectColor(c));
+      box.appendChild(b);
+    });
+  }
+
+  bindToolbar() {
+    const h = this.host;
+    h.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+      this.mode = b.dataset.mode;
+      h.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+      h.querySelector('.seg').className = 'seg ' + (this.mode === 'dependents' ? 'hot' : 'cool');
+      if (this.sel !== null) this.select(this.sel, { keepView: true });
+    }));
+    h.querySelector('.hide-edges').addEventListener('change', ev => this.svg.classList.toggle('noedges', ev.target.checked));
+    h.querySelector('.z-in').addEventListener('click', () => this.zoomBy(1.4));
+    h.querySelector('.z-out').addEventListener('click', () => this.zoomBy(1 / 1.4));
+    h.querySelector('.z-fit').addEventListener('click', () => this.fit());
+    h.querySelector('.clear').addEventListener('click', () => this.clear());
+    const input = h.querySelector('input[type=search]');
+    input.addEventListener('change', () => {
+      const i = this.labels.indexOf(input.value);
+      if (i >= 0) { this.select(i); input.blur(); }
+    });
+    h.addEventListener('keydown', ev => { if (ev.key === 'Escape') this.clear(); });
+  }
+
+  /* -- pan, zoom, click -- */
+  fit() {
+    const m = 40, s = this.g.size;
+    this.vb = { x: -m, y: -m - 20, w: s[0] + 2 * m, h: s[1] + 2 * m + 20 };
+    this.full = this.vb.w;
+    this.applyView();
+  }
+  applyView() {
+    const v = this.vb;
+    this.svg.setAttribute('viewBox', `${v.x.toFixed(1)} ${v.y.toFixed(1)} ${v.w.toFixed(1)} ${v.h.toFixed(1)}`);
+    this.svg.classList.toggle('zoomed', this.full / v.w > 2.4);
+  }
+  toSvg(cx, cy) {
+    const pt = this.svg.createSVGPoint(); pt.x = cx; pt.y = cy;
+    return pt.matrixTransform(this.svg.getScreenCTM().inverse());
+  }
+  zoomAt(f, cx, cy) {
+    const p = this.toSvg(cx, cy), v = this.vb;
+    const w = Math.min(Math.max(v.w / f, 160), this.full * 1.6);
+    const k = w / v.w;
+    this.vb = { x: p.x - (p.x - v.x) * k, y: p.y - (p.y - v.y) * k, w, h: v.h * k };
+    this.applyView();
+  }
+  zoomBy(f) {
+    const r = this.svg.getBoundingClientRect();
+    this.zoomAt(f, r.left + r.width / 2, r.top + r.height / 2);
+  }
+  focus(i) {
+    const n = this.g.nodes[i], v = this.vb;
+    const inside = n.x > v.x + v.w * .08 && n.x < v.x + v.w * .92 && n.y > v.y + v.h * .08 && n.y < v.y + v.h * .92;
+    if (inside) return;
+    if (v.w > this.full * 0.6) v.w = Math.max(this.full * 0.45, 160);
+    const r = this.svg.getBoundingClientRect();
+    v.h = v.w * r.height / r.width;
+    v.x = n.x - v.w / 2; v.y = n.y - v.h / 2;
+    this.applyView();
+  }
+  bindCanvas() {
+    const svg = this.svg;
+    let down = null;
+    svg.addEventListener('pointerdown', ev => {
+      if (ev.button !== 0) return;
+      down = { x: ev.clientX, y: ev.clientY, vx: this.vb.x, vy: this.vb.y, moved: false, target: ev.target };
+    });
+    svg.addEventListener('pointermove', ev => {
+      if (down) {
+        const dx = ev.clientX - down.x, dy = ev.clientY - down.y;
+        if (!down.moved && Math.hypot(dx, dy) > 4) { down.moved = true; svg.classList.add('drag'); this.hideTip(); }
+        if (down.moved) {
+          const r = svg.getBoundingClientRect();
+          const scale = Math.min(r.width / this.vb.w, r.height / this.vb.h);
+          this.vb.x = down.vx - dx / scale; this.vb.y = down.vy - dy / scale;
+          this.applyView();
+          return;
+        }
+      }
+      this.onHover(ev);
+    });
+    const end = ev => {
+      if (!down) return;
+      const d = down; down = null; svg.classList.remove('drag');
+      if (!d.moved) this.onClick(d.target);
+    };
+    svg.addEventListener('pointerup', end);
+    svg.addEventListener('pointerleave', () => { if (down) { down = null; svg.classList.remove('drag'); } this.setHover(null); this.hideTip(); });
+    svg.addEventListener('wheel', ev => {
+      if (!(ev.ctrlKey || ev.metaKey)) return;
+      ev.preventDefault();
+      this.zoomAt(Math.exp(-ev.deltaY * 0.01), ev.clientX, ev.clientY);
+    }, { passive: false });
+  }
+  nodeOf(t) { const el = t.closest && t.closest('.n'); return el ? +el.dataset.i : null; }
+  onClick(target) {
+    const i = this.nodeOf(target);
+    if (i !== null) { this.select(i, { keepView: true }); return; }
+    const gl = target.closest && target.closest('.gl');
+    if (gl) { this.selectGroup(+gl.dataset.g); return; }
+    this.clear();
+  }
+  onHover(ev) {
+    const i = this.nodeOf(ev.target);
+    this.setHover(i);
+    if (i === null) { this.hideTip(); return; }
+    const n = this.g.nodes[i], r = this.wrap.getBoundingClientRect();
+    this.tip.innerHTML = `<b>${esc(n.l)}</b><span class="m">${esc(n.d)}</span><br>used by ${n.fi} · uses ${n.fo} · blast radius ${n.b}`;
+    this.tip.style.display = 'block';
+    const x = ev.clientX - r.left + 14, y = ev.clientY - r.top + 14;
+    this.tip.style.left = Math.min(x, r.width - this.tip.offsetWidth - 8) + 'px';
+    this.tip.style.top = Math.min(y, r.height - this.tip.offsetHeight - 8) + 'px';
+  }
+  hideTip() { this.tip.style.display = 'none'; }
+  setHover(i) {
+    if (i === this.hoverNode) return;
+    this.hoverNode = i;
+    const svg = this.svg;
+    this.nodeEls.forEach(el => el.removeAttribute('data-h'));
+    this.edgeEls.forEach(el => el.classList.remove('hh'));
+    svg.classList.remove('hovering');
+    if (i === null || this.depth) return;
+    svg.classList.add('hovering');
+    this.nodeEls[i].setAttribute('data-h', '1');
+    for (const x of this.out[i]) { this.nodeEls[x.n].setAttribute('data-h', '1'); this.edgeEls[x.e].classList.add('hh'); }
+    for (const x of this.inn[i]) { this.nodeEls[x.n].setAttribute('data-h', '1'); this.edgeEls[x.e].classList.add('hh'); }
+  }
+
+  /* -- selection -- */
+  reach(i, dir) {
+    const adj = dir === 'dependents' ? this.inn : this.out;
+    const depth = new Int32Array(this.g.nodes.length).fill(-1);
+    depth[i] = 0;
+    const q = [i];
+    for (let h = 0; h < q.length; h++) {
+      for (const x of adj[q[h]]) if (depth[x.n] < 0) { depth[x.n] = depth[q[h]] + 1; q.push(x.n); }
+    }
+    return { depth, order: q };
+  }
+  select(i, opt) {
+    this.sel = i; this.grp = null; this.color = null; this.marked = null;
+    this.depth = this.reach(i, this.mode).depth;
+    this.setHover(null);
+    this.paint();
+    this.showNode(i);
+    if (!(opt && opt.keepView)) this.focus(i);
+    this.updateChips();
+    try { history.replaceState(null, '', '#' + this.key + ':' + i); } catch (e) { /* file: URLs may refuse */ }
+  }
+  selectGroup(gi) {
+    this.sel = null; this.depth = null; this.color = null;
+    this.marked = new Set(this.g.nodes.map((n, i) => n.g === gi ? i : -1).filter(i => i >= 0));
+    this.grp = gi;
+    this.paint(); this.showGroup(gi); this.updateChips();
+  }
+  selectColor(c) {
+    if (this.color === c) { this.clear(); return; }
+    this.sel = null; this.depth = null; this.grp = null; this.color = c;
+    this.marked = new Set(this.g.nodes.map((n, i) => n.c === c ? i : -1).filter(i => i >= 0));
+    this.paint(); this.showColor(c); this.updateChips();
+  }
+  clear() {
+    this.sel = null; this.depth = null; this.grp = null; this.color = null; this.marked = null;
+    this.paint(); this.home(); this.updateChips();
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+  }
+  updateChips() {
+    this.host.querySelectorAll('.chip').forEach(b => {
+      const c = +b.className.match(/\bc(\d+)\b/)[1];
+      b.setAttribute('aria-pressed', this.color === c ? 'true' : 'false');
+    });
+  }
+  paint() {
+    const d = this.depth, m = this.marked, svg = this.svg;
+    svg.dataset.mode = this.mode;
+    svg.classList.toggle('selecting', !!d);
+    svg.classList.toggle('marking', !!m && !d);
+    this.nodeEls.forEach((el, i) => {
+      if (d && d[i] >= 0) el.setAttribute('data-d', Math.min(d[i], 4)); else el.removeAttribute('data-d');
+      if (m && m.has(i)) el.setAttribute('data-m', '1'); else el.removeAttribute('data-m');
+    });
+    const dependents = this.mode === 'dependents';
+    this.edgeEls.forEach((el, k) => {
+      let on = false;
+      if (d) {
+        const [f, t] = this.g.edges[k];
+        on = dependents ? (d[t] >= 0 && d[f] === d[t] + 1) : (d[f] >= 0 && d[t] === d[f] + 1);
+      }
+      el.classList.toggle('hl', on);
+      el.setAttribute('marker-end', on ? `url(#m-${this.mode})` : `url(#m${this.g.nodes[this.g.edges[k][0]].c})`);
+    });
+  }
+
+  /* -- side panel -- */
+  item(i, extra) {
+    const n = this.g.nodes[i];
+    const sub = n.s || this.g.groups[n.g].l;
+    return `<li><button class="item" data-i="${i}"><span class="nm">${esc(n.l)}</span><span class="sb">${esc(sub)}${extra && extra.k ? ' · <span class="k">' + esc(Object.entries(extra.k).map(([k, c]) => k + (c > 1 ? '×' + c : '')).join(', ')) + '</span>' : ''}</span>${extra && extra.w ? '<span class="w">×' + extra.w + '</span>' : ''}</button></li>`;
+  }
+  wireItems(root) {
+    root.querySelectorAll('.item[data-i]').forEach(b => b.addEventListener('click', () => this.select(+b.dataset.i)));
+    root.querySelectorAll('[data-grp]').forEach(b => b.addEventListener('click', () => this.selectGroup(+b.dataset.grp)));
+    root.querySelectorAll('[data-more]').forEach(b => b.addEventListener('click', () => {
+      const ul = b.previousElementSibling; ul.querySelectorAll('li[hidden]').forEach(li => li.hidden = false); b.remove();
+    }));
+  }
+  list(entries, limit) {
+    if (!entries.length) return '<p class="empty">None.</p>';
+    const rows = entries.map((e, idx) => {
+      const html = this.item(e.n, e);
+      return idx >= limit ? html.replace('<li>', '<li hidden>') : html;
+    }).join('');
+    return `<ul class="list">${rows}</ul>` + (entries.length > limit ? `<button class="btn more" data-more>Show all ${entries.length}</button>` : '');
+  }
+
+  home() {
+    const rk = (key, label, fmt) => {
+      const rows = this.rank[key].order.slice(0, 8).map(i => {
+        const n = this.g.nodes[i];
+        return `<tr><td><button data-i="${i}" class="item" style="border:0;padding:0"><span class="nm">${esc(n.l)}</span> <span class="sb">${esc(n.s || this.g.groups[n.g].l)}</span></button></td><td class="n">${fmt(n)}</td></tr>`;
+      }).join('');
+      return `<h4>${label}</h4><table>${rows}</table>`;
+    };
+    this.side.innerHTML = `
+      <h3>${this.g.title}</h3>
+      <p class="read">${esc(this.g.subtitle)}</p>
+      <p class="read" style="color:var(--mute)">Click a circle, a group name or a color chip. Or start with one of these.</p>
+      <div class="rank">
+        ${rk('b', 'Widest blast radius', n => n.b)}
+        ${rk('fi', 'Most direct users (fan-in)', n => n.fi)}
+        ${rk('cl', 'Most central (closeness)', n => n.cl.toFixed(2))}
+      </div>`;
+    this.side.querySelectorAll('.rank .item').forEach(b => b.addEventListener('click', () => this.select(+b.dataset.i)));
+    this.snapshot();
+  }
+
+  role(n) {
+    const hi = n.fi >= this.hiIn, ho = n.fo >= this.hiOut;
+    if (hi && ho) return ['Hub', `fan-in ${n.fi} and fan-out ${n.fo} are both in the top quarter. Changes spread in both directions.`];
+    if (hi) return ['Foundation', `fan-in ${n.fi} is in the top quarter, and fan-out ${n.fo} is not. Many nodes lean on it, and it leans on few.`];
+    if (ho) return ['Orchestrator', `fan-out ${n.fo} is in the top quarter, and fan-in ${n.fi} is not. It uses many nodes and few use it.`];
+    if (n.fi === 0) return ['Leaf consumer', 'Nothing in this map uses it. It may be an entry point, or it may be reached through a trait, a macro or a test.'];
+    return ['Ordinary', 'Neither its fan-in nor its fan-out is in the top quarter.'];
+  }
+
+  showNode(i) {
+    const g = this.g, n = g.nodes[i], total = g.nodes.length;
+    const dep = this.reach(i, 'dependents'), use = this.reach(i, 'dependencies');
+    const nDep = dep.order.length - 1, nUse = use.order.length - 1;
+    const [role, why] = this.role(n);
+    const pct = x => total > 1 ? Math.round(100 * x / (total - 1)) : 0;
+    const byDepth = (r) => { const c = []; r.order.slice(1).forEach(v => { c[r.depth[v]] = (c[r.depth[v]] || 0) + 1; }); return c; };
+    const bars = (c, cls) => {
+      const max = Math.max(...c.filter(Boolean), 1);
+      return `<div class="bars ${cls}">` + c.map((v, d) => v ? `<span>depth ${d}</span><span class="bar" style="width:${Math.max(2, 100 * v / max)}%"></span><span>${v}</span>` : '').join('') + '</div>';
+    };
+    const ins = this.inn[i].slice().sort((a, b) => b.w - a.w || g.nodes[a.n].l.localeCompare(g.nodes[b.n].l));
+    const outs = this.out[i].slice().sort((a, b) => b.w - a.w || g.nodes[a.n].l.localeCompare(g.nodes[b.n].l));
+    const groupName = g.groups[n.g].l;
+    const read = [];
+    if (n.fi === 0) read.push(`<p>Nothing in this map uses it directly, so a change here reaches no other ${ONE[this.key]}.</p>`);
+    else read.push(`<p><b>${n.fi}</b> ${n.fi === 1 ? ONE[this.key] + ' uses' : UNIT[this.key] + ' use'} it directly. A change can reach <b>${nDep}</b> of the other ${total - 1} (${pct(nDep)}%) through chains of uses.</p>`);
+    if (n.fo === 0) read.push('<p>It uses nothing else in this map, so no change in the map can break it.</p>');
+    else read.push(`<p>It uses <b>${n.fo}</b> directly and relies on <b>${nUse}</b> (${pct(nUse)}%) through chains. A change in any of them can reach it.</p>`);
+    this.side.innerHTML = `
+      <h3>${esc(n.l)}</h3>
+      <div class="where">${esc(n.d)}</div>
+      <div class="badges"><span class="badge role" title="${esc(why)}">${role}</span><button class="badge grp" data-grp="${n.g}" title="Show this group">${esc(groupName)}</button></div>
+      <div class="tiles">
+        <div class="tile"><b>${n.fi}</b><span>Fan-in</span><small>direct users · rank #${this.rank.fi.r[i]}</small></div>
+        <div class="tile"><b>${n.fo}</b><span>Fan-out</span><small>direct dependencies</small></div>
+        <div class="tile hot"><b>${n.b}</b><span>Blast radius</span><small>${pct(n.b)}% of the map · rank #${this.rank.b.r[i]}</small></div>
+        <div class="tile"><b>${n.cl.toFixed(2)}</b><span>Closeness</span><small>rank #${this.rank.cl.r[i]} of ${total}</small></div>
+      </div>
+      <div class="read">${read.join('')}<p style="color:var(--mute)">${esc(why)}</p></div>
+      <h4>Blast radius by depth <span style="text-transform:none;letter-spacing:0">(orange rings)</span></h4>
+      ${nDep ? bars(byDepth(dep), '') : '<p class="empty">No dependents.</p>'}
+      <h4>Relies on, by depth <span style="text-transform:none;letter-spacing:0">(teal rings)</span></h4>
+      ${nUse ? bars(byDepth(use), 'cool') : '<p class="empty">No dependencies.</p>'}
+      <h4>Used directly by (${ins.length})</h4>${this.list(ins, 12)}
+      <h4>Uses directly (${outs.length})</h4>${this.list(outs, 12)}
+      <p class="empty" style="margin-top:14px">${Object.keys(KIND_HELP).filter(k => ins.concat(outs).some(e => e.k[k])).map(k => `<code>${k}</code> ${KIND_HELP[k]}`).join('<br>')}</p>`;
+    this.wireItems(this.side);
+    this.side.scrollTop = 0;
+  }
+
+  groupLinks(set, dir) {
+    const m = new Map();
+    for (const i of set) for (const x of (dir === 'out' ? this.out[i] : this.inn[i])) {
+      const gj = this.g.nodes[x.n].g;
+      if (set.has(x.n)) continue;
+      m.set(gj, (m.get(gj) || 0) + x.w);
+    }
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  }
+  groupItems(arr, limit) {
+    if (!arr.length) return '<p class="empty">None.</p>';
+    return '<ul class="list">' + arr.slice(0, limit).map(([gj, w]) => `<li><button class="item" data-grp="${gj}"><span class="nm">${esc(this.g.groups[gj].l)}</span><span class="sb"></span><span class="w">×${w}</span></button></li>`).join('') + '</ul>';
+  }
+  showGroup(gi) {
+    const g = this.g, gr = g.groups[gi], set = this.marked;
+    const members = [...set].sort((a, b) => g.nodes[b].fi - g.nodes[a].fi || a - b);
+    this.sidePanelSet(gr.l, `${ONE[this.key] === 'function' ? 'A group of functions' : 'A group'}: ${members.length} ${members.length === 1 ? ONE[this.key] : UNIT[this.key]}`, members, set);
+  }
+  showColor(c) {
+    const set = this.marked;
+    const members = [...set].sort((a, b) => this.g.nodes[b].fi - this.g.nodes[a].fi || a - b);
+    this.sidePanelSet(this.g.tops[c], `Top-level module: ${members.length} ${UNIT[this.key]}`, members, set);
+  }
+  sidePanelSet(title, sub, members, set) {
+    const g = this.g;
+    let internal = 0;
+    for (const i of set) for (const x of this.out[i]) if (set.has(x.n)) internal += x.w;
+    const outs = this.groupLinks(set, 'out'), ins = this.groupLinks(set, 'in');
+    const ext = a => a.reduce((s, x) => s + x[1], 0);
+    this.side.innerHTML = `
+      <h3>${esc(title)}</h3>
+      <div class="where">${esc(sub)}</div>
+      <div class="tiles">
+        <div class="tile"><b>${internal}</b><span>Uses inside</span><small>cohesion</small></div>
+        <div class="tile"><b>${ext(outs)} / ${ext(ins)}</b><span>Out / in</span><small>uses across the border</small></div>
+      </div>
+      <div class="read"><p>A group with many uses inside and few across its border is <b>cohesive</b>. A group with many incoming uses is a <b>layer that others rely on</b>.</p></div>
+      <h4>Members, by fan-in</h4>
+      <ul class="list">${members.slice(0, 15).map(i => this.item(i)).join('')}</ul>
+      ${members.length > 15 ? `<p class="empty">and ${members.length - 15} more</p>` : ''}
+      <h4>Uses these groups (out)</h4>${this.groupItems(outs, 8)}
+      <h4>Used by these groups (in)</h4>${this.groupItems(ins, 8)}`;
+    this.wireItems(this.side);
+    this.side.scrollTop = 0;
+  }
+
+  snapshot() {
+    const box = document.getElementById('snap-' + this.key);
+    if (!box) return;
+    const g = this.g, nodes = g.nodes;
+    const top = key => this.rank[key].order.slice(0, 3).map(i => `<a href="#${this.key}:${i}" data-jump="${i}"><code>${esc(nodes[i].l)}</code></a> (${key === 'b' ? nodes[i].b : key === 'fi' ? nodes[i].fi : nodes[i].cl.toFixed(2)})`).join(', ');
+    const isolated = nodes.filter(n => n.fi === 0 && n.fo === 0).length;
+    box.innerHTML = `<p class="t">In this snapshot</p>
+      <p>${nodes.length} ${UNIT[this.key]}, ${g.edges.length} edges. Widest blast radius: ${top('b')}. Most direct users: ${top('fi')}. Most central: ${top('cl')}.</p>`;
+    box.querySelectorAll('[data-jump]').forEach(a => a.addEventListener('click', ev => {
+      ev.preventDefault(); this.select(+a.dataset.jump);
+      this.host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+  }
+}
+
+const viewers = {};
+document.querySelectorAll('.viewer').forEach(h => { viewers[h.dataset.graph] = new Viewer(h); });
+
+/* ---- group matrix for the module map ---- */
+(function matrix() {
+  const g = D.graphs.modules, box = document.getElementById('matrix');
+  if (!g || !box) return;
+  const tops = g.tops, order = tops.map((_, i) => i);
+  const count = tops.map(() => tops.map(() => 0));
+  const used = new Set();
+  g.edges.forEach(([f, t, w]) => {
+    const a = g.nodes[f].c, b = g.nodes[t].c;
+    if (a !== b) { count[a][b] += w; used.add(a); used.add(b); }
+  });
+  const rows = order.filter(i => used.has(i)).sort((a, b) => count[b].reduce((s, x) => s + x, 0) - count[a].reduce((s, x) => s + x, 0));
+  const max = Math.max(1, ...count.flat().map(x => Math.log(1 + x)));
+  let html = '<table class="matrix"><thead><tr><th></th>' + rows.map(c => `<th>${esc(tops[c])}</th>`).join('') + '</tr></thead><tbody>';
+  for (const a of rows) {
+    html += `<tr><th class="r">${esc(tops[a])}</th>`;
+    for (const b of rows) {
+      const v = count[a][b];
+      if (a === b) html += '<td class="diag">·</td>';
+      else if (!v) html += '<td class="z">0</td>';
+      else html += `<td style="--v:${Math.round(8 + 80 * Math.log(1 + v) / max)}" title="${esc(tops[a])} → ${esc(tops[b])}: ${v}">${v}</td>`;
+    }
+    html += '</tr>';
+  }
+  box.innerHTML = html + '</tbody></table>';
+})();
+
+/* ---- open a selection from the address bar ---- */
+function fromHash() {
+  const m = location.hash.match(/^#(modules|types|functions):(\d+)$/);
+  if (!m) return;
+  const v = viewers[m[1]], i = +m[2];
+  if (v && i < v.g.nodes.length) { v.select(i); v.host.scrollIntoView({ block: 'start' }); }
+}
+window.addEventListener('hashchange', fromHash);
+fromHash();
+}
+})();
+</script>
+</body>
+</html>
