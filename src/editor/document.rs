@@ -80,6 +80,9 @@ pub struct Document {
     /// For a help document (`:help`): its title. A help document is never
     /// modified, so `:q` closes it without a warning.
     pub help: Option<String>,
+    /// For a help document: the path of its help file in `help/`. A jump
+    /// list entry keeps it, to show the page again (`editor::jumplist`).
+    pub help_path: Option<String>,
     /// True if the user cannot write the file. `open` finds it once.
     pub read_only: bool,
     /// False if commands must not change the text: for a help page, a
@@ -120,6 +123,7 @@ impl Document {
             lsp: None,
             sign_column: false,
             help: None,
+            help_path: None,
             read_only: false,
             modifiable: true,
             git_branch: None,

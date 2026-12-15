@@ -23,6 +23,7 @@ use super::ex::{EX_COMMANDS, set::OPTION_SPECS};
 use crate::command;
 use crate::core::cursor::Cursor;
 use crate::editor::Editor;
+use crate::editor::document::DocId;
 use crate::editor::layout::Dir;
 use crate::help::{HelpFile, file, files};
 use crate::input::keymap::{Action, CharTarget, Keymap, Keymaps};
@@ -192,14 +193,25 @@ fn normalize_keys(query: &str) -> String {
     }
 }
 
-/// Show the help for `query` in the help window.
+/// Show the help for `query` in the help window. This is a jump: `<C-o>`
+/// goes back to the old place.
 pub fn open(editor: &mut Editor, query: &str) {
     let tags = tags(&editor.config.keys);
     let Some(file) = lookup(&tags, query).and_then(|p| file(&p)) else {
         return editor.set_error(format!("E149: Sorry, no help for {query}"));
     };
     let text = render(file, &tags);
+    editor.with_jump(|editor| show(editor, file, &text));
+}
+
+/// Show the help file `path` in the help window again, for a jump list
+/// entry whose help document is gone. This is not a jump. Return the new
+/// document, or `None` if no help file has that path.
+pub fn show_page(editor: &mut Editor, path: &str) -> Option<DocId> {
+    let file = file(path)?;
+    let text = render(file, &tags(&editor.config.keys));
     show(editor, file, &text);
+    Some(editor.current().1.id)
 }
 
 /// The text of the help window: the body, with the forms of the command
@@ -256,7 +268,7 @@ fn insert_after_title(body: &str, lines: &[String]) -> String {
 /// Put `text` in the help window: the window of a help document if one is
 /// open, else a new split above. The old help document is dropped.
 fn show(editor: &mut Editor, file: &HelpFile, text: &str) {
-    let doc = editor.new_help_doc(&file.title, text);
+    let doc = editor.new_help_doc(&file.title, &file.path, text);
     let help_view = editor
         .views
         .iter()

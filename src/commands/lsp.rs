@@ -162,7 +162,11 @@ pub fn jump_to_quickfix(editor: &mut Editor) {
 /// Go to a location, opening its file if needed. The jump list gets the
 /// old position.
 pub fn jump_to_item(editor: &mut Editor, item: &QuickfixItem) {
-    editor.push_jump();
+    editor.with_jump(|editor| go_to_item(editor, item));
+}
+
+/// `jump_to_item` without the jump list entry.
+fn go_to_item(editor: &mut Editor, item: &QuickfixItem) {
     let shown = editor.current().1.path.as_deref().map(std::path::absolute);
     if shown.and_then(Result::ok).as_deref() != Some(item.path.as_path())
         && let Err(message) = editor.open_path(&item.path)

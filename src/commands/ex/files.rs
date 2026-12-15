@@ -135,7 +135,7 @@ fn edit(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
     if args.args.trim() == "#" {
         return super::buffers::alternate(editor, args);
     }
-    let message = editor.open_path(&expand_path(&args.args))?;
+    let message = editor.with_jump(|ed| ed.open_path(&expand_path(&args.args)))?;
     editor.set_info(message);
     Ok(())
 }
@@ -147,7 +147,7 @@ fn enew(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
     let name = args.args.trim();
     if name.is_empty() {
         let doc = editor.new_scratch_doc();
-        editor.show_doc(doc);
+        editor.with_jump(|ed| ed.show_doc(doc));
         editor.show_start_screen = false;
         return Ok(());
     }
@@ -160,7 +160,7 @@ fn enew(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
     {
         return Err(format!("E13: File exists: \"{name}\" (use :edit)"));
     }
-    let message = editor.open_path(&path)?;
+    let message = editor.with_jump(|ed| ed.open_path(&path))?;
     editor.set_info(message);
     Ok(())
 }

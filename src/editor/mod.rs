@@ -6,6 +6,7 @@
 mod arglist;
 pub mod document;
 pub mod git;
+pub mod jumplist;
 pub mod language;
 pub mod layout;
 pub mod lsp_state;
@@ -24,6 +25,7 @@ use crate::core::motion::CharSearch;
 use crate::core::rect::Rect;
 use crate::core::search::Pattern;
 use document::{DocId, Document};
+pub use jumplist::Jump;
 use layout::{Dir, Layout};
 use message::{CmdLine, Level, Message};
 use mode::Mode;
@@ -238,7 +240,7 @@ pub struct Editor {
     /// The pattern of a search that is still being typed (incremental
     /// search). The UI highlights it instead of the last search.
     pub search_preview: Option<Pattern>,
-    /// The jumplist: places before jumps, oldest first.
+    /// The jumplist: places before jumps, oldest first (`jumplist`).
     pub jumps: Vec<Jump>,
     /// The place in `jumps` for `<C-o>` and `<C-i>`. Equal to the length
     /// when no `<C-o>` is in progress.
@@ -618,15 +620,17 @@ impl Editor {
         }
     }
 
-    /// A new help document with `text`, titled `title`. Help documents
-    /// that no window shows are dropped first. Return its id.
-    pub fn new_help_doc(&mut self, title: &str, text: &str) -> DocId {
+    /// A new help document with `text`, titled `title`, for the help file
+    /// `path`. Help documents that no window shows are dropped first.
+    /// Return its id.
+    pub fn new_help_doc(&mut self, title: &str, path: &str, text: &str) -> DocId {
         let shown: Vec<DocId> = self.views.values().map(|v| v.doc).collect();
         self.docs
             .retain(|id, d| d.help.is_none() || shown.contains(id));
         let id = self.next_doc_id();
         let mut doc = Document::from_str(id, text);
         doc.help = Some(title.to_string());
+        doc.help_path = Some(path.to_string());
         doc.modifiable = false;
         doc.set_language(Some("markdown"));
         self.docs.insert(id, doc);
@@ -695,7 +699,8 @@ impl Editor {
 
     /// Map the cursors of every view through the changes that other views
     /// made to its document since the last call. The focused view mapped
-    /// its own cursors when it made the change. Run this after each event.
+    /// its own cursors when it made the change. Map the jump list entries
+    /// of the document too. Run this after each event.
     pub fn sync_views(&mut self) {
         let focus = self.focus;
         for doc in self.docs.values_mut() {
@@ -703,6 +708,7 @@ impl Editor {
             if log.is_empty() {
                 continue;
             }
+            jumplist::map_jumps(&mut self.jumps, doc.id, &log);
             for view in self
                 .views
                 .values_mut()
@@ -718,18 +724,6 @@ impl Editor {
     /// True if any document has changes that are not saved.
     pub fn any_modified(&self) -> bool {
         self.docs.values().any(Document::is_modified)
-    }
-
-    /// Add the primary cursor position to the jumplist, and set the mark
-    /// `'` to it. Run this before a jump.
-    pub fn push_jump(&mut self) {
-        let (view, doc) = self.current_mut();
-        let pos = view.cursors.primary().pos;
-        let jump = Jump { doc: doc.id, pos };
-        doc.marks.insert('\'', pos);
-        self.jumps.truncate(self.jump_index);
-        self.jumps.push(jump);
-        self.jump_index = self.jumps.len();
     }
 
     /// Leave insert mode: close the undo step of the insert session and
@@ -818,16 +812,6 @@ impl Editor {
             opts.soft_wrap,
         );
     }
-}
-
-/// A place in the jumplist: a char position in a document. A jump can
-/// go to another file, so the entry must name its document.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Jump {
-    /// The document of the place.
-    pub doc: DocId,
-    /// The char index in that document.
-    pub pos: usize,
 }
 
 /// `Document::open` with `Document::root` set: the walk starts at the

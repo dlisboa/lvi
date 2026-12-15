@@ -41,10 +41,14 @@ enum EntryAction {
     SwitchBuffer(DocId),
     /// Open a file and keep the cursor of a document that is open already.
     OpenPath(PathBuf),
+    /// A place in the current buffer, for example a symbol.
     JumpPos(usize),
+    /// An entry of the jumplist picker. Unlike `JumpPos`, it adds no new
+    /// entry to the jump list.
+    JumpListPos(usize),
     ExCommand(String),
-    /// A location of a goto (`gr`, `gd`): like `OpenFile`, and the old place goes to the
-    /// jump list.
+    /// A location of a goto (`gr`, `gd`): like `OpenFile`, and the line
+    /// is centered at the next frame.
     Location {
         path: PathBuf,
         line: usize,
@@ -87,42 +91,43 @@ impl PickerItem for Entry {
     fn on_accept(&self, ed: &mut Editor, how: Open) {
         split_for(ed, how);
         match &self.action {
-            EntryAction::OpenFile { path, line, col } => {
-                if let Err(err) = ed.open_path(path) {
-                    ed.set_error(err);
-                    return;
-                }
-                jump_to_line_col(ed, *line, *col);
-            }
-            EntryAction::Location { path, line, col } => {
-                ed.push_jump();
-                if let Err(err) = ed.open_path(path) {
-                    ed.set_error(err);
-                    return;
-                }
-                jump_to_line_col(ed, *line, *col);
-                ed.center_pending = true;
-            }
-            EntryAction::OpenPath(path) => {
-                if let Err(err) = ed.open_path(path) {
-                    ed.set_error(err);
-                }
-            }
-            EntryAction::SwitchBuffer(doc_id) => {
-                ed.show_doc(*doc_id);
-            }
-            EntryAction::JumpPos(pos) => {
-                let (view, doc) = ed.current_mut();
-                let target = clamp_normal(&doc.text, *pos);
-                view.cursors = Cursors::single(target);
-            }
             EntryAction::ExCommand(name) => {
                 cmdline::open(ed, ':');
                 ed.cmdline.text.clone_from(name);
                 ed.cmdline.cursor = name.chars().count();
             }
+            EntryAction::JumpListPos(pos) => go_to_pos(ed, *pos),
+            action => ed.with_jump(|ed| accept_jump(ed, action)),
         }
     }
+}
+
+/// Accept an entry that moves the cursor. `on_accept` runs it in
+/// `Editor::with_jump`, so the old place goes to the jump list.
+fn accept_jump(ed: &mut Editor, action: &EntryAction) {
+    match action {
+        EntryAction::OpenFile { path, line, col } | EntryAction::Location { path, line, col } => {
+            if let Err(err) = ed.open_path(path) {
+                return ed.set_error(err);
+            }
+            jump_to_line_col(ed, *line, *col);
+            ed.center_pending |= matches!(action, EntryAction::Location { .. });
+        }
+        EntryAction::OpenPath(path) => {
+            if let Err(err) = ed.open_path(path) {
+                ed.set_error(err);
+            }
+        }
+        EntryAction::SwitchBuffer(doc_id) => ed.show_doc(*doc_id),
+        EntryAction::JumpPos(pos) | EntryAction::JumpListPos(pos) => go_to_pos(ed, *pos),
+        EntryAction::ExCommand(_) => {}
+    }
+}
+
+/// Put a single cursor at `pos` in the current buffer.
+fn go_to_pos(ed: &mut Editor, pos: usize) {
+    let (view, doc) = ed.current_mut();
+    view.cursors = Cursors::single(clamp_normal(&doc.text, pos));
 }
 
 /// Split the window first if `how` asks for a split.
@@ -386,7 +391,7 @@ fn jumplist_entries(editor: &Editor) -> Vec<Entry> {
                 severity: None,
                 label: format!("{}: {}", line + 1, text.trim()),
                 preview,
-                action: EntryAction::JumpPos(p),
+                action: EntryAction::JumpListPos(p),
             }
         })
         .collect()

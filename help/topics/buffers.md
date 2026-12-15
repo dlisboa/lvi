@@ -16,6 +16,9 @@ delete its buffer, so a window can show it again at once.
 |:wall|        write all changed buffers
 |:filepath|    show the absolute path of the file
 
+A change of buffer is a jump: |<C-o>| goes back to the old buffer and
+position, and |<C-i>| comes back (|marks|).
+
 ## Buffers that are not modifiable
 
 These buffers are not modifiable: a help page, a file that you cannot
