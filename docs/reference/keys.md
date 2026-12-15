@@ -87,7 +87,7 @@
 | `O` | Open a new line above, with the same indent, and insert (O) |
 | `P` | Paste before the cursor, or above the line for lines |
 | `R` | Start replace mode: typed chars overwrite the text (R) |
-| `S` | Surround: ys{motion}{c}, yss{c}, ds{c}, cs{old}{new} |
+| `S` | Surround: ss{c}, S{c}, ds{c}, cs{old}{new} |
 | `T` | Till char backward (T) |
 | `V` | Start or end linewise visual mode (V) |
 | `W` | Next WORD start |
@@ -312,7 +312,7 @@
 | `k` | Up a line |
 | `l` | Right |
 | `n` | Next search match |
-| `s` | Surround: ys{motion}{c}, yss{c}, ds{c}, cs{old}{new} |
+| `s` | Surround: ss{c}, S{c}, ds{c}, cs{old}{new} |
 | `t` | Till char forward (t) |
 | `w` | Next word start |
 | `{` | Previous paragraph |

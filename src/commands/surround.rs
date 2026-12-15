@@ -1,5 +1,5 @@
-//! Surround commands: `ys{motion}{c}`, `yss{c}`, `ds{c}`, `cs{old}{new}`
-//! and visual `S{c}`.
+//! Surround commands: `s{motion}{c}`, `ss{c}`, `S{c}`, `ds{c}`,
+//! `cs{old}{new}`, and visual `s{c}` and `S{c}`.
 //!
 //! `core::surround` gives the delimiters for a char and finds the
 //! delimiters around a position. This module turns them into edits, one
@@ -41,7 +41,7 @@ command!(
 
 command!(
     visual_surround,
-    "Add delimiters around the selection (S{c})",
+    "Add delimiters around the selection (s{c}, S{c})",
     |cx| {
         let ranges = selection_ranges(cx.editor);
         exit(cx.editor);

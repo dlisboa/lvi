@@ -69,3 +69,31 @@ fn which_key_screen() {
     h.tick(300);
     h.assert_screen("p2_which_key_z");
 }
+
+#[test]
+fn surround_lists_only_around_and_inner() {
+    let mut h = Harness::with_size("|a b\n", 80, 30);
+    h.keys("s");
+    h.tick(300);
+    let screen = h.screen();
+    assert!(screen.contains("surround"), "{screen}");
+    assert!(screen.contains("+around"), "{screen}");
+    assert!(screen.contains("+inner"), "{screen}");
+    assert!(!screen.contains("Next word start"), "{screen}");
+    assert!(!screen.contains("Search forward"), "{screen}");
+    h.keys("a");
+    h.tick(300);
+    let screen = h.screen();
+    assert!(screen.contains("around"), "{screen}");
+    assert!(screen.contains("paragraph"), "{screen}");
+    h.keys("w)");
+    assert_eq!(h.text(), "(a) b\n");
+}
+
+#[test]
+fn surround_screen() {
+    let mut h = Harness::with_size("|line one\nline two\n", 60, 14);
+    h.keys("s");
+    h.tick(300);
+    h.assert_screen("p3_which_key_surround");
+}

@@ -399,7 +399,8 @@ always shows the text that an operator changes.
 |---|---|
 | `d` `x` `<Del>` | delete |
 | `y` | yank |
-| `c` `s` | change: delete, then insert. For a block, insert on each line. |
+| `c` | change: delete, then insert. For a block, insert on each line. |
+| `s{c}` `S{c}` | surround: add the delimiters of `c` around the selection, then go back to normal mode (see [surround.md](surround.md)) |
 | `u` `U` `~` | lowercase, uppercase, toggle case |
 | `r{c}` | replace each char (not the line breaks) with `c` |
 | `J` | join the selected lines |

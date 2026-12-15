@@ -72,6 +72,7 @@ impl<B: Backend> App<B> {
         let visual = matches!(self.editor.mode, crate::editor::mode::Mode::Visual(_));
         match self.pending.waiting(&self.editor.config.keys, visual)? {
             Waiting::Group(label, node) => Some(group_entries(label, node)),
+            Waiting::Objects(node) => Some(object_entries(node)),
             Waiting::Register => Some(self.register_entries()),
             Waiting::Mark => Some(self.mark_entries()),
             Waiting::Char => None,
@@ -150,6 +151,15 @@ fn group_entries(label: &'static str, node: &Node) -> WhichKey {
         title: title.to_string(),
         entries,
     }
+}
+
+/// The entries after the surround operator: only the text-object
+/// groups `a` (around) and `i` (inner). The other motions work, but the
+/// popup does not show them.
+fn object_entries(node: &Node) -> WhichKey {
+    let mut popup = group_entries("surround", node);
+    popup.entries.retain(|(key, _)| key == "a" || key == "i");
+    popup
 }
 
 /// The first line of `text`, short, with a line break shown as `⏎`.

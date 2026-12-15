@@ -1,16 +1,18 @@
 # Surround
 
 Code: `src/core/surround.rs` (delimiters), `src/commands/surround.rs` (commands),
-`src/input/pending.rs` (`Pending::surround`).
+`src/input/pending.rs` (`Pending::surround`), `src/app/which_key.rs` (the popup after `s`).
 
 | Keys | Action |
 |---|---|
 | `s{motion}{c}`, `s{object}{c}` | Add the delimiters of `c` around the range: `saw)`. |
 | `ss{c}`, `S{c}` | Add them around the line, without the indent. A count takes more lines. |
-| `ys{motion}{c}`, `yss{c}` | The same as `s` and `ss`. |
 | `ds{c}` | Delete the innermost delimiters of `c` around the cursor. |
 | `cs{old}{new}` | Change the delimiters of `old` to the delimiters of `new`. |
-| `S{c}` (visual) | Add the delimiters around the selection. |
+| `s{c}`, `S{c}` (visual) | Add the delimiters around the selection, then go back to normal mode. |
+
+vibi has no `ys`: `y` then `s` forms no command and cancels. In visual mode, `s` is not the vi
+change key; use `c`.
 
 ## The chars
 
@@ -25,23 +27,36 @@ Code: `src/core/surround.rs` (delimiters), `src/commands/surround.rs` (commands)
 | `"` `'` `` ` `` | the quote on each side | the quotes around the cursor, on its line |
 | other | the char on each side | nothing: `ds` fails |
 
-A charwise range drops its trailing white space first, so `ysw*` on `foo bar` gives `*foo* bar`.
+A charwise range drops its trailing white space first, so `sw*` on `foo bar` gives `*foo* bar`.
 
 ## How the keys resolve
 
 `s` is the operator `Operator::Surround` in normal mode (it replaces the vi substitute key), and
-`S` is `Action::Surround` with no operator, which runs the line form. `y`, `d` and `c` are also
+`S` is `Action::Surround` with no operator, which runs the line form. `d` and `c` are also
 operators. In the operator-pending map, `s` is `Action::Surround`, and
 `Pending::surround` decides by the pending operator:
 
 ```
-y  s           operator := Surround, wait for a motion
-y  s  iw       Resolution::OperatorObject(Surround, word)  → held: wait for one char
-y  s  iw  )    Run, char_arg = ')'
-y  s  s  "     Run OperatorLine(Surround), char_arg = '"'
+s              operator := Surround, wait for a motion
+s  iw          Resolution::OperatorObject(Surround, word)  → held: wait for one char
+s  iw  )       Run, char_arg = ')'
+s  s  "        Run OperatorLine(Surround), char_arg = '"'
 d  s  )        Run Command(delete_surround), char_arg = ')'
 c  s  "  )     Run Command(change_surround), char_arg = '"', char_arg2 = ')'
+y  s           Cancel
 ```
+
+In visual mode, `s` and `S` are `AwaitChar(Command(visual_surround))`. The command reads the
+selection ranges, ends visual mode, and adds the delimiters. It does not start insert mode.
+
+## The which-key popup after `s`
+
+With the surround operator pending and no motion keys yet, `Pending::waiting` returns
+`Waiting::Objects` instead of `Waiting::Group("motion", …)`. The popup (`object_entries` in
+`src/app/which_key.rs`) shows only the groups `a` (around) and `i` (inner), with the title
+`surround`. After `a` or `i`, the popup shows the text objects of that group, as after `d`.
+The lookup still uses the full operator-pending map, so `sw"` and `s$'` work; the popup does not
+show these motions. `ds` and `cs` are not affected: after `d` or `c`, the popup shows all motions.
 
 `commands::execute` copies `char_arg` to `Editor::op_char`, where the surround operator reads it.
 Because the char is in the `Resolved` command, `.` repeats the surround with the same char.

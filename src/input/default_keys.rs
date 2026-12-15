@@ -39,15 +39,24 @@ pub fn default_keymaps() -> Keymaps {
         .bind("[d", Action::Command(&diagnostics::prev_diagnostic));
     bind_windows(&mut maps.normal);
     bind_multicursor(&mut maps.normal, &mut maps.visual);
+    bind_surround(&mut maps);
+    maps
+}
+
+/// The surround keys. `s` is the surround operator (`saw)`), `S`
+/// surrounds the line. After `d` or `c`, `s` gives `ds` and `cs`. In
+/// visual mode, `s` and `S` add the delimiters around the selection and
+/// go back to normal mode: neither key changes the text.
+fn bind_surround(maps: &mut Keymaps) {
     maps.operator_pending.bind("s", Action::Surround);
-    // `s` is the surround operator (`saw)`), `S` surrounds the line.
     maps.normal.bind("s", Action::Operator(Operator::Surround));
     maps.normal.bind("S", Action::Surround);
-    maps.visual.bind(
-        "S",
-        Action::AwaitChar(CharTarget::Command(&surround::visual_surround)),
-    );
-    maps
+    for key in ["s", "S"] {
+        maps.visual.bind(
+            key,
+            Action::AwaitChar(CharTarget::Command(&surround::visual_surround)),
+        );
+    }
 }
 
 /// The motions. Normal mode and operator-pending mode share them.
@@ -274,7 +283,6 @@ fn bind_visual_mode(map: &mut Keymap) {
         ("<Del>", &visual::visual_delete),
         ("y", &visual::visual_yank),
         ("c", &visual::visual_change),
-        ("s", &visual::visual_change),
         ("u", &visual::visual_lower),
         ("U", &visual::visual_upper),
         ("~", &visual::visual_toggle_case),

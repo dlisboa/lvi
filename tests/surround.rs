@@ -1,5 +1,6 @@
-//! Native surround: `s`, `ss`, `S`, `ys`, `ds`, `cs` and visual `S`.
+//! Native surround: `s`, `ss`, `S`, `ds`, `cs` and visual `s` and `S`.
 
+use vibi::editor::mode::Mode;
 use vibi::testing::harness::Harness;
 
 #[track_caller]
@@ -10,30 +11,40 @@ fn text_after(before: &str, keys: &str) -> String {
 }
 
 #[test]
-fn ysiw_paren() {
+fn siw_paren() {
     let mut h = Harness::new("|foo bar");
-    h.keys("ysiw)");
+    h.keys("siw)");
     assert_eq!(h.text(), "(foo) bar");
     assert_eq!(h.markup(), "|(foo) bar");
-    assert_eq!(text_after("f|oo bar", "ysiwb"), "(foo) bar");
+    assert_eq!(text_after("f|oo bar", "siwb"), "(foo) bar");
 }
 
 #[test]
-fn ysiw_open_paren_adds_spaces() {
-    assert_eq!(text_after("|foo bar", "ysiw("), "( foo ) bar");
-    assert_eq!(text_after("|foo bar", "ysiw{"), "{ foo } bar");
-    assert_eq!(text_after("|foo bar", "ysiw]"), "[foo] bar");
+fn siw_open_paren_adds_spaces() {
+    assert_eq!(text_after("|foo bar", "siw("), "( foo ) bar");
+    assert_eq!(text_after("|foo bar", "siw{"), "{ foo } bar");
+    assert_eq!(text_after("|foo bar", "siw]"), "[foo] bar");
 }
 
 #[test]
-fn ys_with_motion() {
-    assert_eq!(text_after("|foo bar", "ys$'"), "'foo bar'");
-    assert_eq!(text_after("|foo bar", "ysw*"), "*foo* bar");
+fn s_with_motion() {
+    assert_eq!(text_after("|foo bar", "s$'"), "'foo bar'");
+    assert_eq!(text_after("|foo bar", "sw*"), "*foo* bar");
 }
 
 #[test]
-fn yss_quote() {
-    assert_eq!(text_after("  foo |bar\nx", "yss\""), "  \"foo bar\"\nx");
+fn ss_quote() {
+    assert_eq!(text_after("  foo |bar\nx", "ss\""), "  \"foo bar\"\nx");
+}
+
+#[test]
+fn ys_is_not_a_surround() {
+    // `ys` cancels: `y` then `s` forms no command, so `s` is not run.
+    let mut h = Harness::new("|foo bar");
+    h.keys("ys");
+    assert_eq!(h.mode(), Mode::Normal);
+    h.keys("w");
+    assert_eq!(h.markup(), "foo |bar");
 }
 
 #[test]
@@ -80,35 +91,65 @@ fn cs_tag() {
 }
 
 #[test]
-fn ys_tag_prompt() {
+fn s_tag_prompt() {
     let mut h = Harness::new("|foo bar");
-    h.keys("ysiwt");
+    h.keys("siwt");
     assert!(h.screen().contains('<'));
     h.keys("b<CR>");
     assert_eq!(h.text(), "<b>foo</b> bar");
 }
 
 #[test]
-fn visual_s_bracket() {
+fn visual_capital_s_bracket() {
     assert_eq!(text_after("|foo bar", "veS]"), "[foo] bar");
     assert_eq!(text_after("|foo\nbar", "VS\""), "\"foo\"\nbar");
 }
 
 #[test]
+fn visual_s_surrounds_and_returns_to_normal() {
+    let mut h = Harness::new("|foo bar");
+    h.keys("ves\"");
+    assert_eq!(h.text(), "\"foo\" bar");
+    assert_eq!(h.mode(), Mode::Normal);
+    assert_eq!(text_after("|foo\nbar", "Vs)"), "(foo)\nbar");
+    assert_eq!(text_after("|foo bar", "ves("), "( foo ) bar");
+}
+
+#[test]
+fn visual_s_does_not_change() {
+    let mut h = Harness::new("|foo bar");
+    h.keys("ves");
+    assert_eq!(h.text(), "foo bar");
+    assert_ne!(h.mode(), Mode::Insert);
+    // `<Esc>` drops the pending `s`; the selection stays.
+    h.keys("<Esc>");
+    assert_eq!(h.text(), "foo bar");
+    assert!(matches!(h.mode(), Mode::Visual(_)));
+}
+
+#[test]
+fn visual_s_surrounds_each_selection() {
+    let mut h = Harness::new("|foo x foo");
+    h.keys("<C-n><C-n>s'");
+    assert_eq!(h.text(), "'foo' x 'foo'");
+    assert_eq!(h.mode(), Mode::Normal);
+}
+
+#[test]
 fn surround_multicursor() {
-    assert_eq!(text_after("|foo\n|bar", "ysiw\""), "\"foo\"\n\"bar\"");
+    assert_eq!(text_after("|foo\n|bar", "siw\""), "\"foo\"\n\"bar\"");
     assert_eq!(text_after("(|a) (|b)", "ds("), "a b");
     assert_eq!(text_after("'|a' '|b'", "cs'\""), "\"a\" \"b\"");
 }
 
 #[test]
 fn surround_is_one_undo_step() {
-    assert_eq!(text_after("|foo\n|bar", "ysiw\"u"), "foo\nbar");
+    assert_eq!(text_after("|foo\n|bar", "siw\"u"), "foo\nbar");
 }
 
 #[test]
 fn surround_dot_repeat() {
-    assert_eq!(text_after("|foo bar", "ysiw\"W."), "\"foo\" \"bar\"");
+    assert_eq!(text_after("|foo bar", "siw\"W."), "\"foo\" \"bar\"");
     assert_eq!(text_after("'|a' 'b'", "ds'W."), "a b");
 }
 

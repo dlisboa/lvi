@@ -286,9 +286,9 @@ pub struct Editor {
     /// The register of the command that runs now (`"a` before it).
     pub register: Option<char>,
     /// The char argument of the command that runs now, for example the
-    /// delimiter of `ysiw)`.
+    /// delimiter of `siw)`.
     pub op_char: Option<char>,
-    /// A surround that waits for the tag prompt (`ysiwt`, `cs"t`).
+    /// A surround that waits for the tag prompt (`siwt`, `cs"t`).
     pub surround_request: Option<SurroundRequest>,
     /// The macro being recorded: the register, and the keys in notation.
     pub recording: Option<(char, String)>,
