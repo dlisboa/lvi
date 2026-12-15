@@ -18,10 +18,18 @@ cargo xtask graph --keep-isolated      # keep types and functions that have no e
 | `types` | a struct, enum, union, trait or type alias | A has a field of type B, a method of A takes or returns B, or A implements B |
 | `functions` | a function or a method, grouped by type (or by module for free functions) | A calls B |
 
-The task also writes `index.html`: one page that explains the three graphs (how to read them, the
-metrics, the caveats) and lets you click through them. Open it first. It needs no network. A click on
-a circle shows who uses it, what it uses, and its blast radius as rings on the map. It is not written
-when you use `--only`.
+The task also writes four pages. Open `index.html` first: it is the guide (how to read the graphs, the
+metrics, the caveats) and it links to the maps. `modules.html`, `types.html` and `functions.html` are
+one full-screen page for each graph. They need no network. They are not written when you use `--only`.
+
+In a map page:
+
+- Click a circle to see its numbers, what uses it and what it uses. The rings show its blast radius.
+- The sidebar has its own scroll. Each click on a node, a group or a color is a step in the history:
+  use ◀ ▶, `Alt`+`←`/`→` or the browser buttons. `S` hides the sidebar.
+- A plain scroll moves the map. `Ctrl`/`⌘` + scroll or a pinch zooms.
+- *About this map* has the edge rules, what to look for and the caveats of that graph. The module map
+  also has a *Group matrix* for the layer rules.
 
 Each graph has two files: `NAME.svg` and `NAME.json`. Open the `.svg` in a browser. The size of a
 circle is the number of nodes that use it. A mouse over a node shows its edges and its neighbors.

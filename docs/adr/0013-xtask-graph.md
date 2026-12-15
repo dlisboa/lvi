@@ -20,10 +20,15 @@ a symbol is, or where a function body starts.
   data alone cannot give them.
 - The task writes `modules`, `types` and `functions` as `.svg` pictures and as `.json` graphs
   (nodes, weighted edges, fan-in, fan-out, closeness). The files go to `target/graph/` by default.
-- `index.html` is one file. It holds the text, the layout and the metrics of the three graphs as
-  JSON, and a small viewer script (pan, zoom, search, click for details). It uses no network and no
-  library, so it works offline and cannot go out of date: the task writes it from the same data
-  as the pictures.
+- The task writes four HTML pages: `index.html` (the guide) and one full-screen page for each graph.
+  Each page is one file. It holds the text, the layout and the metrics as JSON, and a small viewer
+  script. It uses no network and no library, so it works offline and cannot go out of date: the
+  task writes it from the same data as the pictures.
+- The viewer draws on a `<canvas>`, not as SVG elements. A first version used SVG. The function
+  graph has about 1,500 circles and 3,200 curves, and each hover and each pan touched all of them.
+  The canvas version builds the shapes once as `Path2D` objects, finds the node under the pointer
+  with a grid, and draws one frame in well under a millisecond of script time.
+- Each selection is an entry in the browser history (`#n12`, `#g3`, `#c2`), so Back and Forward work.
 - The layout is computed in Rust: a force layout of the groups, then a force layout of the nodes
   inside each group. No graph library or graph tool is needed.
 

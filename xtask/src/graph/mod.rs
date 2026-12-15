@@ -11,8 +11,8 @@
 //! | `functions` | a function or a method | A calls B |
 //!
 //! Each graph is written as `NAME.svg` (the picture) and `NAME.json` (nodes,
-//! edges and metrics, for queries). `index.html` explains the graphs and lets
-//! you click through them. See ADR 0013.
+//! edges and metrics, for queries). `index.html` explains the graphs, and a full-screen
+//! page for each graph lets you click through it. See ADR 0013.
 //!
 //! ```text
 //! cargo xtask graph [--out DIR] [--lsif FILE] [--only NAME] [--tests] [--keep-isolated]
@@ -76,7 +76,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         drawn.push(write_graph(name, graph, &options)?);
     }
     if options.only.is_none() {
-        write_explainer(&drawn, &project, &options)?;
+        write_pages(&drawn, &project, &options)?;
     }
     Ok(())
 }
@@ -165,16 +165,16 @@ fn write_graph(name: &'static str, graph: Graph, options: &Options) -> Result<ht
     })
 }
 
-/// Write `index.html`.
-fn write_explainer(
-    drawn: &[html::Drawn],
-    project: &Project,
-    options: &Options,
-) -> Result<(), String> {
-    let page = html::page(drawn, &project.tops, &git_version());
-    let path = options.out.join("index.html");
-    fs::write(&path, page).map_err(|e| format!("{}: {e}", path.display()))?;
-    println!("graph: explainer -> {}", path.display());
+/// Write the guide (`index.html`) and one page for each graph.
+fn write_pages(drawn: &[html::Drawn], project: &Project, options: &Options) -> Result<(), String> {
+    for (name, page) in html::pages(drawn, &project.tops, &git_version()) {
+        let path = options.out.join(&name);
+        fs::write(&path, page).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
+    println!(
+        "graph: pages -> {}",
+        options.out.join("index.html").display()
+    );
     Ok(())
 }
 

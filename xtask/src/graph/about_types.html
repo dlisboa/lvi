@@ -1,0 +1,27 @@
+<h2>Types</h2>
+<p>Each circle is a struct, an enum, a union, a trait or a type alias that vibi defines. The color is the top-level module. Circle size is the number of types that use the type.</p>
+<p><strong>An arrow A → B</strong> exists in these cases:</p>
+<table>
+  <tr><th>Kind</th><th>Line</th><th>Meaning</th></tr>
+  <tr><td><code>field</code></td><td>solid</td><td>A has a field (or an enum variant field) of type B.</td></tr>
+  <tr><td><code>alias</code></td><td>solid</td><td>A is a type alias for B.</td></tr>
+  <tr><td><code>impl</code></td><td>solid</td><td>A implements the trait B (<code>impl B for A</code>). Only for traits that vibi defines.</td></tr>
+  <tr><td><code>param</code></td><td>dashed</td><td>A method of A (in an <code>impl</code> block of A, or declared by the trait A) takes B as a parameter.</td></tr>
+  <tr><td><code>return</code></td><td>dashed</td><td>A method of A returns B.</td></tr>
+  <tr><td><code>bound</code></td><td>dashed</td><td>A names B in a generic bound, a <code>where</code> clause or a supertrait list.</td></tr>
+</table>
+<p>New here? Read the <a href="index.html#read">guide</a> for the arrows, the colors and the metrics.</p>
+<h3>What to look for</h3>
+<ul>
+  <li><strong>Core data types.</strong> A type with a high fan-in is part of many signatures. Adding a field is cheap. Changing a field type or a method signature is not.</li>
+  <li><strong>Solid versus dashed.</strong> A solid line is <em>structural</em>: the type holds the other type. A dashed line is only a <em>signature</em> link.</li>
+  <li><strong>God types.</strong> A type with a very high fan-out that holds half the system.</li>
+</ul>
+<h3>Caveats for this map</h3>
+<ul>
+  <li><strong>Uses inside function bodies are not edges.</strong> A type that is only created or used in bodies has no edge. A type with no edge at all is hidden. The module and function maps do show that use.</li>
+  <li>A free function is not a type, so its signature gives no edge. Only methods give <code>param</code> and <code>return</code> edges.</li>
+  <li>An <code>impl</code> block for a type that vibi does not define (<code>impl From&lt;X&gt; for String</code>) gives no edge.</li>
+  <li>Generic arguments count. <code>Vec&lt;Cursor&gt;</code> in a field is an edge to <code>Cursor</code>. The container is not a node, because vibi does not define it.</li>
+  <li>Two modules can define a type with the same name (<code>Rgb</code>, <code>Line</code>). The tooltip shows the full path.</li>
+</ul>
