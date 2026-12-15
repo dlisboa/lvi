@@ -101,3 +101,46 @@ fn a_buffer_switch_in_insert_mode_ends_the_first_step() {
     h.keys("xu");
     assert_eq!(text(&h), "xa", "u undoes only the x");
 }
+
+#[test]
+fn a_change_after_undo_keeps_the_old_branch() {
+    let mut h = Harness::new("|");
+    h.keys("ione<Esc>otwo<Esc>uothree<Esc>");
+    assert_eq!(text(&h), "one\nthree");
+    h.keys("u");
+    assert_eq!(text(&h), "one");
+    h.keys("<C-r>");
+    assert_eq!(text(&h), "one\nthree", "redo goes to the newest branch");
+    h.keys("g-");
+    assert_eq!(
+        text(&h),
+        "one\ntwo",
+        "g- goes back in time, to the old branch"
+    );
+    h.keys("g-");
+    assert_eq!(text(&h), "one");
+    h.keys("g+g+");
+    assert_eq!(text(&h), "one\nthree");
+    h.keys("g+");
+    assert_eq!(h.message().as_deref(), Some("Already at newest change"));
+    h.keys("3g-");
+    assert_eq!(text(&h), "");
+    h.keys("g-");
+    assert_eq!(h.message().as_deref(), Some("Already at oldest change"));
+}
+
+#[test]
+fn undo_back_to_the_saved_revision_is_not_modified() {
+    let mut h = Harness::new("|a");
+    h.keys("xu");
+    assert!(!h.app.editor.current().1.is_modified());
+    h.keys("x");
+    assert!(h.app.editor.current().1.is_modified());
+}
+
+#[test]
+fn g_minus_is_not_repeated_by_dot() {
+    let mut h = Harness::new("|abc");
+    h.keys("xg-.");
+    assert_eq!(text(&h), "bc", ". repeats x, not g-");
+}

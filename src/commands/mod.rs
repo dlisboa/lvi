@@ -280,6 +280,8 @@ pub static ALL: &[&Command] = &[
     &edit::join_lines,
     &edit::undo,
     &edit::redo,
+    &edit::earlier,
+    &edit::later,
     &edit::join_lines_raw,
     &edit::toggle_case_char,
     &edit::increment,

@@ -17,6 +17,8 @@ Each term has one meaning in the docs, the comments and the code. Use the term a
 | **want_col** | The display column that `j` and `k` try to keep. |
 | **primary cursor** | The cursor that controls scrolling when there are several cursors. |
 | **step** | One undo unit. It can hold many changesets, for example one insert session. |
+| **revision** | A node of the undo tree: the text after one step. Revision 0 is the text at load. See [rope.md](rope.md) §7.1. |
+| **undo tree** | The revisions of a document. A change after an undo starts a new branch; the old branch stays. |
 | **motion** | A command that moves the cursor, for example `w`. |
 | **motion kind** | `Exclusive`, `Inclusive` or `Linewise`. It tells an operator which chars to use. |
 | **operator** | A command that acts on the text a motion covers, for example `d`. |

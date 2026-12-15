@@ -116,6 +116,8 @@
 | `<C-e>` | Scroll the view down; the cursor stays if it can (<C-e>) |
 | `f` | Find char forward (f) |
 | `<C-f>` | Scroll down one screen (<C-f>) |
+| `g+` | Newer text state, across undo branches (g+) |
+| `g-` | Older text state, across undo branches (g-) |
 | `gC` | Select every match of the word under the cursor (<A-n>, gC) |
 | `gD` | Go to the declaration (gD) |
 | `gE` | Previous WORD end |

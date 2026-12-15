@@ -148,6 +148,8 @@ fn bind_edits(map: &mut Keymap) {
     let more = [
         ("~", &edit::toggle_case_char),
         ("gJ", &edit::join_lines_raw),
+        ("g-", &edit::earlier),
+        ("g+", &edit::later),
         ("<C-a>", &edit::increment),
         ("<C-x>", &edit::decrement),
         ("gi", &edit::insert_at_last_insert),

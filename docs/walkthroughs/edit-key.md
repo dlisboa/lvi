@@ -69,8 +69,9 @@ sequenceDiagram
    3. `src/core/changeset.rs:apply` walks the ops with one index and calls `Rope::remove(2..3)`.
       The rope updates the counts on the path to the root (see [rope.md](../rope.md) §4).
    4. `Cursors::map` moves every cursor through the changeset with `map_pos`.
-   5. `src/core/history.rs:record` stores the pair, and `end_step` pushes the step on the undo
-      stack and clears the redo stack.
+   5. `src/core/history.rs:record` stores the pair, and `end_step` closes the step. The step
+      becomes a new revision in the undo tree: a child of the current revision (see
+      [rope.md](../rope.md) §7.1).
 8. **Place the cursor.** `delete_range` sets the cursor to `clamp_normal(2)`: position 2, now the
    `d`. After `x` on the last char of a line, the clamp moves the cursor one char left.
 8. **Draw.** The next frame differs in the text row and the status line (`[+]`). The backend
@@ -78,9 +79,9 @@ sequenceDiagram
 
 ### `u` after `x`
 
-`edit::undo` calls `src/core/history.rs:undo`. It pops the step, applies the inverses in reverse
-order (`Insert "c"` at 2), pushes the step on the redo stack, and returns the cursors from before
-the step. `history_steps` clamps them and puts them in the view. `revision()` is again the
+`edit::undo` calls `src/core/history.rs:undo`. It goes to the parent revision: it applies the
+inverses of the step in reverse order (`Insert "c"` at 2), sets the `last_child` of the parent to
+the revision of `x` (for `<C-r>`), and returns the cursors from before the step. `history_steps` clamps them and puts them in the view. `revision()` is again the
 revision of the last save, so `[+]` goes away.
 
 ## 2. `cwfoo<Esc>`

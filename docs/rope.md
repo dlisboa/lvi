@@ -195,7 +195,7 @@ With this form, equal edits give equal changesets, and tests can compare changes
 | build: `identity`, `from_edits`, `insert`, `delete`, `replace` | `src/core/changeset.rs` |
 | use: `apply`, `invert`, `map_pos`, `is_empty` | `src/core/changeset.rs` |
 | canonical form: `push`, `merge_or_push` | `src/core/changeset.rs` |
-| history: `Step`, undo and redo | `src/core/history.rs` |
+| history: steps, the undo tree, undo, redo and `jump` | `src/core/history.rs` |
 | the full path from a key to a changeset | [walkthroughs/edit-key.md](walkthroughs/edit-key.md) (Task 1.9) |
 
 ## 7. Undo history
@@ -233,13 +233,51 @@ Rules:
 - A step without changes is dropped. A failed command does not add an empty undo entry.
 - `record` outside a step is a bug and panics. `Document::apply` (Task 1.7) opens a step when no
   step is open.
-- A new step clears the redo stack. The history is linear. There is no undo tree.
-- Each step gets a unique id. `revision()` gives the id of the newest step on the undo stack. A
-  document stores the revision at its last save. If the two are different, the document is
-  modified. The ids are unique, so a new branch after an undo never matches the saved revision:
+- A closed step becomes a **revision**: a node of the **undo tree**. See §7.1.
 
-| Action | Undo stack | `revision()` | Saved at 1: modified? |
+### 7.1 The undo tree
+
+Revision 0 is the root: the text at load. Each closed step adds a child to the current revision,
+and the child becomes the current revision. The number of a revision is its index in the list of
+revisions. Thus the numbers count up in the order of the changes (the sequence number of Vim), and
+a parent always has a smaller number than its child.
+
+```text
+  0 ── 1 ── 2 ── 3        after 3 changes, `u` `u` goes to 1
+            │
+            └─── 4        a new change at 1 adds child 4: 2 and 3 stay
+```
+
+| Key | Move | How |
+|---|---|---|
+| `u` | to the parent | apply the inverses of the step, in reverse order |
+| `<C-r>` | to `last_child` | apply the forward changesets of the child |
+| `g-`, `g+` | to the number one lower or one higher | `jump` |
+| `:undo` picker | to any revision | `jump` |
+
+- `last_child` is the child that redo goes to. A new change sets it to the new child. An undo sets
+  it to the child that the undo came from. Thus `u` then `<C-r>` always comes back.
+- `jump(target)` walks up from the current revision to the common ancestor (inverses), then down
+  to the target (forward changesets). A parent has a smaller number than its child, so the walk
+  moves the larger of the two numbers up until they meet. No set and no depth field are necessary.
+  Each parent on the path points its `last_child` at the path.
+- **Memory.** The tree stores changesets only, never a full text. A changeset holds the inserted
+  text and the lengths of the kept and deleted parts. The inverse holds the deleted text.
+  `text_at(id)` builds the text of any revision: clone the current rope (the clone shares all
+  nodes, see §4), then apply the changesets on the path. The `:undo` picker uses it for its
+  preview. It needs no cache: a text is built only for the revision that the picker shows.
+- `changed_lines(id)` gives the lines of a revision that its step changed. Each changeset gives
+  its changed ranges (`ChangeSet::changed_ranges`), and the later changesets of the step map them.
+- **Time.** The core has no clock. After each event, the app calls `History::stamp` with its
+  clock, and each new revision gets that time. Tests use a fake clock, so the times in the picker
+  are exact.
+- `revision()` is the number of the current revision. A document stores the revision at its last
+  save. If the two are different, the document is modified. A new change always gets a new number.
+  An undo back to the saved revision makes the document not modified again:
+
+| Action | Tree | `revision()` | Saved at 1: modified? |
 |---|---|---|---|
-| edit A | [1] | 1 | no |
-| `u` | [] | 0 | yes |
-| edit B | [2] | 2 | yes, B is not A |
+| edit A | 0 ── 1 | 1 | no |
+| `u` | 0 ── 1 | 0 | yes |
+| edit B | 0 ── 1, 0 ── 2 | 2 | yes, B is not A |
+| `g-` | 0 ── 1, 0 ── 2 | 1 | no, back at A |

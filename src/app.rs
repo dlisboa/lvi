@@ -204,6 +204,7 @@ impl<B: Backend> App<B> {
             }
         }
         self.editor.sync_views();
+        self.editor.stamp_history(self.clock.now());
         self.sync_lsp();
         self.layers.prune(&self.editor);
         self.layers.poll(self.clock.now());

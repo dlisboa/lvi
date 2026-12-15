@@ -35,6 +35,8 @@ pub static EDITS: &[&Command] = &[
     &edit::join_lines_raw,
     &edit::undo,
     &edit::redo,
+    &edit::earlier,
+    &edit::later,
     &edit::toggle_case_char,
     &edit::increment,
     &edit::decrement,

@@ -195,7 +195,37 @@ impl Document {
 
     /// Undo one step. Return the cursors from before it.
     pub fn undo(&mut self) -> Option<Cursors> {
-        let (cursors, applied) = self.history.undo(&mut self.text)?;
+        self.travel(History::undo)
+    }
+
+    /// Redo one step. Return the cursors from after it.
+    pub fn redo(&mut self) -> Option<Cursors> {
+        self.travel(History::redo)
+    }
+
+    /// Go to revision `id` of the undo tree. Return the cursors of the
+    /// last step on the path.
+    pub fn jump_to_revision(&mut self, id: usize) -> Option<Cursors> {
+        self.travel(|history, text| history.jump(id, text))
+    }
+
+    /// `g-` (`later` false) or `g+`: go `count` revisions back or forward
+    /// in time.
+    pub fn time_travel(&mut self, count: usize, later: bool) -> Option<Cursors> {
+        if later {
+            self.travel(|history, text| history.later(count, text))
+        } else {
+            self.travel(|history, text| history.earlier(count, text))
+        }
+    }
+
+    /// Move in the history with `go`, then map the marks and the other
+    /// positions through the applied changesets.
+    fn travel(
+        &mut self,
+        go: impl FnOnce(&mut History, &mut Rope) -> Option<(Cursors, Vec<ChangeSet>)>,
+    ) -> Option<Cursors> {
+        let (cursors, applied) = go(&mut self.history, &mut self.text)?;
         for cs in &applied {
             self.map_positions(cs);
         }
@@ -203,14 +233,9 @@ impl Document {
         Some(cursors)
     }
 
-    /// Redo one step. Return the cursors from after it.
-    pub fn redo(&mut self) -> Option<Cursors> {
-        let (cursors, applied) = self.history.redo(&mut self.text)?;
-        for cs in &applied {
-            self.map_positions(cs);
-        }
-        self.note_full_change();
-        Some(cursors)
+    /// The history revision at the last save (or load).
+    pub fn saved_revision(&self) -> usize {
+        self.saved_revision
     }
 
     /// True if the text differs from the last save (or from the load).

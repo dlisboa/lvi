@@ -715,6 +715,14 @@ impl Editor {
         }
     }
 
+    /// Give the time `now` to the new revisions of each undo tree. The
+    /// app calls this after each event, with its clock (fake in tests).
+    pub fn stamp_history(&mut self, now: std::time::Instant) {
+        for doc in self.docs.values_mut() {
+            doc.history.stamp(now);
+        }
+    }
+
     /// True if any document has changes that are not saved.
     pub fn any_modified(&self) -> bool {
         self.docs.values().any(Document::is_modified)

@@ -184,5 +184,6 @@ impl<B: Backend> App<B> {
 
 /// `u` and `<C-r>` change the text but are not changes that `.` repeats.
 fn is_history_command(resolved: &Resolved) -> bool {
-    matches!(resolved.what, Resolution::Command(c) if *c == edit::undo || *c == edit::redo)
+    let history = [&edit::undo, &edit::redo, &edit::earlier, &edit::later];
+    matches!(resolved.what, Resolution::Command(c) if history.iter().any(|h| *c == **h))
 }
