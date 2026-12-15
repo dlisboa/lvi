@@ -46,7 +46,6 @@ h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.08; letter-spacing: -.025
 h2 { font-size: 28px; letter-spacing: -.015em; margin: 0 0 12px; }
 h3 { font-size: 18px; margin: 28px 0 6px; }
 .lede { font-size: 19px; color: var(--mute); max-width: 68ch; }
-.eyebrow { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); font-weight: 600; }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 28px 0 32px; }
 .stat { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; text-decoration: none; color: inherit; box-shadow: var(--shadow); }
@@ -113,7 +112,7 @@ footer { color: var(--mute); font-size: 13.5px; border-top: 1px solid var(--rule
   <p class="lede">Each map shows what depends on what in vibi. The first map has modules. The second has types. The third has functions. Use them to answer two questions: <strong>what belongs together</strong>, and <strong>what is risky to change</strong>.</p>
   <div class="stats" id="stats"></div>
   <div class="prose">
-    <p class="eyebrow">Start here</p>
+    <h3 style="margin-top:0">Start here</h3>
     <ol class="steps">
       <li>Read <a href="#read">How to read</a> and <a href="#metrics">Metrics</a>. It takes two minutes.</li>
       <li>Open a map. Each one is a full-screen page. <strong>Click the biggest circle.</strong> The sidebar shows who uses it.</li>
@@ -124,7 +123,6 @@ footer { color: var(--mute); font-size: 13.5px; border-top: 1px solid var(--rule
 
 <section id="read">
   <div class="prose">
-    <p class="eyebrow">Orientation</p>
     <h2>How to read the maps</h2>
     <p>All three maps use the same visual language. Learn it once.</p>
   </div>
@@ -184,7 +182,6 @@ footer { color: var(--mute); font-size: 13.5px; border-top: 1px solid var(--rule
 
 <section id="metrics">
   <div class="prose">
-    <p class="eyebrow">Numbers</p>
     <h2>Metrics</h2>
     <p>Every node has four numbers. They are in the side panel, in the tooltip and in the JSON files.</p>
   </div>
@@ -244,7 +241,6 @@ footer { color: var(--mute); font-size: 13.5px; border-top: 1px solid var(--rule
 
 <section id="maps">
   <div class="prose">
-    <p class="eyebrow">Open a map</p>
     <h2>The three maps</h2>
     <p>Each map is a full-screen page with its own text (<em>About this map</em>: what an edge means, what to look for, the caveats of that map).</p>
   </div>
@@ -269,7 +265,6 @@ footer { color: var(--mute); font-size: 13.5px; border-top: 1px solid var(--rule
 
 <section id="caveats">
   <div class="prose">
-    <p class="eyebrow">Read this before you decide</p>
     <h2>Caveats that apply to all three maps</h2>
     <div class="callout warn"><p class="t">The blast radius is a ceiling.</p><p>It counts <em>every path</em> of uses. A real change usually breaks only a part: a private change breaks nothing, a rename breaks every direct user, a change of behavior can break things the compiler cannot see. Use the number to compare nodes, not to predict an outage.</p></div>
     <ul>
@@ -287,7 +282,6 @@ footer { color: var(--mute); font-size: 13.5px; border-top: 1px solid var(--rule
 
 <section id="data">
   <div class="prose">
-    <p class="eyebrow">Beyond the pictures</p>
     <h2>Query the data</h2>
     <p>The task also writes <code>modules.json</code>, <code>types.json</code> and <code>functions.json</code> next to the pictures. Each node has its metrics, and each edge has a weight and kinds. Use any tool. For example, with <code>jq</code>:</p>
 <pre><code># the ten functions with the widest blast radius
