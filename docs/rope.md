@@ -230,6 +230,8 @@ Rules:
   that does nothing. The step closes when the session ends and no `begin_step` level is open. With
   levels, `o` opened two levels and `<Esc>` closed one: the step stayed open, and all later
   changes joined it. One `u` then undid all of them.
+- An undo, a redo or a jump closes the open step, but keeps the session. After `<C-o>u` in insert
+  mode, the typing until `<Esc>` is again one step.
 - A step without changes is dropped. A failed command does not add an empty undo entry.
 - `record` outside a step is a bug and panics. `Document::apply` (Task 1.7) opens a step when no
   step is open.

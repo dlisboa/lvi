@@ -206,3 +206,24 @@ fn undo_picker_snapshot() {
     h.keys("g+:undo<CR>");
     h.assert_screen("undo_tree");
 }
+
+#[test]
+fn undo_with_ctrl_o_keeps_the_insert_session_one_step() {
+    let mut h = Harness::new("|a");
+    h.keys("xib<Esc>");
+    assert_eq!(text(&h), "b");
+    h.keys("ix<C-o>uyz<Esc>");
+    assert_eq!(text(&h), "yzb");
+    h.keys("u");
+    assert_eq!(text(&h), "b", "the typing after <C-o>u is one step");
+}
+
+#[test]
+fn undo_picker_from_ctrl_o_jumps() {
+    let mut h = Harness::new("|a");
+    h.keys("xib<Esc>ix<C-o>:undo<CR>");
+    assert!(h.app.layers.has("undo-tree"));
+    h.keys("G<CR>");
+    assert_eq!(text(&h), "a");
+    assert!(!step_open(&h));
+}

@@ -115,8 +115,9 @@ sequenceDiagram
   `anchor` is `Some` only in visual modes. This is the main departure from Helix.
 - `Cursors { list: Vec<Cursor>, primary: usize }`, always sorted, never overlapping. A single cursor
   is just a list of length 1, so multi-cursor support is there from day one.
-- Undo is a stack of **steps**. A step is a list of `(changeset, inverse)` pairs plus cursors before
-  and after. An insert-mode session (from `i` to `Esc`) is one step, as in vi.
+- Undo is a tree of **steps** (see `docs/rope.md` §7). A step is a list of `(changeset, inverse)`
+  pairs plus cursors before and after. An insert-mode session (from `i` to `Esc`) is one step, as
+  in vi. A change after an undo starts a new branch; `g-`, `g+` and `:undo` reach every branch.
 
 ### 5.4 The vi grammar engine
 

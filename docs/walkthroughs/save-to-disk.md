@@ -98,8 +98,10 @@ If a step fails, `write_atomic` removes the temporary file and returns the error
 ### 8. Mark the buffer as saved
 
 `save` calls `mark_saved`: the document stores `History::revision()` as its saved revision. Then
-`is_modified()` is false, and the status line drops `[+]`. Because revisions are unique (see
-[rope.md](../rope.md) §7), an undo to an older state after the save makes the buffer modified again.
+`is_modified()` is false, and the status line drops `[+]`. A revision is a node of the undo tree,
+and its number is unique (see [rope.md](../rope.md) §7.1). An undo to an older state after the save
+makes the buffer modified again, and a redo (or `g+`) back to the saved revision makes it not
+modified.
 `save` also stores the new modification time, for the check in step 5 of the next save.
 
 A buffer with no path (a new buffer) takes the path of `:w path`. A `:w other.txt` on a buffer that

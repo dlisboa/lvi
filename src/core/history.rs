@@ -216,8 +216,15 @@ impl History {
     /// Close the open step now, with its start cursors as its end cursors.
     /// End all `begin_step` levels and the session.
     pub fn close(&mut self) {
-        self.depth = 0;
         self.session = false;
+        self.close_step();
+    }
+
+    /// Close the open step now and end all `begin_step` levels, but keep
+    /// the session. An undo in insert mode (`<C-o>u`) uses this: the
+    /// typing after it is again one step, until `<Esc>`.
+    fn close_step(&mut self) {
+        self.depth = 0;
         if let Some(step) = &self.open {
             let cursors = step.cursors_before.clone();
             self.commit(&cursors);
@@ -229,9 +236,9 @@ impl History {
     /// in order, or `None` at the root. The caller maps other positions
     /// through the changesets.
     ///
-    /// If a step is open, close it first.
+    /// If a step is open, close it first. A session stays open.
     pub fn undo(&mut self, text: &mut Rope) -> Option<Travel> {
-        self.close();
+        self.close_step();
         (self.current != 0).then(|| self.jump_to(self.parent_of(self.current), text))
     }
 
@@ -239,7 +246,7 @@ impl History {
     /// child). Return the cursors from after its step and the applied
     /// changesets, or `None` if the current revision has no child.
     pub fn redo(&mut self, text: &mut Rope) -> Option<Travel> {
-        self.close();
+        self.close_step();
         let child = self.revisions[self.current].last_child?;
         Some(self.jump_to(child, text))
     }
@@ -247,20 +254,20 @@ impl History {
     /// Go to revision `target` on `text`, across branches. Return `None`
     /// if `target` does not exist or is the current revision.
     pub fn jump(&mut self, target: usize, text: &mut Rope) -> Option<Travel> {
-        self.close();
+        self.close_step();
         (target < self.revisions.len() && target != self.current)
             .then(|| self.jump_to(target, text))
     }
 
     /// `g-`: go `count` revisions back in time, by number.
     pub fn earlier(&mut self, count: usize, text: &mut Rope) -> Option<Travel> {
-        self.close();
+        self.close_step();
         self.jump(self.current.saturating_sub(count), text)
     }
 
     /// `g+`: go `count` revisions forward in time, by number.
     pub fn later(&mut self, count: usize, text: &mut Rope) -> Option<Travel> {
-        self.close();
+        self.close_step();
         let last = self.revisions.len() - 1;
         self.jump(self.current.saturating_add(count).min(last), text)
     }
@@ -591,6 +598,25 @@ mod tests {
         assert!(!history.is_open());
         history.undo(&mut text);
         assert_eq!(text, "");
+    }
+
+    #[test]
+    fn undo_in_a_session_keeps_the_session() {
+        let mut text = Rope::from_str("a");
+        let mut history = History::default();
+        history.begin_session(&Cursors::single(0));
+        edit(&mut history, &mut text, ChangeSet::insert(1, 0, "x"));
+        history.undo(&mut text);
+        assert!(history.in_session());
+        for (i, s) in ["y", "z"].into_iter().enumerate() {
+            history.begin_step(&Cursors::single(i));
+            edit(&mut history, &mut text, ChangeSet::insert(i + 1, i, s));
+            history.end_step(&Cursors::single(i + 1));
+        }
+        history.end_session(&Cursors::single(2));
+        assert_eq!(text, "yza");
+        history.undo(&mut text);
+        assert_eq!(text, "a", "y and z are one step");
     }
 
     #[test]

@@ -21,7 +21,6 @@ use crate::core::position::clamp_normal;
 use crate::editor::document::DocId;
 use crate::editor::layout::Dir;
 use crate::editor::lsp_state::Severity;
-use crate::editor::mode::Mode;
 use crate::editor::quickfix::QuickfixItem;
 use crate::editor::{Editor, PickerRequest};
 use crate::event::Event;
@@ -129,14 +128,11 @@ impl PickerItem for Entry {
 }
 
 /// `<CR>` in the `:undo` picker: go to `revision` of `doc`, if it is
-/// still the focused document. An insert session (`<C-o>:undo`) ends
-/// first, else its step would take the jump.
+/// still the focused document. The jump closes an open step first
+/// (`History::jump`).
 fn jump_to_revision(ed: &mut Editor, doc: DocId, revision: usize) {
     if ed.current().1.id != doc || !ed.check_modifiable() {
         return;
-    }
-    if matches!(ed.mode, Mode::Insert | Mode::Replace) {
-        ed.exit_insert();
     }
     let (view, document) = ed.current_mut();
     if let Some(cursors) = document.jump_to_revision(revision) {
