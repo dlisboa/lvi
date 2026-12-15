@@ -258,7 +258,7 @@ cursor shape per mode. The headless harness, snapshots, the pty e2e test and `xt
   `:b N` `:bn` `:bp` `:bd`, `:e#`/`Ctrl-^`, `:wa` `:qa` `:wqa`, `:cd` `:pwd`, history in the
   command line (Up/Down) and Tab completion of commands and paths.
 - **2C, the Helix niceties, with vi keys:**
-  - Surround (vim-surround keys): `ys{motion}{char}`, `yss`, `ds{char}`, `cs{old}{new}`, visual `S{char}`.
+  - Surround: `s{motion}{char}`, `ss`, `S`, `ds{char}`, `cs{old}{new}`, visual `s{char}` and `S{char}`. There is no `ys`.
   - Multiple cursors: `Ctrl-n` adds a cursor at the next match of the word or selection (`Ctrl-n`
     again for more, `Ctrl-x` skips one), `Alt-j`/`Alt-k` add a cursor below/above, `Ctrl-v` + `I`/`A`,
     `:s`-free `gC` "cursor at every match in the selection". Every normal/insert command runs at

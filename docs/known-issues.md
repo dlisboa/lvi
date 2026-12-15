@@ -13,7 +13,7 @@ task that removes it.
 | A count on an insert command (`3ihi<Esc>`) repeats only the typed text, not arrow keys in the session. `.` repeats the full session. | open |
 | `.` does not repeat a visual-mode command or a `/` search after an operator. | open |
 | In a buffer without a final line break, deleting all text of the last line removes that line (`a⏎b` → `x` on `b` → `a⏎`). | open |
-| `.` does not repeat a surround with a tag (`ysiwt`, `cs"t`): the change happens after the prompt, not in the repeated command. | open |
+| `.` does not repeat a surround with a tag (`siwt`, `cs"t`): the change happens after the prompt, not in the repeated command. | open |
 | A file that is not saved yet has no language server: `didOpen` needs a path. | open |
 | `:copen` lists the quickfix items on the message line, not in a window. | Phase 3 |
 | The help window shows `\|tag\|` links with their bars and with line numbers; it is a normal buffer that you can edit. | Phase 3 (help styling) |

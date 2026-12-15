@@ -68,8 +68,9 @@ pub enum Action {
         /// True for `/`.
         forward: bool,
     },
-    /// `s` after an operator: `ys` starts the surround operator, `ds`
-    /// and `cs` wait for the delimiter chars (see `Pending::surround`).
+    /// `s` after an operator: `ss` is the surround operator on the line,
+    /// `ds` and `cs` wait for the delimiter chars (see `Pending::surround`).
+    /// In normal mode, `S` is the line form of the surround operator.
     Surround,
 }
 
@@ -92,7 +93,7 @@ impl Action {
             Action::Operator(Operator::Filter) => "Filter lines through a shell command (operator)",
             Action::Operator(Operator::Surround) => "Surround (operator)",
             Action::Operator(Operator::Format) => "Format with the language server (operator)",
-            Action::Surround => "Surround: ys{motion}{c}, yss{c}, ds{c}, cs{old}{new}",
+            Action::Surround => "Surround: ss{c}, S{c}, ds{c}, cs{old}{new}",
             Action::AwaitChar(CharTarget::Mark { exact: false }) => "Line of mark (')",
             Action::AwaitChar(CharTarget::Mark { exact: true }) => "Position of mark (`)",
             Action::AwaitChar(CharTarget::Find {

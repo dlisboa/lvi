@@ -20,10 +20,14 @@
 //!   lines. For a two-key operator, its last key also works: `gUU`, `g~~`.
 //! - `<Esc>` cancels any pending keys. An unknown key cancels silently.
 //! - A command after an operator cancels: vi has no `d` + `x`.
-//! - Surround (`Pending::surround`): `s` after `y` changes the operator to
-//!   `Operator::Surround`, and the resolved command then waits for one
-//!   more char (`ysiw)`). `yss` is the surround operator on the line. `s`
-//!   after `d` waits for one char (`ds)`), after `c` for two (`cs)]`).
+//! - Surround: `s` in normal mode is the operator `Operator::Surround`.
+//!   The resolved command then waits for one more char (`siw)`). In the
+//!   operator-pending map, `s` is `Action::Surround` (`Pending::surround`):
+//!   `ss` is the surround operator on the line, `ds` waits for one char
+//!   (`ds)`), and `cs` waits for two (`cs)]`). After `y`, `s` cancels.
+//! - After the surround operator, which-key shows only the text-object
+//!   groups `a` and `i` (`Waiting::Objects`). The other motions
+//!   (`sw"`, `s$'`) work, but the popup does not show them.
 
 use super::key::{KeyCode, KeyEvent};
 use super::keymap::{Action, CharTarget, Keymap, Keymaps, Lookup, Node};
@@ -103,6 +107,9 @@ impl Resolution {
 pub enum Waiting<'a> {
     /// The next key of a group: its label and node.
     Group(&'static str, &'a Node),
+    /// The range of the surround operator: the operator-pending root.
+    /// Which-key shows only its text-object groups `a` and `i`.
+    Objects(&'a Node),
     /// A register name, after `"`.
     Register,
     /// A mark name, after `'` or `` ` ``.
@@ -159,10 +166,10 @@ impl Pending {
             (false, false) => &maps.normal,
         };
         if self.keys.is_empty() {
-            return self
-                .operator
-                .is_some()
-                .then_some(Waiting::Group("motion", map.root()));
+            return match self.operator? {
+                Operator::Surround => Some(Waiting::Objects(map.root())),
+                _ => Some(Waiting::Group("motion", map.root())),
+            };
         }
         match map.lookup(&self.keys) {
             Lookup::Prefix(node @ Node::Group { label, .. }) => Some(Waiting::Group(label, node)),
@@ -283,10 +290,6 @@ impl Pending {
     fn surround(&mut self, op: Operator) -> Step {
         self.keys.clear();
         let target = match op {
-            Operator::Yank => {
-                self.operator = Some(Operator::Surround);
-                return Step::Wait;
-            }
             Operator::Surround => return self.run(Resolution::OperatorLine(op), None),
             Operator::Delete => CharTarget::Command(&surround::delete_surround),
             Operator::Change => CharTarget::TwoChars(&surround::change_surround),
@@ -507,17 +510,33 @@ mod tests {
 
     #[test]
     fn surround_keys() {
-        assert_eq!(push_all("ysiw"), Step::Wait);
-        let r = resolved("ysiw)");
+        assert_eq!(push_all("siw"), Step::Wait);
+        let r = resolved("siw)");
         assert_eq!(r.char_arg, Some(')'));
         assert_eq!(r.what.operator(), Some(Operator::Surround));
         assert_eq!(
-            resolved("yss\"").what,
+            resolved("ss\"").what,
             Resolution::OperatorLine(Operator::Surround)
         );
         let r = resolved("cs)]");
         assert_eq!((r.char_arg, r.char_arg2), (Some(')'), Some(']')));
         assert_eq!(resolved("ds'").char_arg, Some('\''));
-        assert_eq!(push_all("ys<Esc>"), Step::Cancel);
+        assert_eq!(push_all("s<Esc>"), Step::Cancel);
+    }
+
+    #[test]
+    fn ys_cancels() {
+        assert_eq!(push_all("ys"), Step::Cancel);
+    }
+
+    #[test]
+    fn surround_waits_for_an_object_group() {
+        let maps = default_keymaps();
+        let mut pending = Pending::default();
+        pending.push(parse_keys("s").expect("ok")[0], &maps, false);
+        assert!(matches!(
+            pending.waiting(&maps, false),
+            Some(Waiting::Objects(_))
+        ));
     }
 }

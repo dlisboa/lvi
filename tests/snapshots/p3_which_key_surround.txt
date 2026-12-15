@@ -1,0 +1,15 @@
+cursor: Some((4, 0)) Block
+  1 line one
+  2 line two
+~
+~
+~
+~
+~
+~
+~                                             ╭─ surround ─╮
+~                                             │ a  +around │
+~                                             │ i  +inner  │
+~                                             ╰────────────╯
+ NOR  [No Name]                                     1:1 50%
+

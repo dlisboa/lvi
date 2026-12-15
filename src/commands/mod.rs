@@ -140,7 +140,7 @@ pub enum Operator {
     Filter,
     /// `gq`: format the lines with the language server.
     Format,
-    /// `ys`: add delimiters around the range. The char comes after the
+    /// `s`: add delimiters around the range. The char comes after the
     /// motion (`Editor::op_char`).
     Surround,
 }

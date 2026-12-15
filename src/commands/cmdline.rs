@@ -12,7 +12,7 @@
 //! | `<CR>` | submit (and add to the history) |
 //! | `<Esc>` | cancel |
 //!
-//! The prefix `<` is the tag prompt of surround (`ysiwt`), and `r` is the
+//! The prefix `<` is the tag prompt of surround (`siwt`), and `r` is the
 //! rename prompt of the language server (`<Space>r`). They have no
 //! history.
 //!

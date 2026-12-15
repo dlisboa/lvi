@@ -198,6 +198,7 @@ within `Options::which_key_delay_ms` (300 ms), `App::tick` opens a `WhichKey` la
 |---|---|
 | the next key of a group (`g`, `z`, `<C-w>`, `i`, `a` …) | each child key with the doc of its action, or `+label` for a group |
 | a motion, after an operator | the operator-pending map: motions, text objects |
+| a motion, after the surround operator `s` | only the groups `a` (around) and `i` (inner) (`Waiting::Objects`); the other motions work but are not listed |
 | a register, after `"` | the registers that hold text, with a preview |
 | a mark, after `'` or `` ` `` | the marks, with their line |
 

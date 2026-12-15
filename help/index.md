@@ -27,7 +27,7 @@ Examples: `:help bd`, `:help dd`, `:help <C-w>s`, `:help v_S`,
 |insert|         insert mode and its keys
 |registers|      where yanked and deleted text goes
 |macros|         record and play keys: `q`, `@`, `.`
-|surround|       `ys`, `ds`, `cs`: add and change delimiters
+|surround|       `s`, `ds`, `cs`: add and change delimiters
 |multicursor|    several cursors and selections
 
 ## Commands, files and windows

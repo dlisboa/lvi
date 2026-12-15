@@ -1,9 +1,12 @@
-# S in visual mode: surround the selection
+# s, S in visual mode: surround the selection
 
-`S{char}`
+`s{char}`, `S{char}`
 
-Add the delimiters of {char} around the selection: `veS)` gives `(word)`.
-A linewise selection gets them around its text, without the indent.
-`S(` adds spaces inside: `( word )`. `St` asks for a tag.
+Add the delimiters of {char} around the selection, then go back to
+normal mode: `ves)` gives `(word)`. Visual `s` does not change the text
+and does not start insert mode. A linewise selection gets the delimiters
+around its text, without the indent. `s(` adds spaces inside:
+`( word )`. `st` asks for a tag. With several selections, each one gets
+the delimiters.
 
 See also: |surround|
