@@ -15,6 +15,7 @@ Use `vibi` in all new code, docs and commit messages.
 ```sh
 cargo xtask check        # fmt --check, clippy -D warnings, all tests
 cargo test               # tests only
+cargo xtask graph        # SVG and JSON graphs of modules, types, calls (docs/graph.md)
 UPDATE_SNAPSHOTS=1 cargo test   # rewrite screen snapshots (review the diff)
 ```
 

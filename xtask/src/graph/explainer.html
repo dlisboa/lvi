@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vibi code graphs</title>
+<style>
+:root {
+  --bg: #0d1117; --panel: #151b23; --panel-2: #1b232d; --ink: #e6edf3; --mute: #9aa4af;
+  --rule: #2a323c; --accent: #6cb6ff; --hot: #ff8a4c; --cool: #4cc9c0; --ok: #7ee787;
+  --code-bg: #1b232d; --shadow: 0 1px 0 rgba(255,255,255,.03), 0 8px 24px rgba(0,0,0,.35);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #fbfbfa; --panel: #ffffff; --panel-2: #f3f4f2; --ink: #1f2328; --mute: #5d6670;
+    --rule: #dcdfe3; --accent: #0b62c4; --hot: #c4480c; --cool: #0a7d77; --ok: #1a7f37;
+    --code-bg: #eef0ef; --shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.06);
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.6 ui-sans-serif, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--accent); }
+code, kbd, .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .9em; }
+code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+kbd { background: var(--code-bg); border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 .35em; }
+pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+pre code { background: none; padding: 0; }
+
+nav.top {
+  position: sticky; top: 0; z-index: 20; display: flex; gap: 4px; align-items: center; flex-wrap: wrap;
+  padding: 10px 24px; background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--rule);
+}
+nav.top strong { margin-right: 12px; letter-spacing: -.01em; }
+nav.top a { color: var(--mute); text-decoration: none; padding: 4px 10px; border-radius: 999px; font-size: 14px; }
+nav.top a:hover { color: var(--ink); background: var(--panel-2); }
+
+main { max-width: 1480px; margin: 0 auto; padding: 0 24px 80px; }
+.prose { max-width: 76ch; }
+section { padding-top: 56px; }
+h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.08; letter-spacing: -.025em; margin: 56px 0 16px; }
+h2 { font-size: 28px; letter-spacing: -.015em; margin: 0 0 12px; }
+h3 { font-size: 18px; margin: 28px 0 6px; }
+.lede { font-size: 19px; color: var(--mute); max-width: 68ch; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 28px 0 32px; }
+.stat { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; text-decoration: none; color: inherit; box-shadow: var(--shadow); }
+.stat:hover { border-color: var(--accent); }
+.stat b { display: block; font-size: 30px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--mute); font-size: 14px; }
+.stat em { font-style: normal; display: block; margin-top: 6px; font-size: 13px; color: var(--mute); }
+
+ol.steps { padding-left: 1.2em; }
+ol.steps li { margin: 4px 0; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 16px 0; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; }
+.card h4 { margin: 0 0 4px; font-size: 15px; }
+.card p { margin: 0; font-size: 14.5px; color: var(--mute); }
+.card .def { font-size: 13px; color: var(--ink); margin-top: 8px; }
+
+table.plain { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+table.plain th, table.plain td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+table.plain th { color: var(--mute); font-weight: 600; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; }
+
+.callout { border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule)); background: color-mix(in srgb, var(--accent) 7%, var(--panel)); padding: 12px 16px; border-radius: 10px; margin: 16px 0; max-width: 76ch; }
+.callout.warn { border-color: color-mix(in srgb, var(--hot) 45%, var(--rule)); background: color-mix(in srgb, var(--hot) 8%, var(--panel)); }
+.callout p { margin: 4px 0; }
+.callout .t { font-weight: 650; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.callout.warn .t { color: var(--hot); }
+
+figure { margin: 16px 0; }
+figure svg { max-width: 100%; height: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; }
+figcaption { color: var(--mute); font-size: 13.5px; margin-top: 6px; max-width: 76ch; }
+
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+
+.maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 20px 0; }
+.mapcard { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--rule); border-radius: 14px; padding: 18px 20px; text-decoration: none; color: inherit; box-shadow: var(--shadow); }
+.mapcard:hover { border-color: var(--accent); }
+.mapcard h3 { margin: 0 0 4px; font-size: 22px; letter-spacing: -.015em; }
+.mapcard .nums { color: var(--mute); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.mapcard p { margin: 10px 0 0; font-size: 14.5px; }
+.mapcard .snap { color: var(--mute); font-size: 13.5px; margin-top: auto; padding-top: 12px; }
+.mapcard .open { margin-top: 14px; color: var(--accent); font-weight: 600; font-size: 14.5px; }
+footer { color: var(--mute); font-size: 13.5px; border-top: 1px solid var(--rule); margin-top: 64px; padding-top: 18px; }
+#err { display: none; background: #5a1d1d; color: #fff; padding: 10px 16px; font-family: ui-monospace, monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="err"></div>
+<nav class="top">
+  <strong>vibi code graphs</strong>
+  <a href="#read">How to read</a>
+  <a href="#metrics">Metrics</a>
+  <a href="#maps">The maps</a>
+  <a href="modules.html">Modules ↗</a>
+  <a href="types.html">Types ↗</a>
+  <a href="functions.html">Functions ↗</a>
+  <a href="#caveats">Caveats</a>
+  <a href="#data">Data</a>
+</nav>
+
+<main>
+<header>
+  <h1>Three maps of the same code</h1>
+  <p class="lede">Each map shows what depends on what in vibi. The first map has modules. The second has types. The third has functions. Use them to answer two questions: <strong>what belongs together</strong>, and <strong>what is risky to change</strong>.</p>
+  <div class="stats" id="stats"></div>
+  <div class="prose">
+    <h3 style="margin-top:0">Start here</h3>
+    <ol class="steps">
+      <li>Read <a href="#read">How to read</a> and <a href="#metrics">Metrics</a>. It takes two minutes.</li>
+      <li>Open a map. Each one is a full-screen page. <strong>Click the biggest circle.</strong> The sidebar shows who uses it.</li>
+      <li>The orange rings are the <em>blast radius</em>: everything that can be reached from the circle by following uses backwards. Switch to <em>Depends on</em> to see the other direction. Use ◀ ▶ (or the browser’s Back button) to return to what you saw before.</li>
+    </ol>
+  </div>
+</header>
+
+<section id="read">
+  <div class="prose">
+    <h2>How to read the maps</h2>
+    <p>All three maps use the same visual language. Learn it once.</p>
+  </div>
+  <div class="two">
+    <div class="prose">
+      <h3>Arrows mean “depends on”</h3>
+      <p>An arrow <strong>A → B</strong> means that A uses something that B defines. If B changes, A can break. The arrowhead points at the thing that is depended on. Follow arrows to go <em>down</em> to the foundations. Follow them backwards to find the code that a change can hurt.</p>
+      <h3>Circle size means “many things use me”</h3>
+      <p>The area of a circle grows with its <strong>fan-in</strong>: the number of other nodes that use it directly. A big circle with many arrowheads on it is a foundation. A small circle with many arrows leaving it is a consumer.</p>
+      <h3>Colors and bubbles are groups</h3>
+      <p>In the module and type maps, a color is a top-level module (<code>core</code>, <code>editor</code>, <code>ui</code>…). In the function map, a bubble is a type (for methods) or a module (for free functions), and the color is the top-level module of its code.</p>
+      <h3>Lines</h3>
+      <p>A thicker, darker line means more uses between the same two nodes. A dashed line, in the type map, is the weaker relation: a method takes or returns the type, but no field holds it. A line that bends is only a drawing aid: two opposite arrows bend to opposite sides so you can tell them apart.</p>
+      <h3>Position is not a measure</h3>
+      <p>A <em>force layout</em> places the nodes. Groups that talk a lot end up near each other. That is all it says. Do not read “up” as “higher level” or a long distance as “far apart in design”. Judge by the arrows and the numbers.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 520 330" width="520" role="img" aria-label="A legend: a group bubble, two circles and an arrow">
+        <defs><marker id="lg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0.5,0.8 L7.2,4 L0.5,7.2 z" fill="#6cb6ff"/></marker></defs>
+        <circle cx="170" cy="150" r="125" fill="#6cb6ff" fill-opacity=".07" stroke="#6cb6ff" stroke-opacity=".4"/>
+        <text x="170" y="20" text-anchor="middle" font-size="12" font-weight="700" letter-spacing=".06em" fill="#6cb6ff" font-family="sans-serif">GROUP (TOP-LEVEL MODULE)</text>
+        <circle cx="105" cy="105" r="9" fill="#6cb6ff"/><text x="105" y="132" text-anchor="middle" font-size="11" fill="currentColor" font-family="sans-serif">cmdline</text>
+        <circle cx="130" cy="215" r="9" fill="#6cb6ff"/><text x="130" y="242" text-anchor="middle" font-size="11" fill="currentColor" font-family="sans-serif">picker</text>
+        <circle cx="230" cy="150" r="32" fill="#6cb6ff"/><text x="230" y="205" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor" font-family="sans-serif">style</text>
+        <path d="M114,108 Q160,100 196,140" stroke="#6cb6ff" stroke-width="1.6" fill="none" marker-end="url(#lg)" stroke-opacity=".8"/>
+        <path d="M139,211 Q180,205 203,172" stroke="#6cb6ff" stroke-width="2.6" fill="none" marker-end="url(#lg)" stroke-opacity=".8"/>
+        <circle cx="420" cy="90" r="9" fill="#e6a23c"/><text x="420" y="116" text-anchor="middle" font-size="11" fill="currentColor" font-family="sans-serif">editor</text>
+        <path d="M411,92 Q330,95 270,140" stroke="#e6a23c" stroke-width="1.6" fill="none" marker-end="url(#lg)" stroke-opacity=".8"/>
+        <g font-size="12" font-family="sans-serif" fill="currentColor">
+          <text x="330" y="205">① arrow = “uses” (A → B)</text>
+          <text x="330" y="225">② big circle = many users</text>
+          <text x="330" y="245">③ thick line = many uses</text>
+          <text x="330" y="265">④ color = top-level module</text>
+          <text x="330" y="285">⑤ bubble = group</text>
+        </g>
+      </svg>
+      <figcaption>Two modules in <code>ui</code> use <code>style</code>. <code>style</code> is also used from <code>editor</code>. A change in <code>style</code> reaches all three.</figcaption>
+    </figure>
+  </div>
+
+  <div class="prose">
+    <h3>What you can do in a map</h3>
+    <table class="plain">
+      <tr><th>Action</th><th>Result</th></tr>
+      <tr><td>Hover a circle</td><td>Shows its direct neighbors and a tooltip with its numbers.</td></tr>
+      <tr><td>Click a circle</td><td>Selects it. The sidebar shows the details, and the rings show its blast radius. <kbd>Esc</kbd> clears.</td></tr>
+      <tr><td>Click an item in the sidebar</td><td>Selects that node and moves the view to it.</td></tr>
+      <tr><td>◀ ▶ in the sidebar, <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd>, or the browser’s Back and Forward</td><td>Goes through your earlier selections. Each click on a node, a group or a color is one step.</td></tr>
+      <tr><td>Click a group name on the map, or a color chip</td><td>Shows the group, its members and its links to other groups.</td></tr>
+      <tr><td>Drag, scroll, <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + scroll, pinch</td><td>Drag or scroll moves the map. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + scroll or a pinch zooms. At a high zoom level, all labels appear.</td></tr>
+      <tr><td><kbd>S</kbd> or the <em>Sidebar</em> button</td><td>Hides the sidebar, and the map takes the full width.</td></tr>
+      <tr><td>Search box</td><td>Finds a node by name.</td></tr>
+      <tr><td>Address bar</td><td>The link to a selection (<code>types.html#n42</code>) is stable for one run of the task. Send it to a colleague who has the same files.</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="metrics">
+  <div class="prose">
+    <h2>Metrics</h2>
+    <p>Every node has four numbers. They are in the side panel, in the tooltip and in the JSON files.</p>
+  </div>
+  <div class="cards">
+    <div class="card"><h4>Fan-in</h4><p>The number of <em>different</em> nodes that use this node directly.</p><p class="def">High fan-in: many places depend on the shape of this node. Changing its interface is expensive.</p></div>
+    <div class="card"><h4>Fan-out</h4><p>The number of different nodes that this node uses directly.</p><p class="def">High fan-out: the node knows a lot. It is exposed to changes in all of them. It is often an orchestrator.</p></div>
+    <div class="card"><h4>Blast radius</h4><p>The number of nodes that use this node directly <em>or through a chain</em> of other nodes. It counts every node that has a path of arrows to this node.</p><p class="def">The size of the set that a change <em>can</em> reach. This is a ceiling, not a prediction.</p></div>
+    <div class="card"><h4>Closeness</h4><p>Harmonic closeness centrality, from 0 to 1. For each other node, take 1 ÷ (the shortest distance, ignoring arrow direction). The average of these is the closeness.</p><p class="def">High closeness: the node is a short walk from most of the code. It is a connector. It does not mean that it is important or risky.</p></div>
+  </div>
+
+  <div class="two">
+    <div class="prose">
+      <h3>A worked example</h3>
+      <p>Take four nodes. A and B use C. C uses D.</p>
+      <table class="plain">
+        <tr><th>Node</th><th>Fan-in</th><th>Fan-out</th><th>Blast radius</th><th>Closeness</th></tr>
+        <tr><td>A</td><td>0</td><td>1</td><td>0</td><td>0.67</td></tr>
+        <tr><td>B</td><td>0</td><td>1</td><td>0</td><td>0.67</td></tr>
+        <tr><td>C</td><td>2</td><td>1</td><td>2</td><td>1.00</td></tr>
+        <tr><td>D</td><td>1</td><td>0</td><td>3</td><td>0.67</td></tr>
+      </table>
+      <p>D has a fan-in of only 1, but its blast radius is 3: C uses it, and A and B use C. This is why the two numbers are both useful. <strong>Fan-in</strong> measures the direct pull. <strong>Blast radius</strong> measures the reach through layers.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 420 250" width="420" role="img" aria-label="Four nodes: A and B point to C, C points to D">
+        <defs><marker id="m2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0.5,0.8 L7.2,4 L0.5,7.2 z" fill="#9aa4af"/></marker></defs>
+        <g stroke="#9aa4af" stroke-width="2" fill="none" marker-end="url(#m2)">
+          <path d="M70,60 L168,112" marker-end="url(#m2)"/><path d="M70,190 L168,138" marker-end="url(#m2)"/><path d="M222,125 L316,125" marker-end="url(#m2)"/>
+        </g>
+        <g font-family="sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#0d1117">
+          <circle cx="50" cy="50" r="20" fill="#6cb6ff"/><text x="50" y="56">A</text>
+          <circle cx="50" cy="200" r="20" fill="#6cb6ff"/><text x="50" y="206">B</text>
+          <circle cx="195" cy="125" r="27" fill="#e6a23c"/><text x="195" y="131">C</text>
+          <circle cx="345" cy="125" r="20" fill="#ff8a4c"/><text x="345" y="131">D</text>
+        </g>
+        <text x="345" y="170" font-family="sans-serif" font-size="12" text-anchor="middle" fill="currentColor">blast radius 3</text>
+        <text x="195" y="175" font-family="sans-serif" font-size="12" text-anchor="middle" fill="currentColor">fan-in 2</text>
+      </svg>
+      <figcaption>Select D in a real map, in the mode <em>Who depends on it</em>. The rings run outward: C is at depth 1, A and B at depth 2.</figcaption>
+    </figure>
+  </div>
+
+  <div class="prose">
+    <h3>Typical shapes</h3>
+    <table class="plain">
+      <tr><th>Fan-in</th><th>Fan-out</th><th>Name in the panel</th><th>What it usually is</th></tr>
+      <tr><td>High</td><td>Low</td><td><b>Foundation</b></td><td>A small shared piece (a position type, a style). Stable by design. Costly to change.</td></tr>
+      <tr><td>Low</td><td>High</td><td><b>Orchestrator</b></td><td>Wiring code, an entry point, a command table. Cheap to change. Exposed to everything it calls.</td></tr>
+      <tr><td>High</td><td>High</td><td><b>Hub</b></td><td>Both a dependency and a dependent. Changes spread in both directions. Look here first for a split.</td></tr>
+      <tr><td>Zero</td><td>Some</td><td><b>Leaf consumer</b></td><td>Nothing in the map uses it. An entry point, a test helper, or code that is only reached through a trait or a macro.</td></tr>
+      <tr><td>Low</td><td>Low</td><td><b>Ordinary</b></td><td>Most nodes.</td></tr>
+    </table>
+    <p>“High” means in the top quarter of the graph, and at least 3. The panel shows the class of a node, and the reason.</p>
+    <div class="callout"><p class="t">Look at the pair, not one number.</p><p>In a dense graph, nearly every node depends on a few foundations. Their blast radius is then close to the whole map. Use the blast radius to <em>rank</em> nodes, and the fan-in to size the <em>direct</em> impact.</p></div>
+  </div>
+</section>
+
+<section id="maps">
+  <div class="prose">
+    <h2>The three maps</h2>
+    <p>Each map is a full-screen page with its own text (<em>About this map</em>: what an edge means, what to look for, the caveats of that map).</p>
+  </div>
+  <div class="maps">
+    <a class="mapcard" href="modules.html">
+      <h3>Modules</h3><div class="nums" id="nums-modules"></div>
+      <p>A circle is a file. An arrow A → B means that A uses a name that B defines. Check the layers with the group matrix.</p>
+      <div class="snap" id="snap-modules"></div><div class="open">Open the module map →</div>
+    </a>
+    <a class="mapcard" href="types.html">
+      <h3>Types</h3><div class="nums" id="nums-types"></div>
+      <p>A circle is a struct, enum, trait or alias. An arrow A → B means that A holds B in a field, a method of A takes or returns B, or A implements B.</p>
+      <div class="snap" id="snap-types"></div><div class="open">Open the type map →</div>
+    </a>
+    <a class="mapcard" href="functions.html">
+      <h3>Functions</h3><div class="nums" id="nums-functions"></div>
+      <p>A circle is a function or a method, in a bubble for its type or module. An arrow A → B means that A calls B.</p>
+      <div class="snap" id="snap-functions"></div><div class="open">Open the function map →</div>
+    </a>
+  </div>
+</section>
+
+<section id="caveats">
+  <div class="prose">
+    <h2>Caveats that apply to all three maps</h2>
+    <div class="callout warn"><p class="t">The blast radius is a ceiling.</p><p>It counts <em>every path</em> of uses. A real change usually breaks only a part: a private change breaks nothing, a rename breaks every direct user, a change of behavior can break things the compiler cannot see. Use the number to compare nodes, not to predict an outage.</p></div>
+    <ul>
+      <li><strong>It is a snapshot.</strong> The data comes from one run of <code>rust-analyzer</code> on one state of the files (see the footer). Run <code>cargo xtask graph</code> again after a change.</li>
+      <li><strong>It is static.</strong> The maps know what the code <em>names</em>, not what it <em>does</em> at run time. Dynamic dispatch, callbacks that are stored, configuration by string, plugin or LSP messages and key-binding tables are all invisible or partly visible.</li>
+      <li><strong>Uses are not equal.</strong> One mention of a type in a <code>use</code> line and a hundred calls in a hot loop are different kinds of coupling. The weight is a count of mentions, nothing more.</li>
+      <li><strong>Test code is out.</strong> Items under <code>#[cfg(test)]</code>, functions marked <code>#[test]</code> and the <code>tests/</code> folder are left out. A function that only tests call looks unused.</li>
+      <li><strong>Generated and external code is out.</strong> A use of the standard library or of another crate is not an edge. The maps show vibi’s own structure only.</li>
+      <li><strong>Closeness is about position, not importance.</strong> A small module that touches many groups has a high closeness. It may be a harmless adapter.</li>
+      <li><strong>The layout is a picture.</strong> Run the task twice and you get the same picture, but a small code change can move big groups. Trust the numbers and the arrows. Do not trust distances.</li>
+      <li><strong>Name matching is by resolution, not by text.</strong> <code>rust-analyzer</code> resolves each name to its definition. If it fails (broken code, a macro), the use is missing. The count of unresolved names is not shown.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="data">
+  <div class="prose">
+    <h2>Query the data</h2>
+    <p>The task also writes <code>modules.json</code>, <code>types.json</code> and <code>functions.json</code> next to the pictures. Each node has its metrics, and each edge has a weight and kinds. Use any tool. For example, with <code>jq</code>:</p>
+<pre><code># the ten functions with the widest blast radius
+jq -r '.nodes | sort_by(-.blast) | .[:10][] | "\(.blast)\t\(.label)\t\(.detail)"' target/graph/functions.json
+
+# the modules that nothing uses
+jq -r '.nodes[] | select(.fan_in == 0) | .detail' target/graph/modules.json
+
+# who uses node 42 in the type map?
+jq '[.edges[] | select(.to == 42)]' target/graph/types.json</code></pre>
+    <p>To go further (shortest path, betweenness, communities), load the JSON into any graph library. Node numbers (<code>id</code>, <code>from</code>, <code>to</code>) are positions in the <code>nodes</code> list.</p>
+    <p>Options: <code>cargo xtask graph --only types</code>, <code>--tests</code> (include <code>tests/</code>), <code>--keep-isolated</code>, <code>--lsif FILE</code>, <code>--out DIR</code>. See <code>docs/graph.md</code> and ADR 0013.</p>
+  </div>
+</section>
+
+<footer>
+  Made by <code>cargo xtask graph</code> from <span id="commit">__COMMIT__</span>. Source: <code>rust-analyzer lsif</code> for names, tree-sitter for what each name is. This page is one file and works offline.
+</footer>
+</main>
+
+<script type="application/json" id="summary">__DATA__</script>
+<script>
+(function () {
+  var S = JSON.parse(document.getElementById('summary').textContent);
+  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var box = document.getElementById('stats');
+  var blurb = { modules: 'Which files lean on which.', types: 'Which types hold or take which.', functions: 'Which functions call which.' };
+  ['modules', 'types', 'functions'].forEach(function (key) {
+    var g = S[key]; if (!g) return;
+    var a = document.createElement('a'); a.className = 'stat'; a.href = key + '.html';
+    a.innerHTML = '<b>' + g.nodes.toLocaleString() + '</b><span>' + key + ' · ' + g.edges.toLocaleString() + ' edges</span><em>' + blurb[key] + '</em>';
+    box.appendChild(a);
+    document.getElementById('nums-' + key).textContent = g.nodes.toLocaleString() + ' ' + key + ' · ' + g.edges.toLocaleString() + ' edges';
+    var top = g.top.map(function (t) { return esc(t.l) + ' (' + t.b + ')'; }).join(', ');
+    document.getElementById('snap-' + key).innerHTML = 'Widest blast radius: ' + top + '.';
+  });
+})();
+</script>
+</body>
+</html>

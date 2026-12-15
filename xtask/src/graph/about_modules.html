@@ -1,0 +1,18 @@
+<h2>Modules</h2>
+<p>Each circle is a Rust module. In vibi, one module is one file, and a <code>mod.rs</code> takes the name of its folder. The color is the top-level module, so you can see the layers.</p>
+<p><strong>An arrow A → B</strong> means that code in A names something that B defines: a function, a type, a constant, a method or a field. The weight is the number of such names. A <code>mod x;</code> line is not counted. Test code is left out.</p>
+<p>Circle size is the number of modules that use that module. New here? Read the <a href="index.html#read">guide</a> for the arrows, the colors and the metrics.</p>
+<h3>What to look for</h3>
+<ul>
+  <li><strong>Layers.</strong> The project rule says <code>core</code> imports nothing from the project, <code>editor</code> imports <code>core</code>, and <code>ui</code> reads <code>editor</code>. Open the <em>Group matrix</em>: the cell at row X and column Y is the number of uses from X to Y. A number where the rule says “none” is a breach.</li>
+  <li><strong>Foundations.</strong> Big circles. Be careful when you change their public names.</li>
+  <li><strong>Cycles.</strong> Two arrows between the same pair in opposite directions. The two modules cannot change alone.</li>
+  <li><strong>Strangers.</strong> A module with many arrows to a group that is far from its own. Perhaps it lives in the wrong place.</li>
+</ul>
+<h3>Caveats for this map</h3>
+<ul>
+  <li>One file is one node. A module with an inline <code>mod tests</code> is still one node, and its test uses are left out.</li>
+  <li>The weight counts <em>names</em>, including names in <code>use</code> lines. A module that imports ten names and uses each once has a weight of 20. The weight shows coupling strength, not the number of call sites.</li>
+  <li>A name that <code>rust-analyzer</code> cannot resolve is not an edge. This includes code that a macro generates.</li>
+  <li>The <code>tests/</code> folder is left out (use <code>--tests</code> to include it).</li>
+</ul>

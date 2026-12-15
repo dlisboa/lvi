@@ -1,0 +1,20 @@
+<h2>Functions</h2>
+<p>Each circle is a function or a method. A <em>bubble</em> is the type that owns the method, or the module for a free function. The color is the top-level module. Circle size is the number of functions that call the function. Only the most-called functions have a visible name. Zoom in, or hover, to read the others.</p>
+<p><strong>An arrow A → B</strong> means that the body of A calls B, or names it as a value (<code>map(helper)</code>). A closure counts for the function that contains it. The weight is the number of call sites. A function that calls itself has no edge.</p>
+<p>New here? Read the <a href="index.html#read">guide</a> for the arrows, the colors and the metrics.</p>
+<h3>What to look for</h3>
+<ul>
+  <li><strong>Choke points.</strong> A large circle in the middle of a bubble: a helper that the whole bubble calls (<code>current</code>, <code>current_mut</code>). A change to its behavior touches all of its callers.</li>
+  <li><strong>Utility spines.</strong> Small functions with a high blast radius that live in a foundation module. They look harmless and they are not.</li>
+  <li><strong>Chatty bubbles.</strong> Many thick lines between two bubbles. Perhaps the two types should be one, or the calls should go through one method.</li>
+  <li><strong>Islands.</strong> A bubble with no lines to others is self-contained. It is a good candidate to move or to test alone.</li>
+</ul>
+<h3>Caveats for this map</h3>
+<ul>
+  <li><strong>Calls are static.</strong> A call through a trait (<code>dyn Trait</code> or a generic bound) goes to the <em>trait’s declaration</em>. The <code>impl</code> methods are separate nodes, and they look like they have no callers. They are not dead.</li>
+  <li>Code that a macro generates is not in the index. A call that you write inside a macro call (<code>assert!(f(x))</code>) is found.</li>
+  <li>A function that is only a value, such as a function pointer that is stored and called later, shows an edge from where it is <em>named</em>, not from where it is called.</li>
+  <li>Many methods share a name (<code>new</code>, <code>fmt</code>, <code>default</code>). Use the tooltip or the sidebar to see the owner.</li>
+  <li>A function with no edge is hidden. Test functions are left out.</li>
+  <li>The map is big. Use the search box, select a function and turn on <em>Hide other lines</em>, or click a bubble name to isolate one group.</li>
+</ul>
