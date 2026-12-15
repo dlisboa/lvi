@@ -6,3 +6,7 @@ publish = false
 
 [dependencies]
 vibi = { path = ".." }
+# The same crates and versions as the editor (ADR 0009). `graph` uses them to
+# find item boundaries in Rust source (ADR 0013).
+tree-sitter = "0.27"
+tree-sitter-rust = "0.24"

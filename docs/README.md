@@ -38,4 +38,5 @@ A page marked with a task number does not exist yet. That task writes it.
 - [reference/ex-commands.md](reference/ex-commands.md) and [reference/keys.md](reference/keys.md): generated from the code with `cargo xtask docs`. Do not edit by hand.
 - [screenshots/](screenshots/README.md): pictures of the real editor, from `cargo xtask gallery`.
 - [benchmarks.md](benchmarks.md): size, start-up time and memory.
+- [graph.md](graph.md): `cargo xtask graph`, pictures and data of modules, types and calls.
 - [known-issues.md](known-issues.md): known limits and the task that removes each one.

@@ -10,11 +10,13 @@
 //! | `shot <script.keys> [--out DIR]` | run a script in a pty, write SVG and PNG pictures |
 //! | `gallery` | run every `shots/*.keys` into `docs/screenshots/` |
 //! | `bench` | binary size, start-up time, memory for a 10 MB file |
+//! | `graph [--out DIR]` | pictures and JSON of the module, type and call graphs |
 //! | `install` | `cargo install --path .` |
 
 mod bench;
 mod check;
 mod docs;
+mod graph;
 mod shot;
 
 use std::path::{Path, PathBuf};
@@ -28,8 +30,9 @@ fn main() -> ExitCode {
         Some("shot") => shot::run(&args[1..]),
         Some("gallery") => shot::gallery(),
         Some("bench") => bench::run(),
+        Some("graph") => graph::run(&args[1..]),
         Some("install") => cargo(&["install", "--path", "."]),
-        _ => Err("usage: cargo xtask <check|docs|shot|gallery|bench|install>".to_string()),
+        _ => Err("usage: cargo xtask <check|docs|shot|gallery|bench|graph|install>".to_string()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
