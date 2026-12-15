@@ -4,4 +4,4 @@
 
 Open a fuzzy picker for entries in the jumplist.
 
-See also: |leader| |<C-o>| |marks|
+See also: |leader| |<C-o>| |jumplist| |marks|

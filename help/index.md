@@ -15,6 +15,7 @@ Examples: `:help bd`, `:help dd`, `:help <C-w>s`, `:help v_S`,
 |motions|        move the cursor: words, lines, brackets, the file
 |search|         `/`, `?`, `n`, `*` and the pattern syntax
 |marks|          marks and the jump list
+|jumplist|       `<C-o>`, `<C-i>`: go back and forward between jumps
 |scrolling|      scroll the view
 |text-objects|   `iw`, `i(`, `it` and the others
 |visual|         visual modes: `v`, `V`, `<C-v>`

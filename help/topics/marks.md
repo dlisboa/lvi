@@ -14,6 +14,8 @@ A mark follows its text when lines change above it.
 
 ## The jump list
 
+The page |jumplist| has the full rules.
+
 A jump is a motion that can go far: |G| |gg| |%| |/| |n| |'| |H| |gd| and
 `:42`. A change of buffer or help page is a jump too: |:edit| |:buffer|
 |:bnext| |<C-^>|, a picker (|<Space>f| |<Space>b| |<Space>o| |<Space>s|),

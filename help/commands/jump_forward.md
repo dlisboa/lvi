@@ -7,3 +7,5 @@ same key in a terminal. An entry in another buffer or help page shows
 that buffer or page again.
 
 See also: |marks|
+
+See also: |<C-o>| |jumplist| |marks|

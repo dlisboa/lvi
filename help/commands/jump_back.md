@@ -9,4 +9,4 @@ help page is a jump too: `:e`, `:b`, `:bn`, `<C-^>`, a picker, `:help` and
 
 In insert mode, `<C-o>` runs one normal-mode command instead (|insert|).
 
-See also: |<C-i>| |marks|
+See also: |<C-i>| |jumplist| |marks|
