@@ -68,10 +68,11 @@ table.plain { border-collapse: collapse; width: 100%; font-size: 14.5px; margin:
 table.plain th, table.plain td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
 table.plain th { color: var(--mute); font-weight: 600; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; }
 
-.callout { border-left: 3px solid var(--accent); background: var(--panel); padding: 10px 16px; border-radius: 0 10px 10px 0; margin: 16px 0; max-width: 76ch; }
-.callout.warn { border-color: var(--hot); }
+.callout { border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule)); background: color-mix(in srgb, var(--accent) 7%, var(--panel)); padding: 12px 16px; border-radius: 10px; margin: 16px 0; max-width: 76ch; }
+.callout.warn { border-color: color-mix(in srgb, var(--hot) 45%, var(--rule)); background: color-mix(in srgb, var(--hot) 8%, var(--panel)); }
 .callout p { margin: 4px 0; }
-.callout .t { font-weight: 650; }
+.callout .t { font-weight: 650; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.callout.warn .t { color: var(--hot); }
 
 figure { margin: 16px 0; }
 figure svg { max-width: 100%; height: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; }
