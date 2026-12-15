@@ -10,4 +10,4 @@ state that `u` and |<C-r>| cannot reach after a branch.
 Example: `ione<Esc>` `otwo<Esc>` `u` `othree<Esc>`. Now `u` goes to "one",
 and `g-` goes to "one two".
 
-See also: |g+| |u|
+See also: |g+| |u| |:undo|

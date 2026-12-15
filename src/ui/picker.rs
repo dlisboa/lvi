@@ -551,7 +551,7 @@ impl<T: PickerItem> Component for Picker<T> {
     }
 }
 
-fn keep_visible(scroll: usize, selected: usize, total: usize, vis: usize) -> usize {
+pub(super) fn keep_visible(scroll: usize, selected: usize, total: usize, vis: usize) -> usize {
     let mut s = scroll.min(total.saturating_sub(vis));
     if selected < s {
         s = selected;
@@ -619,7 +619,13 @@ fn severity_color(theme: &Theme, severity: Severity) -> Style {
     }
 }
 
-fn draw_scrollbar(surface: &mut Surface, area: Rect, scroll: usize, total: usize, style: Style) {
+pub(super) fn draw_scrollbar(
+    surface: &mut Surface,
+    area: Rect,
+    scroll: usize,
+    total: usize,
+    style: Style,
+) {
     let vis = usize::from(area.h);
     if total <= vis || vis == 0 {
         return;

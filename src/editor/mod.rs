@@ -138,6 +138,8 @@ pub enum PickerRequest {
     Recent,
     /// Live grep across workspace files (`<Space>g`, `:grep {pat}`).
     Grep(String),
+    /// The undo tree of the focused document (`:undo`).
+    UndoTree,
 }
 
 /// Work that an ex command asks the app to do, because it needs to send

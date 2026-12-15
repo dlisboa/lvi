@@ -7,6 +7,6 @@ insert session from `i` to `<Esc>`, one `:s`, one `:g`, one code action.
 The cursors go back to where they were before the change.
 
 The history is a tree. A change after an undo starts a new branch, and the
-changes that you undid stay in the tree: |g-| goes back to them.
+changes that you undid stay in the tree: |g-| and |:undo| go back to them.
 
-See also: |<C-r>| |g-| |g+| |.|
+See also: |<C-r>| |g-| |g+| |:undo| |.|

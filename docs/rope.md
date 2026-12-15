@@ -253,7 +253,7 @@ a parent always has a smaller number than its child.
 | `u` | to the parent | apply the inverses of the step, in reverse order |
 | `<C-r>` | to `last_child` | apply the forward changesets of the child |
 | `g-`, `g+` | to the number one lower or one higher | `jump` |
-| `:undo` picker | to any revision | `jump` |
+| `:undo` picker | to any revision | `jump` (see §7.2) |
 
 - `last_child` is the child that redo goes to. A new change sets it to the new child. An undo sets
   it to the child that the undo came from. Thus `u` then `<C-r>` always comes back.
@@ -281,3 +281,31 @@ a parent always has a smaller number than its child.
 | `u` | 0 ── 1 | 0 | yes |
 | edit B | 0 ── 1, 0 ── 2 | 2 | yes, B is not A |
 | `g-` | 0 ── 1, 0 ── 2 | 1 | no, back at A |
+
+### 7.2 The `:undo` picker
+
+`:undo` (`:undotree`) sets `PickerRequest::UndoTree`. `App::open_undo_tree` opens a
+`ui::undo_tree::UndoTree` layer for the focused document.
+
+```text
+╭─ undo tree ────────────────────────────────────────╮
+│ @ 3  1m ago          │ 1 one                       │
+│ | * 2  3m ago  saved │ 2▎three                     │
+│ |/                   │                             │
+│ * 1  4m ago          │                             │
+│ * 0  original        │                             │
+╰────────────────────────────────────────────────────╯
+```
+
+- **Left pane.** `ui::undo_graph::layout` gives one row for each revision and one row for each
+  join of two lanes. The order is a depth-first walk from the root, older child first, reversed.
+  Each node then comes after all of its descendants, and each subtree is a block of adjacent rows.
+  A leaf gets a new lane at the right. The lanes that wait for a node are always the rightmost
+  lanes, so a join (`/`) never crosses a lane.
+- **Right pane.** `History::text_at` of the selected revision, with a `▎` on each line of
+  `History::changed_lines`. The picker keeps the text of the selected revision only.
+- **Ages.** The app gives its clock time when it opens the picker. The revisions have the app
+  clock time from `History::stamp`, so the ages in a test are exact.
+- `<Esc>` closes the layer and changes nothing. `<CR>` calls the `accept` function that the app
+  gives (`app::pickers::jump_to_revision`): `Document::jump_to_revision`, then the cursors of the
+  last step. The UI layer does not change the editor itself.

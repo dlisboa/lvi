@@ -419,16 +419,27 @@ impl History {
             }
             ranges.extend(forward.changed_ranges());
         }
-        let len = text.len_chars();
-        let line = |pos: usize| text.char_to_line(pos.min(len));
-        let mut lines: Vec<usize> = ranges
-            .iter()
-            .flat_map(|r| line(r.start)..=line(r.end.saturating_sub(1).max(r.start)))
-            .collect();
-        lines.sort_unstable();
-        lines.dedup();
-        lines
+        lines_of(text, &ranges)
     }
+}
+
+/// The lines of `text` that `ranges` touch, sorted. A range that starts
+/// with a line break (`o`, `<CR>` at the end of a line) does not touch the
+/// line before the break: that line keeps its text.
+fn lines_of(text: &Rope, ranges: &[Range<usize>]) -> Vec<usize> {
+    let len = text.len_chars();
+    let line = |pos: usize| text.char_to_line(pos.min(len));
+    let mut lines: Vec<usize> = ranges
+        .iter()
+        .flat_map(|r| {
+            let break_first = r.end > r.start && text.get_char(r.start) == Some('\n');
+            let start = r.start + usize::from(break_first);
+            line(start)..=line(r.end.saturating_sub(1).max(start))
+        })
+        .collect();
+    lines.sort_unstable();
+    lines.dedup();
+    lines
 }
 
 #[cfg(test)]
@@ -706,6 +717,12 @@ mod tests {
         history.end_step(&Cursors::single(0));
         assert_eq!(text, "new\na\nXc\n");
         assert_eq!(history.changed_lines(1, &text), vec![0, 2]);
+        history.begin_step(&Cursors::single(0));
+        edit(&mut history, &mut text, ChangeSet::insert(9, 3, "\n"));
+        edit(&mut history, &mut text, ChangeSet::insert(10, 4, "z"));
+        history.end_step(&Cursors::single(0));
+        assert_eq!(text, "new\nz\na\nXc\n");
+        assert_eq!(history.changed_lines(2, &text), vec![1], "o leaves line 0");
         assert_eq!(history.changed_lines(0, &text), Vec::<usize>::new());
     }
 

@@ -144,3 +144,65 @@ fn g_minus_is_not_repeated_by_dot() {
     h.keys("xg-.");
     assert_eq!(text(&h), "bc", ". repeats x, not g-");
 }
+
+/// `ione<Esc>otwo<Esc>uothree<Esc>`, a minute apart: revisions 1 (one),
+/// 2 (two) and 3 (three), with 2 and 3 children of 1.
+fn branched() -> Harness {
+    let mut h = Harness::with_size("|", 80, 16);
+    for keys in ["ione<Esc>", "otwo<Esc>", "u", "othree<Esc>"] {
+        h.keys(keys);
+        h.tick(60_000);
+    }
+    h
+}
+
+#[test]
+fn undo_picker_shows_the_tree_and_previews_the_selected_revision() {
+    let mut h = branched();
+    h.keys(":undo<CR>");
+    assert!(h.app.layers.has("undo-tree"), "{}", h.screen());
+    let screen = h.screen();
+    assert!(screen.contains("@ 3"), "the current revision:\n{screen}");
+    assert!(screen.contains("| * 2"), "the old branch:\n{screen}");
+    assert!(screen.contains("three"), "preview of 3:\n{screen}");
+    h.keys("j");
+    let screen = h.screen();
+    assert!(
+        screen.contains("two") && !screen.contains("three"),
+        "{screen}"
+    );
+    assert_eq!(text(&h), "one\nthree", "moving changes nothing");
+}
+
+#[test]
+fn undo_picker_enter_jumps_and_esc_cancels() {
+    let mut h = branched();
+    h.keys(":undo<CR>j<Esc>");
+    assert!(!h.app.layers.has("undo-tree"));
+    assert_eq!(text(&h), "one\nthree", "Esc changes nothing");
+    h.keys(":undotree<CR>j<CR>");
+    assert!(!h.app.layers.has("undo-tree"));
+    assert_eq!(text(&h), "one\ntwo", "Enter jumps to revision 2");
+    assert_eq!(h.app.editor.current().1.history.revision(), 2);
+    h.keys("u<C-r>");
+    assert_eq!(text(&h), "one\ntwo", "redo follows the branch of the jump");
+    h.keys(":undo<CR>G<CR>");
+    assert_eq!(text(&h), "", "G selects the root");
+}
+
+#[test]
+fn undo_picker_without_changes_shows_a_message() {
+    let mut h = Harness::new("|a");
+    h.keys(":undo<CR>");
+    assert!(!h.app.layers.has("undo-tree"));
+    assert_eq!(h.message().as_deref(), Some("No changes to show"));
+}
+
+#[test]
+fn undo_picker_snapshot() {
+    let mut h = branched();
+    h.keys("g-");
+    h.app.editor.current_mut().1.mark_saved();
+    h.keys("g+:undo<CR>");
+    h.assert_screen("undo_tree");
+}

@@ -7,4 +7,4 @@ redo follows the branch of the last undo, or the newest branch.
 
 In insert mode, `<C-r>{reg}` inserts a register instead (|i_<C-r>|).
 
-See also: |u| |g-|
+See also: |u| |g-| |:undo|
