@@ -45,6 +45,7 @@ section { padding-top: 56px; }
 h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.08; letter-spacing: -.025em; margin: 56px 0 16px; }
 h2 { font-size: 28px; letter-spacing: -.015em; margin: 0 0 12px; }
 h3 { font-size: 18px; margin: 28px 0 6px; }
+h2.minor { font-size: 18px; letter-spacing: 0; margin: 0 0 6px; }
 .lede { font-size: 19px; color: var(--mute); max-width: 68ch; }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 28px 0 32px; }
@@ -112,7 +113,7 @@ footer { color: var(--mute); font-size: 13.5px; border-top: 1px solid var(--rule
   <p class="lede">Each map shows what depends on what in vibi. The first map has modules. The second has types. The third has functions. Use them to answer two questions: <strong>what belongs together</strong>, and <strong>what is risky to change</strong>.</p>
   <div class="stats" id="stats"></div>
   <div class="prose">
-    <h3 style="margin-top:0">Start here</h3>
+    <h2 class="minor">Start here</h2>
     <ol class="steps">
       <li>Read <a href="#read">How to read</a> and <a href="#metrics">Metrics</a>. It takes two minutes.</li>
       <li>Open a map. Each one is a full-screen page. <strong>Click the biggest circle.</strong> The sidebar shows who uses it.</li>
