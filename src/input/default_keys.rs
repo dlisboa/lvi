@@ -489,6 +489,7 @@ fn bind_leader(normal: &mut Keymap, visual: &mut Keymap) {
     normal.bind("<Space>:", Action::Command(&pickers::pick_commands));
     normal.bind("<Space>j", Action::Command(&pickers::pick_jumplist));
     normal.bind("<Space>o", Action::Command(&pickers::pick_recent));
+    normal.bind("<Space>u", Action::Command(&pickers::pick_undo));
     normal.bind("<Space>g", Action::Command(&pickers::pick_grep));
 }
 

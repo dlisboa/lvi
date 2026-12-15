@@ -62,6 +62,10 @@ command!(
     }
 );
 
+command!(pick_undo, "Open the undo tree picker (<Space>u)", |cx| {
+    cx.editor.picker_request = Some(PickerRequest::UndoTree);
+});
+
 command!(
     pick_grep,
     "Search the project for text, live in a picker (<Space>/, <Space>g)",

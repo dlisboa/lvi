@@ -227,3 +227,12 @@ fn undo_picker_from_ctrl_o_jumps() {
     assert_eq!(text(&h), "a");
     assert!(!step_open(&h));
 }
+
+#[test]
+fn space_u_opens_the_undo_picker() {
+    let mut h = branched();
+    h.keys("<Space>u");
+    assert!(h.app.layers.has("undo-tree"), "{}", h.screen());
+    h.keys("<Esc>");
+    assert!(!h.app.layers.has("undo-tree"));
+}

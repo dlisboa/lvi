@@ -22,6 +22,7 @@
 | `<Space>p` | Paste from the clipboard (<Space>p) |
 | `<Space>r` | Rename the symbol under the cursor (<Space>r) |
 | `<Space>s` | Open the document symbol picker (<Space>s) |
+| `<Space>u` | Open the undo tree picker (<Space>u) |
 | `<Space>w+` | Make the window taller by the count (<C-w>+) |
 | `<Space>w-` | Make the window shorter by the count (<C-w>-) |
 | `<Space>w<lt>` | Make the window narrower by the count (<C-w><) |
