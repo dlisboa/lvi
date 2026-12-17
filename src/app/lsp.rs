@@ -11,7 +11,7 @@
 //! | `DocLsp::changes` not empty | one `didChange`, version + 1 |
 //! | `DocLsp::saved` | `didSave` |
 //! | the document is gone | `didClose` |
-//! | the language changed (`:filetype`) | `didClose`, then `didOpen` with the new `languageId` |
+//! | the language changed (`:filetype`, `:e`, the first save) | `didClose` (if open), then `didOpen` with the new `languageId` |
 //!
 //! The changes wait in the document until the server is ready, so every
 //! position uses the encoding that the server chose.
@@ -164,13 +164,16 @@ impl<B: Backend> App<B> {
         }
     }
 
+    /// `publishDiagnostics` from server `id`. Only the server that has the
+    /// document open can set its diagnostics: after a reattach, a late
+    /// message of the old server must not replace those of the new one.
     fn on_diagnostics(&mut self, id: ServerId, params: &Json) {
         let Some(lsp) = self.lsp.as_ref() else { return };
         let uri = params.get("uri").and_then(Json::as_str).unwrap_or("");
         let Some(doc_id) = lsp
             .open
             .iter()
-            .find(|(_, (_, u))| u == uri)
+            .find(|(_, (server, u))| u == uri && *server == id)
             .map(|(d, _)| *d)
         else {
             return;

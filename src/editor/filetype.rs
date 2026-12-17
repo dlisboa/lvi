@@ -4,13 +4,16 @@
 //! until the buffer is loaded again (`:e`) or `detect_filetype` runs. The
 //! override is not saved.
 //!
-//! A change of language has two more effects:
+//! A change of language has two more effects (`language_changed`):
 //!
 //! - The widen stacks of each view of the document are cleared. Their
 //!   ranges came from the ladder of the old language.
 //! - A buffer with a path pushes `ExRequest::Lsp(LspAction::Reattach)`, so
 //!   the app moves the buffer to the server of the new language. A buffer
 //!   with no path has no server.
+//!
+//! Three paths change the language: `:filetype` and `:set ft`, `:e` (it
+//! detects again), and a save that gives a buffer its first path.
 
 use super::language::{detect, known_id, known_ids};
 use super::view::WidenStacks;
@@ -52,20 +55,27 @@ impl Editor {
         format!("filetype={}", self.current().1.language().unwrap_or(""))
     }
 
-    /// Give the current buffer `language` and parse it again. Clear the
-    /// widen stacks of its views. Ask for an LSP reattach if the language
-    /// changed and the buffer has a path.
-    fn change_language(&mut self, language: Option<&'static str>) -> String {
-        let (view, doc) = self.current_mut();
-        let id = view.doc;
-        let changed = doc.language() != language;
-        let has_path = doc.path.is_some();
-        let colored = doc.set_language(language);
+    /// The language of the current buffer changed: clear the widen stacks
+    /// of each view of it, and ask for an LSP reattach if it has a path.
+    pub fn language_changed(&mut self) {
+        let doc = self.current().1;
+        let (id, has_path) = (doc.id, doc.path.is_some());
         for view in self.views.values_mut().filter(|v| v.doc == id) {
             view.widen = WidenStacks::default();
         }
-        if changed && has_path {
+        if has_path {
             self.ex_requests.push(ExRequest::Lsp(LspAction::Reattach));
+        }
+    }
+
+    /// Give the current buffer `language` and parse it again. If the
+    /// language changed, run `language_changed`.
+    fn change_language(&mut self, language: Option<&'static str>) -> String {
+        let doc = self.current_mut().1;
+        let changed = doc.language() != language;
+        let colored = doc.set_language(language);
+        if changed {
+            self.language_changed();
         }
         let note = if colored {
             ""

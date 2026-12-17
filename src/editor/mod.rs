@@ -564,7 +564,9 @@ impl Editor {
     }
 
     /// Read the file of document `id` again, in place. Every view of it
-    /// gets clamped cursors.
+    /// gets clamped cursors. The language is detected again; if it
+    /// changed, `language_changed` runs. That acts on the current buffer,
+    /// and `:e` reloads only the current buffer.
     ///
     /// # Errors
     ///
@@ -577,6 +579,7 @@ impl Editor {
             .ok_or("E32: No file name")?;
         let (mut doc, message) = Document::open(id, &path, &self.config.filetypes)?;
         let old = self.docs.get_mut(&id);
+        let changed = old.as_ref().map(|d| d.language()) != Some(doc.language());
         doc.root = old.as_ref().and_then(|d| d.root.clone());
         // A buffer that is not modifiable for a reason other than the
         // file permissions (the server log) stays so.
@@ -590,6 +593,9 @@ impl Editor {
         for view in self.views.values_mut().filter(|v| v.doc == id) {
             view.cursors =
                 crate::core::cursor::Cursors::single(view.cursors.primary().pos.min(len));
+        }
+        if changed {
+            self.language_changed();
         }
         Ok(message)
     }

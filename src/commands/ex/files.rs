@@ -88,7 +88,8 @@ fn write(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
 }
 
 /// Give the current buffer a language after a save gave it its first
-/// path. A language that the buffer has already stays.
+/// path. A language that the buffer has already stays. A new language
+/// runs `Editor::language_changed`, so a server can attach.
 fn detect_language(editor: &mut Editor) {
     let doc = editor.current().1;
     if doc.language().is_some() {
@@ -100,6 +101,9 @@ fn detect_language(editor: &mut Editor) {
     let first = doc.text.line(0).to_string();
     let language = detect(&editor.config.filetypes, path, &first);
     editor.current_mut().1.set_language(language);
+    if language.is_some() {
+        editor.language_changed();
+    }
 }
 
 fn write_quit(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {

@@ -109,7 +109,9 @@ has a path writes a copy and does not change the buffer's path or its modified s
 
 When a save gives a buffer its first path, `files::detect_language` detects the language from the
 new path, if the buffer has no language yet. A language that the buffer has, also one that
-`:filetype` set, stays: `:filetype json`, then `:w x.txt` keeps `json`.
+`:filetype` set, stays: `:filetype json`, then `:w x.txt` keeps `json`. A new language runs
+`Editor::language_changed`: the widen stacks are cleared, and the buffer can now get a language
+server (see [lsp.md](../lsp.md) §5).
 
 ### 9. The message
 

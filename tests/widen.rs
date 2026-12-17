@@ -107,3 +107,34 @@ fn filetype_change_resets_widen() {
     let range = h.app.editor.current().0.cursors.primary().range();
     assert_eq!(range, (3, 9), "the YAML ladder: the flow sequence");
 }
+
+/// A harness whose view has one widen stack.
+fn with_widen(text: &str) -> Harness {
+    let mut h = Harness::new(text);
+    h.app.editor.current_mut().0.widen.stacks = vec![vec![(0, 1)]];
+    h
+}
+
+#[test]
+fn first_save_with_new_language_resets_widen() {
+    let dir = std::env::temp_dir().join(format!("vibi-widen-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("create the test directory");
+    let mut h = with_widen("|{}\n");
+    h.keys(&format!(":w! {}<CR>", dir.join("x.json").display()));
+    assert_eq!(h.app.editor.current().1.language(), Some("json"));
+    assert_eq!(h.app.editor.current().0.widen.stacks.len(), 0);
+}
+
+#[test]
+fn reload_with_new_language_resets_widen() {
+    let dir = std::env::temp_dir().join(format!("vibi-widen-e-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("create the test directory");
+    let path = dir.join("x.json");
+    std::fs::write(&path, "{}\n").expect("write x.json");
+    let mut h = Harness::new("");
+    h.keys(&format!(":e {}<CR>:filetype yaml<CR>", path.display()));
+    h.app.editor.current_mut().0.widen.stacks = vec![vec![(0, 1)]];
+    h.keys(":e<CR>");
+    assert_eq!(h.app.editor.current().1.language(), Some("json"));
+    assert_eq!(h.app.editor.current().0.widen.stacks.len(), 0);
+}

@@ -217,8 +217,9 @@ Code: `src/commands/ex/filetype.rs` (the command), `src/editor/filetype.rs` (`Ed
 - `Document::set_language` stores the id and parses the text again. If the text is over
   `syntax::MAX_BYTES`, the message ends with `(too large for syntax colors)`, as the open message
   does. The id is stored all the same: the statusline and the LSP use it.
-- A change of language clears `View::widen` in each view of the buffer.
-- A change of language on a buffer with a path pushes `ExRequest::Lsp(LspAction::Reattach)`.
+- A change of language runs `Editor::language_changed`. It clears `View::widen` in each view of
+  the buffer, and on a buffer with a path it pushes `ExRequest::Lsp(LspAction::Reattach)`. `:e`
+  with a new detected language and a save that gives the buffer its first path run it too.
 - The override is not saved. It stays through edits, undo and `:w`. `:e` loads the file again and
   detects the language again, so it removes the override. `:filetype detect` on a buffer with no
   path gives no language.
