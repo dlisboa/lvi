@@ -4,8 +4,9 @@ Code: `src/syntax/mod.rs` (`Syntax`), `src/syntax/languages.rs` (the grammars), 
 (`syntax_styles`, `draw_syntax`). Decision: ADR [0009](adr/0009-tree-sitter.md).
 
 ```text
-Document::open ──▶ detect(rules, path, first line) ──▶ Syntax::parse(text, language id)
-                   1. user rule (Config::filetypes), if known_id accepts its id
+Document::open ──▶ detect(rules, path, first line) ──▶ Document::set_language(id)
+                   1. user rule (Config::filetypes),      stores the id, then
+                      if known_id accepts its id          Syntax::parse(text, language id)
                    2. language_for: extension, file name, #! line
 Document::apply(cs) ──▶ Syntax::update(cs, old text): InputEdits, then an incremental parse
 undo, redo, reload ──▶ Syntax::reparse(text) from nothing
@@ -55,6 +56,21 @@ YAML, Ruby (ADR [0011](adr/0011-ruby-grammar.md)), Fish and Dockerfile
 (ADR [0012](adr/0012-fish-and-dockerfile-grammars.md)). A file gets its language from a user rule
 (`cfg.filetypes`, see [configuration.md](configuration.md)), then from its extension, its name
 (`Gemfile`, `Dockerfile.dev`) or its `#!` line (`editor::language::detect`).
+
+`Document::language()` is the one answer to "what is the language of this buffer". Only
+`Document::set_language` changes it, and that function also parses the text again. `open` calls it
+for a file that exists and for a new file. These parts read `doc.language()` and never the path:
+
+- the `FileType` segment of the statusline (`ui::statusline::file_type`). A help page shows no
+  file type, although its language is `markdown`.
+- the sign column (`Editor::update_sign_columns`), for a buffer that has a file.
+- the language server: `attach` picks the server of the language, and `didOpen` sends it as the
+  `languageId` (`app::lsp`).
+
+The picker preview has no document. `load_preview` calls `detect` with the same rules
+(`Config::filetypes`), so the preview and the buffer agree.
+
+A new buffer with no file starts with no language. `:w name` on it does not detect a language.
 
 ## Incremental updates
 

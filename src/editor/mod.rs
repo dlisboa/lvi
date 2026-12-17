@@ -482,7 +482,7 @@ impl Editor {
             return Ok(doc.id);
         }
         let id = self.next_doc_id();
-        let (doc, _) = open_with_root(id, path)?;
+        let (doc, _) = open_with_root(id, path, &self.config.filetypes)?;
         self.docs.insert(id, doc);
         Ok(id)
     }
@@ -521,7 +521,7 @@ impl Editor {
             return Ok(format!("\"{}\"", doc_name(self, id)));
         }
         let id = self.next_doc_id();
-        let (doc, message) = open_with_root(id, path)?;
+        let (doc, message) = open_with_root(id, path, &self.config.filetypes)?;
         self.docs.insert(id, doc);
         self.show_doc(id);
         self.show_start_screen = false;
@@ -570,7 +570,7 @@ impl Editor {
             .get(&id)
             .and_then(|d| d.path.clone())
             .ok_or("E32: No file name")?;
-        let (mut doc, message) = Document::open(id, &path)?;
+        let (mut doc, message) = Document::open(id, &path, &self.config.filetypes)?;
         let old = self.docs.get_mut(&id);
         doc.root = old.as_ref().and_then(|d| d.root.clone());
         // A buffer that is not modifiable for a reason other than the
@@ -795,15 +795,13 @@ impl Editor {
         }
     }
 
-    /// Set `Document::sign_column` for each document: true if a language
-    /// server is configured for the language of its file.
+    /// Set `Document::sign_column` for each document: true if it has a
+    /// file and a language server is configured for `Document::language`.
+    /// A buffer with no file never gets a server.
     fn update_sign_columns(&mut self) {
         let lsp = &self.config.lsp;
         for doc in self.docs.values_mut() {
-            doc.sign_column = doc.path.as_deref().is_some_and(|path| {
-                let first = doc.text.line(0).to_string();
-                language::language_for(path, &first).is_some_and(|l| lsp.handles(l))
-            });
+            doc.sign_column = doc.path.is_some() && doc.language().is_some_and(|l| lsp.handles(l));
         }
     }
 
@@ -836,9 +834,14 @@ impl Editor {
 
 /// `Document::open` with `Document::root` set: the walk starts at the
 /// file, and the working directory is the fallback. The open does not
-/// change the working directory.
-fn open_with_root(id: DocId, path: &std::path::Path) -> Result<(Document, String), String> {
-    let (mut doc, message) = Document::open(id, path)?;
+/// change the working directory. `rules` are the filetype rules of the
+/// config.
+fn open_with_root(
+    id: DocId,
+    path: &std::path::Path,
+    rules: &crate::config::filetypes::Filetypes,
+) -> Result<(Document, String), String> {
+    let (mut doc, message) = Document::open(id, path, rules)?;
     doc.root = Some(root::project_root(Some(path), &root::working_dir()));
     Ok((doc, message))
 }

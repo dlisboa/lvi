@@ -23,7 +23,6 @@ use super::App;
 use super::lsp_features::{CompletionSession, PendingRequest};
 use crate::config::lsp::LspConfig;
 use crate::editor::document::{DocId, Document};
-use crate::editor::language::language_for;
 use crate::editor::lsp_state::{DocLsp, LspChange};
 use crate::editor::{Editor, LspAction};
 use crate::event::Event;
@@ -185,10 +184,7 @@ impl<B: Backend> App<B> {
     /// current buffer.
     pub(super) fn run_lsp_action(&mut self, action: LspAction) {
         let doc = self.editor.current().1;
-        let language = doc
-            .path
-            .as_deref()
-            .and_then(|p| language_for(p, &first_line(&doc.text)));
+        let language = doc.path.as_ref().and(doc.language());
         let server = doc.lsp.as_ref().map(|l| ServerId(l.server));
         match (action, server) {
             (LspAction::Log, _) => self.open_log(language),
@@ -338,14 +334,14 @@ fn sync_doc(lsp: &mut LspState, editor: &mut Editor, id: DocId) {
     };
     let uri = path_to_uri(&path);
     if doc.lsp.as_ref().is_some_and(|s| s.version == 0) {
-        open_doc(lsp, doc, server, &path, &uri);
+        open_doc(lsp, doc, server, &uri);
     }
     send_changes(lsp, doc, server, &uri, enc);
 }
 
 /// `didOpen` for `doc`, with version 1. Changes before it are in its text.
-fn open_doc(lsp: &mut LspState, doc: &mut Document, server: ServerId, path: &Path, uri: &str) {
-    let language = language_for(path, &first_line(&doc.text)).unwrap_or("plaintext");
+fn open_doc(lsp: &mut LspState, doc: &mut Document, server: ServerId, uri: &str) {
+    let language = doc.language().unwrap_or("plaintext");
     let Some(state) = doc.lsp.as_mut() else {
         return;
     };
@@ -399,7 +395,7 @@ fn attach_doc(lsp: &mut LspState, editor: &mut Editor, id: DocId) {
         return;
     }
     let root = doc.path.is_some().then(|| editor.root_of(doc));
-    let attached = root.and_then(|root| attach(lsp, doc.path.as_deref(), &root, &doc.text));
+    let attached = root.and_then(|root| attach(lsp, doc.path.as_deref(), &root, doc.language()));
     match (attached, editor.docs.get_mut(&id)) {
         (Some(server), Some(doc)) => {
             doc.lsp = Some(DocLsp {
@@ -411,20 +407,19 @@ fn attach_doc(lsp: &mut LspState, editor: &mut Editor, id: DocId) {
     }
 }
 
-/// Start or find the server for a document at `path` with the project
-/// root `root`. Return its id.
-fn attach(lsp: &mut LspState, path: Option<&Path>, root: &Path, text: &ropey::Rope) -> Option<u32> {
+/// Start or find the server of `language` for a document at `path` with
+/// the project root `root`. Return its id.
+fn attach(
+    lsp: &mut LspState,
+    path: Option<&Path>,
+    root: &Path,
+    language: Option<&'static str>,
+) -> Option<u32> {
     let path = std::path::absolute(path?).ok()?;
-    let language = language_for(&path, &first_line(text))?;
+    let language = language?;
     lsp.registry
         .ensure_for(language, &path, root)
         .map(|id| id.0)
-}
-
-fn first_line(text: &ropey::Rope) -> String {
-    text.lines()
-        .next()
-        .map_or_else(String::new, |l| l.to_string())
 }
 
 /// The `contentChanges` of a `didChange`: the edits of each changeset in

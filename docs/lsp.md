@@ -63,8 +63,9 @@ use `testing::fake_lsp::FakeLsp`, a server in a thread of the test process that 
 Code: `src/lsp/registry.rs`, `src/config/lsp.rs`.
 
 `Registry::ensure_for(language, path, project_root)` returns the server for a file. The app
-gives the project root of the document (`Document::root`, see
-[widen.md](widen.md#the-project-root)).
+gives the language of the document (`Document::language`, see
+[syntax.md](syntax.md#languages)) and its project root (`Document::root`, see
+[widen.md](widen.md#the-project-root)). `didOpen` sends the same language as the `languageId`.
 
 1. Take the `ServerSpec`s of the language, in order (`cfg.lsp.servers`).
 2. Find the root with `server_root`:

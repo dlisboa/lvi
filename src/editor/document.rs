@@ -16,12 +16,13 @@ use std::time::SystemTime;
 
 use ropey::Rope;
 
+use crate::config::filetypes::Filetypes;
 use crate::core::changeset::{Assoc, ChangeSet};
 use crate::core::cursor::Cursors;
 use crate::core::history::History;
 use crate::core::line_ending::{self, LineEnding};
 use crate::editor::git::{self, DiffKind};
-use crate::editor::language::language_for;
+use crate::editor::language;
 use crate::editor::lsp_state::{Diagnostic, DocLsp, LspChange};
 use crate::syntax::Syntax;
 
@@ -77,6 +78,8 @@ pub struct Document {
     pub sign_column: bool,
     /// The syntax tree, for a language with a grammar (`crate::syntax`).
     pub syntax: Option<Syntax>,
+    /// The language id (`language()`). Only `set_language` changes it.
+    language: Option<&'static str>,
     /// For a help document (`:help`): its title. A help document is never
     /// modified, so `:q` closes it without a warning.
     pub help: Option<String>,
@@ -129,6 +132,7 @@ impl Document {
             git_branch: None,
             diff_marks: BTreeMap::new(),
             syntax: None,
+            language: None,
             saved_revision: 0,
         }
     }
@@ -186,10 +190,18 @@ impl Document {
         }
     }
 
-    /// Parse the text with the grammar of `language` (an LSP language id).
-    /// Return false if the language has a grammar but the text is too
-    /// large for it.
-    pub fn set_language(&mut self, language: Option<&str>) -> bool {
+    /// The language id of the document (an LSP language id), or `None`.
+    /// The statusline, the sign column, the LSP and the syntax tree all
+    /// use this id.
+    pub fn language(&self) -> Option<&'static str> {
+        self.language
+    }
+
+    /// Store `language` (an LSP language id) and parse the text with its
+    /// grammar. Return false if the language has a grammar but the text
+    /// is too large for it.
+    pub fn set_language(&mut self, language: Option<&'static str>) -> bool {
+        self.language = language;
         self.syntax = language.and_then(|l| Syntax::parse(&self.text, l));
         let has_grammar = language
             .and_then(crate::syntax::languages::for_id)
@@ -253,13 +265,15 @@ impl Document {
     }
 
     /// Read the file at `path`. Return the document and the message for the
-    /// user. A missing file gives an empty document with that path.
+    /// user. A missing file gives an empty document with that path. The
+    /// language comes from `language::detect`: a rule of `rules` first,
+    /// then the built-in detection.
     ///
     /// # Errors
     ///
     /// Returns a message if the path is a directory, cannot be read, or is
     /// not valid UTF-8.
-    pub fn open(id: DocId, path: &Path) -> Result<(Document, String), String> {
+    pub fn open(id: DocId, path: &Path, rules: &Filetypes) -> Result<(Document, String), String> {
         let shown = path.display();
         if path.is_dir() {
             return Err(format!("\"{shown}\" is a directory"));
@@ -269,6 +283,7 @@ impl Document {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 let mut doc = Document::scratch(id);
                 doc.path = Some(path.to_path_buf());
+                doc.set_language(language::detect(rules, path, ""));
                 let message = format!("\"{}\" [New]", doc.display_name());
                 return Ok((doc, message));
             }
@@ -286,7 +301,7 @@ impl Document {
         doc.modifiable = !doc.read_only;
         doc.refresh_git_branch();
         crate::startup::mark("file: git branch read");
-        let language = language_for(path, text.lines().next().unwrap_or(""));
+        let language = language::detect(rules, path, text.lines().next().unwrap_or(""));
         let note = if doc.set_language(language) {
             ""
         } else {
