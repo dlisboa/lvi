@@ -421,3 +421,38 @@ fn set_alone_lists_the_on_off_options() {
     assert!(row("autopairs").starts_with("off"));
     assert!(row("cursorline").starts_with("on "));
 }
+
+#[test]
+fn write_gives_a_buffer_with_no_path_its_language() {
+    let dir = tmp("write_language");
+    let mut h = Harness::new("|fn main() {}\n");
+    h.keys(&format!(":w {}<CR>", dir.join("x.rs").display()));
+    let doc = h.app.editor.current().1;
+    assert_eq!(doc.language(), Some("rust"));
+    assert!(doc.syntax.is_some());
+}
+
+#[test]
+fn write_keeps_a_language_that_the_buffer_has() {
+    let dir = tmp("write_keeps_language");
+    let mut h = Harness::new("|x = 1\n");
+    h.app.editor.current_mut().1.set_language(Some("python"));
+    h.keys(&format!(":w {}<CR>", dir.join("x.rs").display()));
+    assert_eq!(h.app.editor.current().1.language(), Some("python"));
+    h.keys(&format!(":w {}<CR>", dir.join("other.txt").display()));
+    assert_eq!(h.app.editor.current().1.language(), Some("python"));
+}
+
+#[test]
+fn reload_detects_the_language_again() {
+    let dir = tmp("reload_language");
+    let path = dir.join("run");
+    fs::write(&path, "echo hi\n").expect("write the test file");
+    let mut h = open(&path);
+    assert_eq!(h.app.editor.current().1.language(), None);
+    fs::write(&path, "#!/bin/sh\necho hi\n").expect("write the test file");
+    h.keys(":e<CR>");
+    let doc = h.app.editor.current().1;
+    assert_eq!(doc.language(), Some("shellscript"));
+    assert!(doc.syntax.is_some());
+}

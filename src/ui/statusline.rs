@@ -202,7 +202,11 @@ fn search_count(editor: &Editor, view: &View, doc: &Document) -> Option<String> 
 /// The language of `doc`. A help page shows none: its language is
 /// always `markdown`.
 fn file_type(doc: &Document) -> Option<&'static str> {
-    doc.help.is_none().then(|| doc.language()).flatten()
+    if doc.help.is_some() {
+        None
+    } else {
+        doc.language()
+    }
 }
 
 fn position_text(doc: &Document, view: &View) -> String {

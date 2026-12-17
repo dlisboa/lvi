@@ -58,8 +58,9 @@ YAML, Ruby (ADR [0011](adr/0011-ruby-grammar.md)), Fish and Dockerfile
 (`Gemfile`, `Dockerfile.dev`) or its `#!` line (`editor::language::detect`).
 
 `Document::language()` is the one answer to "what is the language of this buffer". Only
-`Document::set_language` changes it, and that function also parses the text again. `open` calls it
-for a file that exists and for a new file. These parts read `doc.language()` and never the path:
+`Document::set_language` changes it, and that function also parses the text again. These parts
+get the language from `doc.language()`, not from the path. Some of them also check that the buffer
+has a path:
 
 - the `FileType` segment of the statusline (`ui::statusline::file_type`). A help page shows no
   file type, although its language is `markdown`.
@@ -70,7 +71,9 @@ for a file that exists and for a new file. These parts read `doc.language()` and
 The picker preview has no document. `load_preview` calls `detect` with the same rules
 (`Config::filetypes`), so the preview and the buffer agree.
 
-A new buffer with no file starts with no language. `:w name` on it does not detect a language.
+vibi sets the language when a file opens (also a new file and `:e` on the current file), and when
+a save gives a buffer its first path (`:w name`, `:wq name`, `:x name`), if the buffer has no
+language yet. Edits do not change it: a `#!` line typed later does not change the language.
 
 ## Incremental updates
 

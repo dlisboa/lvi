@@ -82,6 +82,18 @@ fn rule_sets_language_on_open() {
 }
 
 #[test]
+fn new_file_gets_its_language_on_open() {
+    let dir = std::env::temp_dir().join(format!("vibi-syntax-new-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("the temp directory");
+    let path = dir.join("new.rs");
+    let _ = std::fs::remove_file(&path);
+    let (doc, _) = Document::open(DocId(1), &path, &Filetypes::default()).expect("a new buffer");
+    assert_eq!(doc.language(), Some("rust"));
+    assert!(doc.syntax.is_some());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn huge_file_disables_syntax() {
     let text = Rope::from_str(&"let a = 1;\n".repeat(MAX_BYTES / 10));
     assert!(Syntax::parse(&text, "rust").is_none());
