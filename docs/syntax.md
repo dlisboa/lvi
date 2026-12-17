@@ -75,6 +75,23 @@ vibi sets the language when a file opens (also a new file and `:e` on the curren
 a save gives a buffer its first path (`:w name`, `:wq name`, `:x name`), if the buffer has no
 language yet. Edits do not change it: a `#!` line typed later does not change the language.
 
+## Set the filetype
+
+`:filetype yaml`, `:set ft=yaml` and `:set filetype=yaml` override the language of the current
+buffer. `:filetype detect` removes the override. See [ex.md](ex.md#filetype) and ADR
+[0014](adr/0014-filetype-override.md).
+
+```text
+:filetype yaml ──▶ known_id("yaml") ──▶ Editor::set_filetype
+                    unknown: E474         Document::set_language(Some("yaml")): store, parse
+                                          clear View::widen of each view of the buffer
+                                          a path and a new language: ExRequest::Lsp(Reattach)
+```
+
+The new tree drives the colors, widen and narrow, and the syntax text objects at once. An edit
+after the override uses the incremental parse of the new grammar. Undo and redo parse the text
+again with it.
+
 ## Incremental updates
 
 Positions in vibi are chars; tree-sitter uses bytes and (row, byte column) points. `input_edits`

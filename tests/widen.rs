@@ -91,3 +91,19 @@ fn clear_command_is_nohlsearch() {
     h.keys(":clear<CR>");
     assert!(!h.app.editor.hlsearch);
 }
+
+#[test]
+fn filetype_change_resets_widen() {
+    let mut h = Harness::new("a: [|1, 2]\n");
+    h.keys("<C-9>");
+    assert_eq!(h.app.editor.current().0.widen.stacks.len(), 1);
+    h.keys(":filetype yaml<CR>");
+    assert_eq!(
+        h.app.editor.current().0.widen.stacks,
+        Vec::<Vec<(usize, usize)>>::new(),
+        "a new language drops the ranges of the old ladder"
+    );
+    h.keys("<C-9><C-9>");
+    let range = h.app.editor.current().0.cursors.primary().range();
+    assert_eq!(range, (3, 9), "the YAML ladder: the flow sequence");
+}

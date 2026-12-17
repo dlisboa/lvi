@@ -12,6 +12,9 @@
 //! | `:set ts=2` | set a number option |
 //! | `:set ts?`, `:set nu?` | show the value |
 //! | `:set` | list the on/off options and their state |
+//!
+//! `ft` and `filetype` are not in the table: the filetype belongs to the
+//! buffer. `filetype::set_word` takes those words first.
 
 use super::{ExArgs, ExCommand};
 use crate::config::options::Options;
@@ -150,7 +153,9 @@ fn set(editor: &mut Editor, args: &ExArgs) -> Result<(), String> {
     }
     let mut shown = Vec::new();
     for word in args.args.split_whitespace() {
-        if let Some(text) = apply(&mut editor.config.options, word)? {
+        let result = super::filetype::set_word(editor, word)
+            .unwrap_or_else(|| apply(&mut editor.config.options, word));
+        if let Some(text) = result? {
             shown.push(text);
         }
     }

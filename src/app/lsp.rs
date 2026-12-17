@@ -207,6 +207,8 @@ impl<B: Backend> App<B> {
             }
             (LspAction::Stop, Some(id)) => self.stop_server(id, false),
             (LspAction::Restart, Some(id)) => self.stop_server(id, true),
+            // Not done yet: send didClose, then didOpen with the new languageId.
+            (LspAction::Reattach, _) => {}
         }
     }
 

@@ -5,6 +5,7 @@
 
 mod arglist;
 pub mod document;
+mod filetype;
 pub mod git;
 pub mod jumplist;
 pub mod language;
@@ -180,7 +181,8 @@ pub enum ExRequest {
 /// modifiable (`Document::modifiable`).
 pub const NOT_MODIFIABLE: &str = "Buffer is not modifiable";
 
-/// What `:lsp-log`, `:lsp-start`, `:lsp-restart` and `:lsp-stop` ask for.
+/// What `:lsp-log`, `:lsp-start`, `:lsp-restart`, `:lsp-stop` and
+/// `:filetype` ask for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LspAction {
     /// Open the server's log file.
@@ -191,6 +193,9 @@ pub enum LspAction {
     Restart,
     /// Stop the server. It does not start again until `:lsp-start`.
     Stop,
+    /// The language of the buffer changed (`:filetype`): close the buffer
+    /// on its server, then open it on the server of the new language.
+    Reattach,
 }
 
 /// All editor state.
