@@ -26,6 +26,9 @@ loads the file again and detects the filetype again, so it removes the
 override. On a buffer with no file, `:filetype detect` gives no
 filetype.
 
+A change of filetype closes the buffer on its language server and opens
+it on the server of the new filetype, if one exists.
+
 An unknown id is the error E474, with the list of known ids. A file over
 5 MB gets the filetype, but no syntax colors.
 

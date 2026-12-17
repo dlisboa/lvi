@@ -148,9 +148,18 @@ After each event, `App::sync_lsp` compares each document with its server:
 | changes recorded | one `didChange`, version + 1 |
 | saved | `didSave` |
 | the document is gone | `didClose` |
+| the language changed (`:filetype`) | `didClose`, then `didOpen` with the new `languageId` |
 
 The changes wait in the document until the server is ready, so every position uses the encoding
 that the server chose.
+
+A server gets the `languageId` only in `didOpen`. So a change of language (`:filetype`, `:set ft`)
+pushes `LspAction::Reattach`, and `App::reattach` detaches the current buffer: `didClose` if a
+server has it open, remove it from `LspState::open` and `LspState::no_server`, set
+`Document::lsp` to `None` and clear its diagnostics. The next sync attaches it to the server of the
+new language and sends `didOpen`. One server can have both languages (`javascript` and
+`typescript`); then it gets `didClose` and `didOpen` for the same URI. The old server continues for
+its other documents. If no server has the new language, the buffer has no server.
 
 ### Incremental changes
 

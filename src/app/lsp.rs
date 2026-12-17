@@ -11,6 +11,7 @@
 //! | `DocLsp::changes` not empty | one `didChange`, version + 1 |
 //! | `DocLsp::saved` | `didSave` |
 //! | the document is gone | `didClose` |
+//! | the language changed (`:filetype`) | `didClose`, then `didOpen` with the new `languageId` |
 //!
 //! The changes wait in the document until the server is ready, so every
 //! position uses the encoding that the server chose.
@@ -181,7 +182,7 @@ impl<B: Backend> App<B> {
     }
 
     /// `:lsp-log`, `:lsp-start`, `:lsp-restart`, `:lsp-stop` for the
-    /// current buffer.
+    /// current buffer, and the reattach after a change of its language.
     pub(super) fn run_lsp_action(&mut self, action: LspAction) {
         let doc = self.editor.current().1;
         let language = doc.path.as_ref().and(doc.language());
@@ -207,8 +208,7 @@ impl<B: Backend> App<B> {
             }
             (LspAction::Stop, Some(id)) => self.stop_server(id, false),
             (LspAction::Restart, Some(id)) => self.stop_server(id, true),
-            // Not done yet: send didClose, then didOpen with the new languageId.
-            (LspAction::Reattach, _) => {}
+            (LspAction::Reattach, _) => self.reattach(),
         }
     }
 
@@ -271,6 +271,21 @@ impl<B: Backend> App<B> {
             .set_info(format!("{verb} the {language} language server"));
     }
 
+    /// Detach the current buffer after a change of its language. The
+    /// server got the `languageId` at `didOpen`, so close the document on
+    /// it. The next sync attaches the document to the server of the new
+    /// language, if one exists, and sends `didOpen`. The old server
+    /// continues for its other documents. Its diagnostics are for the old
+    /// language, so clear them.
+    fn reattach(&mut self) {
+        let Some(lsp) = self.lsp.as_mut() else { return };
+        let doc = self.editor.current_mut().1;
+        close_doc(lsp, doc.id);
+        lsp.no_server.remove(&doc.id);
+        doc.lsp = None;
+        doc.diagnostics.clear();
+    }
+
     /// Bring every server up to date with the documents. See the module doc.
     pub(super) fn sync_lsp(&mut self) {
         let Some(lsp) = self.lsp.as_mut() else {
@@ -292,14 +307,19 @@ impl<B: Backend> App<B> {
             .copied()
             .collect();
         for doc in closed {
-            if let Some((server, uri)) = lsp.open.remove(&doc) {
-                lsp.registry.notify(
-                    server,
-                    "textDocument/didClose",
-                    obj! { "textDocument" => doc_id(&uri) },
-                );
-            }
+            close_doc(lsp, doc);
         }
+    }
+}
+
+/// `didClose` for document `id`, if a server has it open.
+fn close_doc(lsp: &mut LspState, id: DocId) {
+    if let Some((server, uri)) = lsp.open.remove(&id) {
+        lsp.registry.notify(
+            server,
+            "textDocument/didClose",
+            obj! { "textDocument" => doc_id(&uri) },
+        );
     }
 }
 
