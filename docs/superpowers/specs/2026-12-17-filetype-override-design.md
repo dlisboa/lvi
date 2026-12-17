@@ -1,6 +1,6 @@
 # Filetype override: design
 
-Status: waiting for approval. Size: small (about six files).
+Status: approved (ADR 0014). Size: small (about six files).
 
 ## Intent
 
